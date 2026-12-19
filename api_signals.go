@@ -24,33 +24,33 @@ import (
 // SignalsService Signals service
 type SignalsService service
 
-type ApiSignalsBuildRequest struct {
+type ApiBuildSignalRequest struct {
 	ctx context.Context
 	ApiService *SignalsService
 	buildSignalInput *BuildSignalInput
 }
 
-func (r ApiSignalsBuildRequest) BuildSignalInput(buildSignalInput BuildSignalInput) ApiSignalsBuildRequest {
+func (r ApiBuildSignalRequest) BuildSignalInput(buildSignalInput BuildSignalInput) ApiBuildSignalRequest {
 	r.buildSignalInput = &buildSignalInput
 	return r
 }
 
-func (r ApiSignalsBuildRequest) Execute() (*SignalBuild, *http.Response, error) {
-	return r.ApiService.SignalsBuildExecute(r)
+func (r ApiBuildSignalRequest) Execute() (*SignalBuild, *http.Response, error) {
+	return r.ApiService.BuildSignalExecute(r)
 }
 
 /*
-SignalsBuild Build a signal alert
+BuildSignal Build a signal alert
 
 Builds the text to paste into an alert from a signal `payload` (answered as the payload TradersPost reads): with `source` `tradingview` (the default) the dynamic fields are TradingView placeholders, with `generic` it is the literal JSON. It sends nothing and takes no Idempotency-Key. A payload that is not complete or not valid is not refused: the alert is built and the answer says `valid` and lists the mistakes in `errors`, exactly as the dry run of `POST /v1/signals` does. With `dry_run=true` there it also shows what sending would do.
 
 Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiSignalsBuildRequest
+ @return ApiBuildSignalRequest
 */
-func (a *SignalsService) SignalsBuild(ctx context.Context) ApiSignalsBuildRequest {
-	return ApiSignalsBuildRequest{
+func (a *SignalsService) BuildSignal(ctx context.Context) ApiBuildSignalRequest {
+	return ApiBuildSignalRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -58,7 +58,7 @@ func (a *SignalsService) SignalsBuild(ctx context.Context) ApiSignalsBuildReques
 
 // Execute executes the request
 //  @return SignalBuild
-func (a *SignalsService) SignalsBuildExecute(r ApiSignalsBuildRequest) (*SignalBuild, *http.Response, error) {
+func (a *SignalsService) BuildSignalExecute(r ApiBuildSignalRequest) (*SignalBuild, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -66,7 +66,7 @@ func (a *SignalsService) SignalsBuildExecute(r ApiSignalsBuildRequest) (*SignalB
 		localVarReturnValue  *SignalBuild
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsService.SignalsBuild")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsService.BuildSignal")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -256,18 +256,18 @@ func (a *SignalsService) SignalsBuildExecute(r ApiSignalsBuildRequest) (*SignalB
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiSignalsGetRequest struct {
+type ApiGetSignalRequest struct {
 	ctx context.Context
 	ApiService *SignalsService
 	id string
 }
 
-func (r ApiSignalsGetRequest) Execute() (*Signal, *http.Response, error) {
-	return r.ApiService.SignalsGetExecute(r)
+func (r ApiGetSignalRequest) Execute() (*Signal, *http.Response, error) {
+	return r.ApiService.GetSignalExecute(r)
 }
 
 /*
-SignalsGet Get a signal
+GetSignal Get a signal
 
 One signal a webhook of the account received, with how it was answered. Read the trades it made with `GET /v1/trades` and match `signal_id`.
 
@@ -275,10 +275,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the signal.
- @return ApiSignalsGetRequest
+ @return ApiGetSignalRequest
 */
-func (a *SignalsService) SignalsGet(ctx context.Context, id string) ApiSignalsGetRequest {
-	return ApiSignalsGetRequest{
+func (a *SignalsService) GetSignal(ctx context.Context, id string) ApiGetSignalRequest {
+	return ApiGetSignalRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -287,7 +287,7 @@ func (a *SignalsService) SignalsGet(ctx context.Context, id string) ApiSignalsGe
 
 // Execute executes the request
 //  @return Signal
-func (a *SignalsService) SignalsGetExecute(r ApiSignalsGetRequest) (*Signal, *http.Response, error) {
+func (a *SignalsService) GetSignalExecute(r ApiGetSignalRequest) (*Signal, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -295,7 +295,7 @@ func (a *SignalsService) SignalsGetExecute(r ApiSignalsGetRequest) (*Signal, *ht
 		localVarReturnValue  *Signal
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsService.SignalsGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsService.GetSignal")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -437,7 +437,7 @@ func (a *SignalsService) SignalsGetExecute(r ApiSignalsGetRequest) (*Signal, *ht
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiSignalsListRequest struct {
+type ApiListSignalsRequest struct {
 	ctx context.Context
 	ApiService *SignalsService
 	strategyId *string
@@ -453,81 +453,81 @@ type ApiSignalsListRequest struct {
 }
 
 // Only the signals sent to the webhooks of this strategy.
-func (r ApiSignalsListRequest) StrategyId(strategyId string) ApiSignalsListRequest {
+func (r ApiListSignalsRequest) StrategyId(strategyId string) ApiListSignalsRequest {
 	r.strategyId = &strategyId
 	return r
 }
 
 // Only the signals sent to this webhook.
-func (r ApiSignalsListRequest) WebhookId(webhookId string) ApiSignalsListRequest {
+func (r ApiListSignalsRequest) WebhookId(webhookId string) ApiListSignalsRequest {
 	r.webhookId = &webhookId
 	return r
 }
 
 // Only the signals for this symbol, looked up as a ticker of the catalog by its name. The symbol is read in the asset class it names (a futures contract, option, crypto or forex pair), else &#x60;asset_class&#x60;, else the default asset class of &#x60;strategy_id&#x60;, else us_equity. A symbol the catalog has no ticker for in that asset class is a 404. A name can exist in several asset classes (ES is a stock and a futures root).
-func (r ApiSignalsListRequest) Symbol(symbol string) ApiSignalsListRequest {
+func (r ApiListSignalsRequest) Symbol(symbol string) ApiListSignalsRequest {
 	r.symbol = &symbol
 	return r
 }
 
 // Only the signals the webhook answered with this status: &#x60;success&#x60; or &#x60;failed&#x60;.
-func (r ApiSignalsListRequest) Status(status string) ApiSignalsListRequest {
+func (r ApiListSignalsRequest) Status(status string) ApiListSignalsRequest {
 	r.status = &status
 	return r
 }
 
 // Only signals of this asset class: us_equity, option, index, index_options, futures, crypto, crypto_futures, forex.
-func (r ApiSignalsListRequest) AssetClass(assetClass TickerAssetClass) ApiSignalsListRequest {
+func (r ApiListSignalsRequest) AssetClass(assetClass TickerAssetClass) ApiListSignalsRequest {
 	r.assetClass = &assetClass
 	return r
 }
 
 // Only signals in this window of time: today, yesterday, this_week, last_week, this_month, last_month, last_7_days, last_30_days, last_60_days, last_90_days, this_quarter, last_quarter, this_year, last_year, custom, all_time. &#x60;custom&#x60; needs &#x60;start&#x60; and &#x60;end&#x60;.
-func (r ApiSignalsListRequest) DateRange(dateRange DateRange) ApiSignalsListRequest {
+func (r ApiListSignalsRequest) DateRange(dateRange DateRange) ApiListSignalsRequest {
 	r.dateRange = &dateRange
 	return r
 }
 
 // The start of a &#x60;custom&#x60; &#x60;date_range&#x60;, as an RFC 3339 time such as &#x60;2026-01-31T09:30:00-05:00&#x60;. A time without an offset is read in the timezone of the account.
-func (r ApiSignalsListRequest) Start(start string) ApiSignalsListRequest {
+func (r ApiListSignalsRequest) Start(start string) ApiListSignalsRequest {
 	r.start = &start
 	return r
 }
 
 // The end of a &#x60;custom&#x60; &#x60;date_range&#x60;, in the same form as &#x60;start&#x60;.
-func (r ApiSignalsListRequest) End(end string) ApiSignalsListRequest {
+func (r ApiListSignalsRequest) End(end string) ApiListSignalsRequest {
 	r.end = &end
 	return r
 }
 
 // How many items one page holds.
-func (r ApiSignalsListRequest) Limit(limit int32) ApiSignalsListRequest {
+func (r ApiListSignalsRequest) Limit(limit int32) ApiListSignalsRequest {
 	r.limit = &limit
 	return r
 }
 
 // The cursor a previous page returned as &#x60;next_cursor&#x60;.
-func (r ApiSignalsListRequest) Cursor(cursor string) ApiSignalsListRequest {
+func (r ApiListSignalsRequest) Cursor(cursor string) ApiListSignalsRequest {
 	r.cursor = &cursor
 	return r
 }
 
-func (r ApiSignalsListRequest) Execute() (*SignalList, *http.Response, error) {
-	return r.ApiService.SignalsListExecute(r)
+func (r ApiListSignalsRequest) Execute() (*SignalList, *http.Response, error) {
+	return r.ApiService.ListSignalsExecute(r)
 }
 
 /*
-SignalsList List signals
+ListSignals List signals
 
 The signals the webhooks of the account received, newest first, with how each was answered. A signal that was sent to the webhook of a strategy and one that was sent with `POST /v1/signals` are the same thing. Narrow them with `strategy_id`, `webhook_id`, `symbol`, `status` (`success` or `failed`), `asset_class` and a window of time (`date_range`, with `start` and `end` for `custom`). The payload is what the alert sent, with any member that looks like a secret hidden; the raw request is never part of it. Each signal also carries who sent it: `ip`, `user_agent` and, when known, `sent_by`.
 
 Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiSignalsListRequest
+ @return ApiListSignalsRequest
 */
-func (a *SignalsService) SignalsList(ctx context.Context) ApiSignalsListRequest {
-	return ApiSignalsListRequest{
+func (a *SignalsService) ListSignals(ctx context.Context) ApiListSignalsRequest {
+	return ApiListSignalsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -535,7 +535,7 @@ func (a *SignalsService) SignalsList(ctx context.Context) ApiSignalsListRequest 
 
 // Execute executes the request
 //  @return SignalList
-func (a *SignalsService) SignalsListExecute(r ApiSignalsListRequest) (*SignalList, *http.Response, error) {
+func (a *SignalsService) ListSignalsExecute(r ApiListSignalsRequest) (*SignalList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -543,7 +543,7 @@ func (a *SignalsService) SignalsListExecute(r ApiSignalsListRequest) (*SignalLis
 		localVarReturnValue  *SignalList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsService.SignalsList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsService.ListSignals")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -740,7 +740,7 @@ func (a *SignalsService) SignalsListExecute(r ApiSignalsListRequest) (*SignalLis
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiSignalsSubmitRequest struct {
+type ApiSubmitSignalRequest struct {
 	ctx context.Context
 	ApiService *SignalsService
 	submitSignalInput *SubmitSignalInput
@@ -748,39 +748,39 @@ type ApiSignalsSubmitRequest struct {
 	dryRun *bool
 }
 
-func (r ApiSignalsSubmitRequest) SubmitSignalInput(submitSignalInput SubmitSignalInput) ApiSignalsSubmitRequest {
+func (r ApiSubmitSignalRequest) SubmitSignalInput(submitSignalInput SubmitSignalInput) ApiSubmitSignalRequest {
 	r.submitSignalInput = &submitSignalInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
-func (r ApiSignalsSubmitRequest) IdempotencyKey(idempotencyKey string) ApiSignalsSubmitRequest {
+func (r ApiSubmitSignalRequest) IdempotencyKey(idempotencyKey string) ApiSubmitSignalRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiSignalsSubmitRequest) DryRun(dryRun bool) ApiSignalsSubmitRequest {
+func (r ApiSubmitSignalRequest) DryRun(dryRun bool) ApiSubmitSignalRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiSignalsSubmitRequest) Execute() (*SignalsSubmitPreviewed, *http.Response, error) {
-	return r.ApiService.SignalsSubmitExecute(r)
+func (r ApiSubmitSignalRequest) Execute() (*SignalsSubmitPreviewed, *http.Response, error) {
+	return r.ApiService.SubmitSignalExecute(r)
 }
 
 /*
-SignalsSubmit Submit a signal
+SubmitSignal Submit a signal
 
 Sends a signal to a strategy of the account, the same as an alert to its webhook. It goes to every enabled subscription of the strategy, paper and live, so the token needs the trading write scope of every side the strategy reaches: `write:trading:live` for a strategy with live subscriptions and `write:trading:paper` for one with paper subscriptions, and `write:trading:paper` at least when it has none. It needs no `write:config`. The signal is logged with the address of the client that sent it (`ip`). The trades it makes come later: read them with `GET /v1/trades` and match `signal_id`. A payload with mistakes is refused with 422 `invalid_payload`, whose `errors` are exactly the `errors` of the dry run (a `code`, a `title` and a `description` for each). A valid payload is always accepted and recorded with 201, even when it makes no trade (no subscription takes the ticker, or the subscriptions are disabled or paused): the `result` has the `signal` and no trades, and the dry run says why in `no_trade_reason`. `verification` is never confirmed here, only a broker confirms. With `dry_run=true` it sends nothing, reserves no key and answers 200 with, as the `preview`, whether TradersPost would accept the payload: `valid`, the `errors` (a code, a title and a description for each mistake), the `payload` as TradersPost reads it and, for a valid payload sent to a strategy, the `plan`: what would be sent, to which sides, and what the signal would do on each subscription of the strategy (the first 50): whether it would be sent by itself, what it does differently than asked (`messages`) or why it gets no trade. No order is planned, and positions and orders at the broker are not read, so a trade the real call rejects because of what the account holds (`position_already_open`) shows no reason in the preview. All of it is the `preview` of the answer. A payload with mistakes is still a 200 with `plan` null. `strategy_id` may be left out of a dry run only, to validate a payload alone (no `plan`); a field that does not fit the schema is a 422 as for the real call. It needs the same scopes as the real call. A broker without quotes needs a price in the signal to be planned (`price_required`).
 
 Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiSignalsSubmitRequest
+ @return ApiSubmitSignalRequest
 */
-func (a *SignalsService) SignalsSubmit(ctx context.Context) ApiSignalsSubmitRequest {
-	return ApiSignalsSubmitRequest{
+func (a *SignalsService) SubmitSignal(ctx context.Context) ApiSubmitSignalRequest {
+	return ApiSubmitSignalRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -788,7 +788,7 @@ func (a *SignalsService) SignalsSubmit(ctx context.Context) ApiSignalsSubmitRequ
 
 // Execute executes the request
 //  @return SignalsSubmitPreviewed
-func (a *SignalsService) SignalsSubmitExecute(r ApiSignalsSubmitRequest) (*SignalsSubmitPreviewed, *http.Response, error) {
+func (a *SignalsService) SubmitSignalExecute(r ApiSubmitSignalRequest) (*SignalsSubmitPreviewed, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -796,7 +796,7 @@ func (a *SignalsService) SignalsSubmitExecute(r ApiSignalsSubmitRequest) (*Signa
 		localVarReturnValue  *SignalsSubmitPreviewed
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsService.SignalsSubmit")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsService.SubmitSignal")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

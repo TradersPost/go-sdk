@@ -24,7 +24,7 @@ import (
 // ConnectionsService Connections service
 type ConnectionsService service
 
-type ApiConnectionsCreateRequest struct {
+type ApiCreateConnectionRequest struct {
 	ctx context.Context
 	ApiService *ConnectionsService
 	createConnectionInput *CreateConnectionInput
@@ -32,39 +32,39 @@ type ApiConnectionsCreateRequest struct {
 	dryRun *bool
 }
 
-func (r ApiConnectionsCreateRequest) CreateConnectionInput(createConnectionInput CreateConnectionInput) ApiConnectionsCreateRequest {
+func (r ApiCreateConnectionRequest) CreateConnectionInput(createConnectionInput CreateConnectionInput) ApiCreateConnectionRequest {
 	r.createConnectionInput = &createConnectionInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
-func (r ApiConnectionsCreateRequest) IdempotencyKey(idempotencyKey string) ApiConnectionsCreateRequest {
+func (r ApiCreateConnectionRequest) IdempotencyKey(idempotencyKey string) ApiCreateConnectionRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionsCreateRequest) DryRun(dryRun bool) ApiConnectionsCreateRequest {
+func (r ApiCreateConnectionRequest) DryRun(dryRun bool) ApiCreateConnectionRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionsCreateRequest) Execute() (*ConnectionsCreatePreviewed, *http.Response, error) {
-	return r.ApiService.ConnectionsCreateExecute(r)
+func (r ApiCreateConnectionRequest) Execute() (*ConnectionsCreatePreviewed, *http.Response, error) {
+	return r.ApiService.CreateConnectionExecute(r)
 }
 
 /*
-ConnectionsCreate Create a connection
+CreateConnection Create a connection
 
 Connects a broker. The TradersPost paper broker is created at once (201, `status` `created`, the new connection), as long as the plan allows another paper broker (402 `plan_upgrade_required`). Every other broker needs the person to sign in at the broker, so nothing is created: the answer is 202 with `status` `authorization_required` and, in `authorization`, where to send the person: `authorization_url` (the one URL to open on the TradersPost app), the ordered `steps` (`code`, `title`, `url`), the `flow` (`oauth`, `credentials` or `choose_in_browser`), the `broker`, the `mode`, and `connections_url`, the path to list to see the connection appear once the person finishes. The plan limit of those is enforced when a connection is enabled. With `dry_run=true` it shows which of the two would happen and creates nothing. A paper broker created twice is two connections: send an Idempotency-Key when you may retry. A retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the connections first, and only if it was not created send it again with a new key.
 
 Needs the `write:config` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiConnectionsCreateRequest
+ @return ApiCreateConnectionRequest
 */
-func (a *ConnectionsService) ConnectionsCreate(ctx context.Context) ApiConnectionsCreateRequest {
-	return ApiConnectionsCreateRequest{
+func (a *ConnectionsService) CreateConnection(ctx context.Context) ApiCreateConnectionRequest {
+	return ApiCreateConnectionRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -72,7 +72,7 @@ func (a *ConnectionsService) ConnectionsCreate(ctx context.Context) ApiConnectio
 
 // Execute executes the request
 //  @return ConnectionsCreatePreviewed
-func (a *ConnectionsService) ConnectionsCreateExecute(r ApiConnectionsCreateRequest) (*ConnectionsCreatePreviewed, *http.Response, error) {
+func (a *ConnectionsService) CreateConnectionExecute(r ApiCreateConnectionRequest) (*ConnectionsCreatePreviewed, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -80,7 +80,7 @@ func (a *ConnectionsService) ConnectionsCreateExecute(r ApiConnectionsCreateRequ
 		localVarReturnValue  *ConnectionsCreatePreviewed
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.ConnectionsCreate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.CreateConnection")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -291,7 +291,7 @@ func (a *ConnectionsService) ConnectionsCreateExecute(r ApiConnectionsCreateRequ
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionsDeleteRequest struct {
+type ApiDeleteConnectionRequest struct {
 	ctx context.Context
 	ApiService *ConnectionsService
 	id string
@@ -300,23 +300,23 @@ type ApiConnectionsDeleteRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionsDeleteRequest) IdempotencyKey(idempotencyKey string) ApiConnectionsDeleteRequest {
+func (r ApiDeleteConnectionRequest) IdempotencyKey(idempotencyKey string) ApiDeleteConnectionRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionsDeleteRequest) DryRun(dryRun bool) ApiConnectionsDeleteRequest {
+func (r ApiDeleteConnectionRequest) DryRun(dryRun bool) ApiDeleteConnectionRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionsDeleteRequest) Execute() (*ConnectionsDeleteOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionsDeleteExecute(r)
+func (r ApiDeleteConnectionRequest) Execute() (*ConnectionsDeleteOutcome, *http.Response, error) {
+	return r.ApiService.DeleteConnectionExecute(r)
 }
 
 /*
-ConnectionsDelete Delete a broker connection
+DeleteConnection Delete a broker connection
 
 Deletes the connection and the broker accounts nested in it. A connection with an entry lock cannot be deleted. This cannot be undone. It needs `write:config` and the trading write scope of each side the connection trades in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.
 
@@ -326,10 +326,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection.
- @return ApiConnectionsDeleteRequest
+ @return ApiDeleteConnectionRequest
 */
-func (a *ConnectionsService) ConnectionsDelete(ctx context.Context, id string) ApiConnectionsDeleteRequest {
-	return ApiConnectionsDeleteRequest{
+func (a *ConnectionsService) DeleteConnection(ctx context.Context, id string) ApiDeleteConnectionRequest {
+	return ApiDeleteConnectionRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -338,7 +338,7 @@ func (a *ConnectionsService) ConnectionsDelete(ctx context.Context, id string) A
 
 // Execute executes the request
 //  @return ConnectionsDeleteOutcome
-func (a *ConnectionsService) ConnectionsDeleteExecute(r ApiConnectionsDeleteRequest) (*ConnectionsDeleteOutcome, *http.Response, error) {
+func (a *ConnectionsService) DeleteConnectionExecute(r ApiDeleteConnectionRequest) (*ConnectionsDeleteOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodDelete
 		localVarPostBody     interface{}
@@ -346,7 +346,7 @@ func (a *ConnectionsService) ConnectionsDeleteExecute(r ApiConnectionsDeleteRequ
 		localVarReturnValue  *ConnectionsDeleteOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.ConnectionsDelete")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.DeleteConnection")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -531,7 +531,7 @@ func (a *ConnectionsService) ConnectionsDeleteExecute(r ApiConnectionsDeleteRequ
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionsDeleteManyRequest struct {
+type ApiDeleteConnectionsRequest struct {
 	ctx context.Context
 	ApiService *ConnectionsService
 	idsInput *IdsInput
@@ -539,29 +539,29 @@ type ApiConnectionsDeleteManyRequest struct {
 	dryRun *bool
 }
 
-func (r ApiConnectionsDeleteManyRequest) IdsInput(idsInput IdsInput) ApiConnectionsDeleteManyRequest {
+func (r ApiDeleteConnectionsRequest) IdsInput(idsInput IdsInput) ApiDeleteConnectionsRequest {
 	r.idsInput = &idsInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionsDeleteManyRequest) IdempotencyKey(idempotencyKey string) ApiConnectionsDeleteManyRequest {
+func (r ApiDeleteConnectionsRequest) IdempotencyKey(idempotencyKey string) ApiDeleteConnectionsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionsDeleteManyRequest) DryRun(dryRun bool) ApiConnectionsDeleteManyRequest {
+func (r ApiDeleteConnectionsRequest) DryRun(dryRun bool) ApiDeleteConnectionsRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionsDeleteManyRequest) Execute() (*ConnectionsDeleteManyOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionsDeleteManyExecute(r)
+func (r ApiDeleteConnectionsRequest) Execute() (*ConnectionsDeleteManyOutcome, *http.Response, error) {
+	return r.ApiService.DeleteConnectionsExecute(r)
 }
 
 /*
-ConnectionsDeleteMany Delete several broker connections
+DeleteConnections Delete several broker connections
 
 Deletes up to 100 connections and the broker accounts nested in them. If any has an entry lock, none is deleted. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the connections trade in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. The scopes are those of the ids that exist. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.
 
@@ -570,10 +570,10 @@ Needs the `write:config` scope.
 Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiConnectionsDeleteManyRequest
+ @return ApiDeleteConnectionsRequest
 */
-func (a *ConnectionsService) ConnectionsDeleteMany(ctx context.Context) ApiConnectionsDeleteManyRequest {
-	return ApiConnectionsDeleteManyRequest{
+func (a *ConnectionsService) DeleteConnections(ctx context.Context) ApiDeleteConnectionsRequest {
+	return ApiDeleteConnectionsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -581,7 +581,7 @@ func (a *ConnectionsService) ConnectionsDeleteMany(ctx context.Context) ApiConne
 
 // Execute executes the request
 //  @return ConnectionsDeleteManyOutcome
-func (a *ConnectionsService) ConnectionsDeleteManyExecute(r ApiConnectionsDeleteManyRequest) (*ConnectionsDeleteManyOutcome, *http.Response, error) {
+func (a *ConnectionsService) DeleteConnectionsExecute(r ApiDeleteConnectionsRequest) (*ConnectionsDeleteManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -589,7 +589,7 @@ func (a *ConnectionsService) ConnectionsDeleteManyExecute(r ApiConnectionsDelete
 		localVarReturnValue  *ConnectionsDeleteManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.ConnectionsDeleteMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.DeleteConnections")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -800,7 +800,7 @@ func (a *ConnectionsService) ConnectionsDeleteManyExecute(r ApiConnectionsDelete
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionsDisableRequest struct {
+type ApiDisableConnectionRequest struct {
 	ctx context.Context
 	ApiService *ConnectionsService
 	id string
@@ -809,23 +809,23 @@ type ApiConnectionsDisableRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionsDisableRequest) IdempotencyKey(idempotencyKey string) ApiConnectionsDisableRequest {
+func (r ApiDisableConnectionRequest) IdempotencyKey(idempotencyKey string) ApiDisableConnectionRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionsDisableRequest) DryRun(dryRun bool) ApiConnectionsDisableRequest {
+func (r ApiDisableConnectionRequest) DryRun(dryRun bool) ApiDisableConnectionRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionsDisableRequest) Execute() (*ConnectionsDisableOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionsDisableExecute(r)
+func (r ApiDisableConnectionRequest) Execute() (*ConnectionsDisableOutcome, *http.Response, error) {
+	return r.ApiService.DisableConnectionExecute(r)
 }
 
 /*
-ConnectionsDisable Disable a broker connection
+DisableConnection Disable a broker connection
 
 Turns the connection off. Needs `write:config` and the trading write scope of each side the connection trades in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.
 
@@ -835,10 +835,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection.
- @return ApiConnectionsDisableRequest
+ @return ApiDisableConnectionRequest
 */
-func (a *ConnectionsService) ConnectionsDisable(ctx context.Context, id string) ApiConnectionsDisableRequest {
-	return ApiConnectionsDisableRequest{
+func (a *ConnectionsService) DisableConnection(ctx context.Context, id string) ApiDisableConnectionRequest {
+	return ApiDisableConnectionRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -847,7 +847,7 @@ func (a *ConnectionsService) ConnectionsDisable(ctx context.Context, id string) 
 
 // Execute executes the request
 //  @return ConnectionsDisableOutcome
-func (a *ConnectionsService) ConnectionsDisableExecute(r ApiConnectionsDisableRequest) (*ConnectionsDisableOutcome, *http.Response, error) {
+func (a *ConnectionsService) DisableConnectionExecute(r ApiDisableConnectionRequest) (*ConnectionsDisableOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -855,7 +855,7 @@ func (a *ConnectionsService) ConnectionsDisableExecute(r ApiConnectionsDisableRe
 		localVarReturnValue  *ConnectionsDisableOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.ConnectionsDisable")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.DisableConnection")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1040,7 +1040,7 @@ func (a *ConnectionsService) ConnectionsDisableExecute(r ApiConnectionsDisableRe
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionsDisableManyRequest struct {
+type ApiDisableConnectionsRequest struct {
 	ctx context.Context
 	ApiService *ConnectionsService
 	idsInput *IdsInput
@@ -1048,29 +1048,29 @@ type ApiConnectionsDisableManyRequest struct {
 	dryRun *bool
 }
 
-func (r ApiConnectionsDisableManyRequest) IdsInput(idsInput IdsInput) ApiConnectionsDisableManyRequest {
+func (r ApiDisableConnectionsRequest) IdsInput(idsInput IdsInput) ApiDisableConnectionsRequest {
 	r.idsInput = &idsInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionsDisableManyRequest) IdempotencyKey(idempotencyKey string) ApiConnectionsDisableManyRequest {
+func (r ApiDisableConnectionsRequest) IdempotencyKey(idempotencyKey string) ApiDisableConnectionsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionsDisableManyRequest) DryRun(dryRun bool) ApiConnectionsDisableManyRequest {
+func (r ApiDisableConnectionsRequest) DryRun(dryRun bool) ApiDisableConnectionsRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionsDisableManyRequest) Execute() (*ConnectionsDisableManyOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionsDisableManyExecute(r)
+func (r ApiDisableConnectionsRequest) Execute() (*ConnectionsDisableManyOutcome, *http.Response, error) {
+	return r.ApiService.DisableConnectionsExecute(r)
 }
 
 /*
-ConnectionsDisableMany Disable several broker connections
+DisableConnections Disable several broker connections
 
 Turns off up to 100 connections. Ids that are already off are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the connections trade in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. The scopes are those of the ids that exist. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.
 
@@ -1079,10 +1079,10 @@ Needs the `write:config` scope.
 Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiConnectionsDisableManyRequest
+ @return ApiDisableConnectionsRequest
 */
-func (a *ConnectionsService) ConnectionsDisableMany(ctx context.Context) ApiConnectionsDisableManyRequest {
-	return ApiConnectionsDisableManyRequest{
+func (a *ConnectionsService) DisableConnections(ctx context.Context) ApiDisableConnectionsRequest {
+	return ApiDisableConnectionsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -1090,7 +1090,7 @@ func (a *ConnectionsService) ConnectionsDisableMany(ctx context.Context) ApiConn
 
 // Execute executes the request
 //  @return ConnectionsDisableManyOutcome
-func (a *ConnectionsService) ConnectionsDisableManyExecute(r ApiConnectionsDisableManyRequest) (*ConnectionsDisableManyOutcome, *http.Response, error) {
+func (a *ConnectionsService) DisableConnectionsExecute(r ApiDisableConnectionsRequest) (*ConnectionsDisableManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1098,7 +1098,7 @@ func (a *ConnectionsService) ConnectionsDisableManyExecute(r ApiConnectionsDisab
 		localVarReturnValue  *ConnectionsDisableManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.ConnectionsDisableMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.DisableConnections")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1309,7 +1309,7 @@ func (a *ConnectionsService) ConnectionsDisableManyExecute(r ApiConnectionsDisab
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionsEnableRequest struct {
+type ApiEnableConnectionRequest struct {
 	ctx context.Context
 	ApiService *ConnectionsService
 	id string
@@ -1318,23 +1318,23 @@ type ApiConnectionsEnableRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionsEnableRequest) IdempotencyKey(idempotencyKey string) ApiConnectionsEnableRequest {
+func (r ApiEnableConnectionRequest) IdempotencyKey(idempotencyKey string) ApiEnableConnectionRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionsEnableRequest) DryRun(dryRun bool) ApiConnectionsEnableRequest {
+func (r ApiEnableConnectionRequest) DryRun(dryRun bool) ApiEnableConnectionRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionsEnableRequest) Execute() (*ConnectionsEnableOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionsEnableExecute(r)
+func (r ApiEnableConnectionRequest) Execute() (*ConnectionsEnableOutcome, *http.Response, error) {
+	return r.ApiService.EnableConnectionExecute(r)
 }
 
 /*
-ConnectionsEnable Enable a broker connection
+EnableConnection Enable a broker connection
 
 Turns the connection on. Needs the write scope of each trading mode it switches on, and the account's plan must allow another enabled broker.
 
@@ -1344,10 +1344,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection.
- @return ApiConnectionsEnableRequest
+ @return ApiEnableConnectionRequest
 */
-func (a *ConnectionsService) ConnectionsEnable(ctx context.Context, id string) ApiConnectionsEnableRequest {
-	return ApiConnectionsEnableRequest{
+func (a *ConnectionsService) EnableConnection(ctx context.Context, id string) ApiEnableConnectionRequest {
+	return ApiEnableConnectionRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -1356,7 +1356,7 @@ func (a *ConnectionsService) ConnectionsEnable(ctx context.Context, id string) A
 
 // Execute executes the request
 //  @return ConnectionsEnableOutcome
-func (a *ConnectionsService) ConnectionsEnableExecute(r ApiConnectionsEnableRequest) (*ConnectionsEnableOutcome, *http.Response, error) {
+func (a *ConnectionsService) EnableConnectionExecute(r ApiEnableConnectionRequest) (*ConnectionsEnableOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1364,7 +1364,7 @@ func (a *ConnectionsService) ConnectionsEnableExecute(r ApiConnectionsEnableRequ
 		localVarReturnValue  *ConnectionsEnableOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.ConnectionsEnable")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.EnableConnection")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1549,7 +1549,7 @@ func (a *ConnectionsService) ConnectionsEnableExecute(r ApiConnectionsEnableRequ
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionsEnableManyRequest struct {
+type ApiEnableConnectionsRequest struct {
 	ctx context.Context
 	ApiService *ConnectionsService
 	idsInput *IdsInput
@@ -1557,29 +1557,29 @@ type ApiConnectionsEnableManyRequest struct {
 	dryRun *bool
 }
 
-func (r ApiConnectionsEnableManyRequest) IdsInput(idsInput IdsInput) ApiConnectionsEnableManyRequest {
+func (r ApiEnableConnectionsRequest) IdsInput(idsInput IdsInput) ApiEnableConnectionsRequest {
 	r.idsInput = &idsInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionsEnableManyRequest) IdempotencyKey(idempotencyKey string) ApiConnectionsEnableManyRequest {
+func (r ApiEnableConnectionsRequest) IdempotencyKey(idempotencyKey string) ApiEnableConnectionsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionsEnableManyRequest) DryRun(dryRun bool) ApiConnectionsEnableManyRequest {
+func (r ApiEnableConnectionsRequest) DryRun(dryRun bool) ApiEnableConnectionsRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionsEnableManyRequest) Execute() (*ConnectionsEnableManyOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionsEnableManyExecute(r)
+func (r ApiEnableConnectionsRequest) Execute() (*ConnectionsEnableManyOutcome, *http.Response, error) {
+	return r.ApiService.EnableConnectionsExecute(r)
 }
 
 /*
-ConnectionsEnableMany Enable several broker connections
+EnableConnections Enable several broker connections
 
 Turns on up to 100 connections. Needs the write scope of each trading mode they switch on. Ids that are already on are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404.
 
@@ -1588,10 +1588,10 @@ Needs the `write:config` scope.
 Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiConnectionsEnableManyRequest
+ @return ApiEnableConnectionsRequest
 */
-func (a *ConnectionsService) ConnectionsEnableMany(ctx context.Context) ApiConnectionsEnableManyRequest {
-	return ApiConnectionsEnableManyRequest{
+func (a *ConnectionsService) EnableConnections(ctx context.Context) ApiEnableConnectionsRequest {
+	return ApiEnableConnectionsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -1599,7 +1599,7 @@ func (a *ConnectionsService) ConnectionsEnableMany(ctx context.Context) ApiConne
 
 // Execute executes the request
 //  @return ConnectionsEnableManyOutcome
-func (a *ConnectionsService) ConnectionsEnableManyExecute(r ApiConnectionsEnableManyRequest) (*ConnectionsEnableManyOutcome, *http.Response, error) {
+func (a *ConnectionsService) EnableConnectionsExecute(r ApiEnableConnectionsRequest) (*ConnectionsEnableManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1607,7 +1607,7 @@ func (a *ConnectionsService) ConnectionsEnableManyExecute(r ApiConnectionsEnable
 		localVarReturnValue  *ConnectionsEnableManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.ConnectionsEnableMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.EnableConnections")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1818,18 +1818,18 @@ func (a *ConnectionsService) ConnectionsEnableManyExecute(r ApiConnectionsEnable
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionsGetRequest struct {
+type ApiGetConnectionRequest struct {
 	ctx context.Context
 	ApiService *ConnectionsService
 	id string
 }
 
-func (r ApiConnectionsGetRequest) Execute() (*Connection, *http.Response, error) {
-	return r.ApiService.ConnectionsGetExecute(r)
+func (r ApiGetConnectionRequest) Execute() (*Connection, *http.Response, error) {
+	return r.ApiService.GetConnectionExecute(r)
 }
 
 /*
-ConnectionsGet Get a connection
+GetConnection Get a connection
 
 One broker connection of the account, with the broker accounts under it. A broker account is not a connection of its own: see `GET /v1/connection-accounts/{id}`.
 
@@ -1837,10 +1837,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection.
- @return ApiConnectionsGetRequest
+ @return ApiGetConnectionRequest
 */
-func (a *ConnectionsService) ConnectionsGet(ctx context.Context, id string) ApiConnectionsGetRequest {
-	return ApiConnectionsGetRequest{
+func (a *ConnectionsService) GetConnection(ctx context.Context, id string) ApiGetConnectionRequest {
+	return ApiGetConnectionRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -1849,7 +1849,7 @@ func (a *ConnectionsService) ConnectionsGet(ctx context.Context, id string) ApiC
 
 // Execute executes the request
 //  @return Connection
-func (a *ConnectionsService) ConnectionsGetExecute(r ApiConnectionsGetRequest) (*Connection, *http.Response, error) {
+func (a *ConnectionsService) GetConnectionExecute(r ApiGetConnectionRequest) (*Connection, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -1857,7 +1857,7 @@ func (a *ConnectionsService) ConnectionsGetExecute(r ApiConnectionsGetRequest) (
 		localVarReturnValue  *Connection
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.ConnectionsGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.GetConnection")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1999,7 +1999,7 @@ func (a *ConnectionsService) ConnectionsGetExecute(r ApiConnectionsGetRequest) (
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionsListRequest struct {
+type ApiListConnectionsRequest struct {
 	ctx context.Context
 	ApiService *ConnectionsService
 	name *string
@@ -2010,51 +2010,51 @@ type ApiConnectionsListRequest struct {
 }
 
 // Only connections whose name contains this, whatever the case.
-func (r ApiConnectionsListRequest) Name(name string) ApiConnectionsListRequest {
+func (r ApiListConnectionsRequest) Name(name string) ApiListConnectionsRequest {
 	r.name = &name
 	return r
 }
 
 // Only the connections to this broker, by its slug from &#x60;GET /v1/brokers&#x60;.
-func (r ApiConnectionsListRequest) Broker(broker string) ApiConnectionsListRequest {
+func (r ApiListConnectionsRequest) Broker(broker string) ApiListConnectionsRequest {
 	r.broker = &broker
 	return r
 }
 
 // True for the connections that are enabled, false for the ones that are not.
-func (r ApiConnectionsListRequest) Enabled(enabled bool) ApiConnectionsListRequest {
+func (r ApiListConnectionsRequest) Enabled(enabled bool) ApiListConnectionsRequest {
 	r.enabled = &enabled
 	return r
 }
 
 // How many items one page holds.
-func (r ApiConnectionsListRequest) Limit(limit int32) ApiConnectionsListRequest {
+func (r ApiListConnectionsRequest) Limit(limit int32) ApiListConnectionsRequest {
 	r.limit = &limit
 	return r
 }
 
 // The cursor a previous page returned as &#x60;next_cursor&#x60;.
-func (r ApiConnectionsListRequest) Cursor(cursor string) ApiConnectionsListRequest {
+func (r ApiListConnectionsRequest) Cursor(cursor string) ApiListConnectionsRequest {
 	r.cursor = &cursor
 	return r
 }
 
-func (r ApiConnectionsListRequest) Execute() (*ConnectionList, *http.Response, error) {
-	return r.ApiService.ConnectionsListExecute(r)
+func (r ApiListConnectionsRequest) Execute() (*ConnectionList, *http.Response, error) {
+	return r.ApiService.ListConnectionsExecute(r)
 }
 
 /*
-ConnectionsList List connections
+ListConnections List connections
 
 The broker connections of the account and their health as last saved, each with the broker accounts under it. No credential or token of a connection is ever part of it. Narrow them with `name`, `broker` (a slug from `GET /v1/brokers`) and `enabled`.
 
 Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiConnectionsListRequest
+ @return ApiListConnectionsRequest
 */
-func (a *ConnectionsService) ConnectionsList(ctx context.Context) ApiConnectionsListRequest {
-	return ApiConnectionsListRequest{
+func (a *ConnectionsService) ListConnections(ctx context.Context) ApiListConnectionsRequest {
+	return ApiListConnectionsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -2062,7 +2062,7 @@ func (a *ConnectionsService) ConnectionsList(ctx context.Context) ApiConnections
 
 // Execute executes the request
 //  @return ConnectionList
-func (a *ConnectionsService) ConnectionsListExecute(r ApiConnectionsListRequest) (*ConnectionList, *http.Response, error) {
+func (a *ConnectionsService) ListConnectionsExecute(r ApiListConnectionsRequest) (*ConnectionList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -2070,7 +2070,7 @@ func (a *ConnectionsService) ConnectionsListExecute(r ApiConnectionsListRequest)
 		localVarReturnValue  *ConnectionList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.ConnectionsList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.ListConnections")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2252,7 +2252,7 @@ func (a *ConnectionsService) ConnectionsListExecute(r ApiConnectionsListRequest)
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionsLockRequest struct {
+type ApiLockConnectionRequest struct {
 	ctx context.Context
 	ApiService *ConnectionsService
 	id string
@@ -2262,28 +2262,28 @@ type ApiConnectionsLockRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionsLockRequest) IdempotencyKey(idempotencyKey string) ApiConnectionsLockRequest {
+func (r ApiLockConnectionRequest) IdempotencyKey(idempotencyKey string) ApiLockConnectionRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionsLockRequest) DryRun(dryRun bool) ApiConnectionsLockRequest {
+func (r ApiLockConnectionRequest) DryRun(dryRun bool) ApiLockConnectionRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionsLockRequest) LockConnectionInput(lockConnectionInput LockConnectionInput) ApiConnectionsLockRequest {
+func (r ApiLockConnectionRequest) LockConnectionInput(lockConnectionInput LockConnectionInput) ApiLockConnectionRequest {
 	r.lockConnectionInput = &lockConnectionInput
 	return r
 }
 
-func (r ApiConnectionsLockRequest) Execute() (*ConnectionsLockOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionsLockExecute(r)
+func (r ApiLockConnectionRequest) Execute() (*ConnectionsLockOutcome, *http.Response, error) {
+	return r.ApiService.LockConnectionExecute(r)
 }
 
 /*
-ConnectionsLock Lock the entries of a connection
+LockConnection Lock the entries of a connection
 
 Sets an entry lock on one connection, which locks every broker account it holds until the time the lock ends: no new entry order is placed through it, and exits still go out. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connection trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.
 
@@ -2291,10 +2291,10 @@ Needs, by what the call acts on, one of: `write:config` and `write:trading:paper
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection.
- @return ApiConnectionsLockRequest
+ @return ApiLockConnectionRequest
 */
-func (a *ConnectionsService) ConnectionsLock(ctx context.Context, id string) ApiConnectionsLockRequest {
-	return ApiConnectionsLockRequest{
+func (a *ConnectionsService) LockConnection(ctx context.Context, id string) ApiLockConnectionRequest {
+	return ApiLockConnectionRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -2303,7 +2303,7 @@ func (a *ConnectionsService) ConnectionsLock(ctx context.Context, id string) Api
 
 // Execute executes the request
 //  @return ConnectionsLockOutcome
-func (a *ConnectionsService) ConnectionsLockExecute(r ApiConnectionsLockRequest) (*ConnectionsLockOutcome, *http.Response, error) {
+func (a *ConnectionsService) LockConnectionExecute(r ApiLockConnectionRequest) (*ConnectionsLockOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -2311,7 +2311,7 @@ func (a *ConnectionsService) ConnectionsLockExecute(r ApiConnectionsLockRequest)
 		localVarReturnValue  *ConnectionsLockOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.ConnectionsLock")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.LockConnection")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2520,7 +2520,7 @@ func (a *ConnectionsService) ConnectionsLockExecute(r ApiConnectionsLockRequest)
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionsLockManyRequest struct {
+type ApiLockConnectionsRequest struct {
 	ctx context.Context
 	ApiService *ConnectionsService
 	lockConnectionsInput *LockConnectionsInput
@@ -2528,39 +2528,39 @@ type ApiConnectionsLockManyRequest struct {
 	dryRun *bool
 }
 
-func (r ApiConnectionsLockManyRequest) LockConnectionsInput(lockConnectionsInput LockConnectionsInput) ApiConnectionsLockManyRequest {
+func (r ApiLockConnectionsRequest) LockConnectionsInput(lockConnectionsInput LockConnectionsInput) ApiLockConnectionsRequest {
 	r.lockConnectionsInput = &lockConnectionsInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionsLockManyRequest) IdempotencyKey(idempotencyKey string) ApiConnectionsLockManyRequest {
+func (r ApiLockConnectionsRequest) IdempotencyKey(idempotencyKey string) ApiLockConnectionsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionsLockManyRequest) DryRun(dryRun bool) ApiConnectionsLockManyRequest {
+func (r ApiLockConnectionsRequest) DryRun(dryRun bool) ApiLockConnectionsRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionsLockManyRequest) Execute() (*ConnectionsLockManyOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionsLockManyExecute(r)
+func (r ApiLockConnectionsRequest) Execute() (*ConnectionsLockManyOutcome, *http.Response, error) {
+	return r.ApiService.LockConnectionsExecute(r)
 }
 
 /*
-ConnectionsLockMany Lock the entries of several connections
+LockConnections Lock the entries of several connections
 
 Sets an entry lock on up to 100 connections, each of which locks every broker account it holds until the time the lock ends. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connections trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.
 
 Needs, by what the call acts on, one of: `write:config` and `write:trading:paper`; `write:config` and `write:trading:live`; `write:config` and `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiConnectionsLockManyRequest
+ @return ApiLockConnectionsRequest
 */
-func (a *ConnectionsService) ConnectionsLockMany(ctx context.Context) ApiConnectionsLockManyRequest {
-	return ApiConnectionsLockManyRequest{
+func (a *ConnectionsService) LockConnections(ctx context.Context) ApiLockConnectionsRequest {
+	return ApiLockConnectionsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -2568,7 +2568,7 @@ func (a *ConnectionsService) ConnectionsLockMany(ctx context.Context) ApiConnect
 
 // Execute executes the request
 //  @return ConnectionsLockManyOutcome
-func (a *ConnectionsService) ConnectionsLockManyExecute(r ApiConnectionsLockManyRequest) (*ConnectionsLockManyOutcome, *http.Response, error) {
+func (a *ConnectionsService) LockConnectionsExecute(r ApiLockConnectionsRequest) (*ConnectionsLockManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -2576,7 +2576,7 @@ func (a *ConnectionsService) ConnectionsLockManyExecute(r ApiConnectionsLockMany
 		localVarReturnValue  *ConnectionsLockManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.ConnectionsLockMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionsService.LockConnections")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

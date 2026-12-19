@@ -24,7 +24,438 @@ import (
 // SubscriptionsService Subscriptions service
 type SubscriptionsService service
 
-type ApiSubscriptionsCreateRequest struct {
+type ApiCheckSubscriptionLiveReadinessRequest struct {
+	ctx context.Context
+	ApiService *SubscriptionsService
+	id string
+	checkLiveReadinessInput *CheckLiveReadinessInput
+}
+
+func (r ApiCheckSubscriptionLiveReadinessRequest) CheckLiveReadinessInput(checkLiveReadinessInput CheckLiveReadinessInput) ApiCheckSubscriptionLiveReadinessRequest {
+	r.checkLiveReadinessInput = &checkLiveReadinessInput
+	return r
+}
+
+func (r ApiCheckSubscriptionLiveReadinessRequest) Execute() (*LiveReadiness, *http.Response, error) {
+	return r.ApiService.CheckSubscriptionLiveReadinessExecute(r)
+}
+
+/*
+CheckSubscriptionLiveReadiness Check a subscription before it goes live
+
+The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. `ready` is false when anything is in `blockers`, a disabled subscription included, and `next` lists what to do about the findings. Once nothing else blocks it, the live broker account is read too: whether it may trade the asset class, and its buying power (`live_account`); a call counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account, for the connection account it checks. No order is planned. `connection_id` defaults to the connection the subscription has now. It takes no Idempotency-Key.
+
+Needs the `read:trading` scope.
+
+ @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
+ @param id The id of the subscription.
+ @return ApiCheckSubscriptionLiveReadinessRequest
+*/
+func (a *SubscriptionsService) CheckSubscriptionLiveReadiness(ctx context.Context, id string) ApiCheckSubscriptionLiveReadinessRequest {
+	return ApiCheckSubscriptionLiveReadinessRequest{
+		ApiService: a,
+		ctx: ctx,
+		id: id,
+	}
+}
+
+// Execute executes the request
+//  @return LiveReadiness
+func (a *SubscriptionsService) CheckSubscriptionLiveReadinessExecute(r ApiCheckSubscriptionLiveReadinessRequest) (*LiveReadiness, *http.Response, error) {
+	var (
+		localVarHTTPMethod   = http.MethodPost
+		localVarPostBody     interface{}
+		formFiles            []formFile
+		localVarReturnValue  *LiveReadiness
+	)
+
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.CheckSubscriptionLiveReadiness")
+	if err != nil {
+		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
+	}
+
+	localVarPath := localBasePath + "/v1/subscriptions/{id}/live-readiness"
+	localVarPath = strings.Replace(localVarPath, "{"+"id"+"}", url.PathEscape(parameterValueToString(r.id, "id")), -1)
+
+	localVarHeaderParams := make(map[string]string)
+	localVarQueryParams := url.Values{}
+	localVarFormParams := url.Values{}
+
+	// to determine the Content-Type header
+	localVarHTTPContentTypes := []string{"application/json"}
+
+	// set Content-Type header
+	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
+	if localVarHTTPContentType != "" {
+		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
+	}
+
+	// to determine the Accept header
+	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
+
+	// set Accept header
+	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
+	if localVarHTTPHeaderAccept != "" {
+		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
+	}
+	// body params
+	localVarPostBody = r.checkLiveReadinessInput
+	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
+	if err != nil {
+		return localVarReturnValue, nil, err
+	}
+
+	localVarHTTPResponse, err := a.client.callAPI(req)
+	if err != nil || localVarHTTPResponse == nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
+	localVarHTTPResponse.Body.Close()
+	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
+	if err != nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	if localVarHTTPResponse.StatusCode >= 300 {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: localVarHTTPResponse.Status,
+		}
+		if localVarHTTPResponse.StatusCode == 400 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 401 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 402 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 403 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 404 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 413 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 415 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 422 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 429 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 500 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 503 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+	if err != nil {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: err.Error(),
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	return localVarReturnValue, localVarHTTPResponse, nil
+}
+
+type ApiCheckSubscriptionTickerRolloverRequest struct {
+	ctx context.Context
+	ApiService *SubscriptionsService
+	subscriptionId *string
+}
+
+// Only the tickers of this subscription. Left out, the tickers of every subscription of the account.
+func (r ApiCheckSubscriptionTickerRolloverRequest) SubscriptionId(subscriptionId string) ApiCheckSubscriptionTickerRolloverRequest {
+	r.subscriptionId = &subscriptionId
+	return r
+}
+
+func (r ApiCheckSubscriptionTickerRolloverRequest) Execute() (*TickerRolloverCheck, *http.Response, error) {
+	return r.ApiService.CheckSubscriptionTickerRolloverExecute(r)
+}
+
+/*
+CheckSubscriptionTickerRollover Check the futures contracts of the subscriptions
+
+Compares the futures contracts the subscriptions trade to the platform's front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Send `subscription_id` to check one subscription, left out it checks every subscription of the account.
+
+Needs the `read:trading` scope.
+
+ @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
+ @return ApiCheckSubscriptionTickerRolloverRequest
+*/
+func (a *SubscriptionsService) CheckSubscriptionTickerRollover(ctx context.Context) ApiCheckSubscriptionTickerRolloverRequest {
+	return ApiCheckSubscriptionTickerRolloverRequest{
+		ApiService: a,
+		ctx: ctx,
+	}
+}
+
+// Execute executes the request
+//  @return TickerRolloverCheck
+func (a *SubscriptionsService) CheckSubscriptionTickerRolloverExecute(r ApiCheckSubscriptionTickerRolloverRequest) (*TickerRolloverCheck, *http.Response, error) {
+	var (
+		localVarHTTPMethod   = http.MethodGet
+		localVarPostBody     interface{}
+		formFiles            []formFile
+		localVarReturnValue  *TickerRolloverCheck
+	)
+
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.CheckSubscriptionTickerRollover")
+	if err != nil {
+		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
+	}
+
+	localVarPath := localBasePath + "/v1/subscriptions/ticker-rollover"
+
+	localVarHeaderParams := make(map[string]string)
+	localVarQueryParams := url.Values{}
+	localVarFormParams := url.Values{}
+
+	if r.subscriptionId != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "subscription_id", r.subscriptionId, "form", "")
+	}
+	// to determine the Content-Type header
+	localVarHTTPContentTypes := []string{}
+
+	// set Content-Type header
+	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
+	if localVarHTTPContentType != "" {
+		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
+	}
+
+	// to determine the Accept header
+	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
+
+	// set Accept header
+	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
+	if localVarHTTPHeaderAccept != "" {
+		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
+	}
+	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
+	if err != nil {
+		return localVarReturnValue, nil, err
+	}
+
+	localVarHTTPResponse, err := a.client.callAPI(req)
+	if err != nil || localVarHTTPResponse == nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
+	localVarHTTPResponse.Body.Close()
+	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
+	if err != nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	if localVarHTTPResponse.StatusCode >= 300 {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: localVarHTTPResponse.Status,
+		}
+		if localVarHTTPResponse.StatusCode == 401 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 402 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 403 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 404 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 422 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 429 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 500 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 503 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+	if err != nil {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: err.Error(),
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	return localVarReturnValue, localVarHTTPResponse, nil
+}
+
+type ApiCreateSubscriptionRequest struct {
 	ctx context.Context
 	ApiService *SubscriptionsService
 	createSubscriptionInput *CreateSubscriptionInput
@@ -32,29 +463,29 @@ type ApiSubscriptionsCreateRequest struct {
 	dryRun *bool
 }
 
-func (r ApiSubscriptionsCreateRequest) CreateSubscriptionInput(createSubscriptionInput CreateSubscriptionInput) ApiSubscriptionsCreateRequest {
+func (r ApiCreateSubscriptionRequest) CreateSubscriptionInput(createSubscriptionInput CreateSubscriptionInput) ApiCreateSubscriptionRequest {
 	r.createSubscriptionInput = &createSubscriptionInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
-func (r ApiSubscriptionsCreateRequest) IdempotencyKey(idempotencyKey string) ApiSubscriptionsCreateRequest {
+func (r ApiCreateSubscriptionRequest) IdempotencyKey(idempotencyKey string) ApiCreateSubscriptionRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiSubscriptionsCreateRequest) DryRun(dryRun bool) ApiSubscriptionsCreateRequest {
+func (r ApiCreateSubscriptionRequest) DryRun(dryRun bool) ApiCreateSubscriptionRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiSubscriptionsCreateRequest) Execute() (*SubscriptionsCreatePreviewed, *http.Response, error) {
-	return r.ApiService.SubscriptionsCreateExecute(r)
+func (r ApiCreateSubscriptionRequest) Execute() (*SubscriptionsCreatePreviewed, *http.Response, error) {
+	return r.ApiService.CreateSubscriptionExecute(r)
 }
 
 /*
-SubscriptionsCreate Create a subscription
+CreateSubscription Create a subscription
 
 Connects a strategy to a broker account: one of your own, or one of another account that you may subscribe to (list those with `GET /v1/strategies?owned=false`: the owner made it subscribable, and it is public, unlisted (reached by its id) or shared with you). Any other strategy is `strategy_unavailable`. Another account's strategy needs a broker that allows subscribing to other accounts' strategies, and the subscription is still yours: its settings, the broker account it trades through and whether it is on are yours to change, and it is turned off if the owner removes your access or stops sharing the strategy. A live subscription also needs the write:trading:live scope, and a paper subscription that submits its own orders the write:trading:paper scope. Send `enabled` as false to create it disabled. With `dry_run=true` nothing is saved and the answer is not the subscription: it is `would_create`, with the strategy_id, connection_account_id, mode and enabled as read, the settings as sent in `fields`, and `dropped_exit_legs`; there is no id and no trade_configuration. When the broker cannot attach the strategy's exit orders to entry orders the subscription is created without them and `dropped_exit_legs` says which. There is no check against a duplicate: a create that runs twice makes two subscriptions, and each signal then trades twice. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the subscriptions first, and only if it was not created send it again with a new key.
 
@@ -63,10 +494,10 @@ Needs the `write:config` scope.
 Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiSubscriptionsCreateRequest
+ @return ApiCreateSubscriptionRequest
 */
-func (a *SubscriptionsService) SubscriptionsCreate(ctx context.Context) ApiSubscriptionsCreateRequest {
-	return ApiSubscriptionsCreateRequest{
+func (a *SubscriptionsService) CreateSubscription(ctx context.Context) ApiCreateSubscriptionRequest {
+	return ApiCreateSubscriptionRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -74,7 +505,7 @@ func (a *SubscriptionsService) SubscriptionsCreate(ctx context.Context) ApiSubsc
 
 // Execute executes the request
 //  @return SubscriptionsCreatePreviewed
-func (a *SubscriptionsService) SubscriptionsCreateExecute(r ApiSubscriptionsCreateRequest) (*SubscriptionsCreatePreviewed, *http.Response, error) {
+func (a *SubscriptionsService) CreateSubscriptionExecute(r ApiCreateSubscriptionRequest) (*SubscriptionsCreatePreviewed, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -82,7 +513,7 @@ func (a *SubscriptionsService) SubscriptionsCreateExecute(r ApiSubscriptionsCrea
 		localVarReturnValue  *SubscriptionsCreatePreviewed
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsCreate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.CreateSubscription")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -282,7 +713,7 @@ func (a *SubscriptionsService) SubscriptionsCreateExecute(r ApiSubscriptionsCrea
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiSubscriptionsDeleteRequest struct {
+type ApiDeleteSubscriptionRequest struct {
 	ctx context.Context
 	ApiService *SubscriptionsService
 	id string
@@ -291,23 +722,23 @@ type ApiSubscriptionsDeleteRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiSubscriptionsDeleteRequest) IdempotencyKey(idempotencyKey string) ApiSubscriptionsDeleteRequest {
+func (r ApiDeleteSubscriptionRequest) IdempotencyKey(idempotencyKey string) ApiDeleteSubscriptionRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiSubscriptionsDeleteRequest) DryRun(dryRun bool) ApiSubscriptionsDeleteRequest {
+func (r ApiDeleteSubscriptionRequest) DryRun(dryRun bool) ApiDeleteSubscriptionRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiSubscriptionsDeleteRequest) Execute() (*SubscriptionsDeleteOutcome, *http.Response, error) {
-	return r.ApiService.SubscriptionsDeleteExecute(r)
+func (r ApiDeleteSubscriptionRequest) Execute() (*SubscriptionsDeleteOutcome, *http.Response, error) {
+	return r.ApiService.DeleteSubscriptionExecute(r)
 }
 
 /*
-SubscriptionsDelete Delete a subscription
+DeleteSubscription Delete a subscription
 
 Deletes the subscription. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.
 
@@ -317,10 +748,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the subscription.
- @return ApiSubscriptionsDeleteRequest
+ @return ApiDeleteSubscriptionRequest
 */
-func (a *SubscriptionsService) SubscriptionsDelete(ctx context.Context, id string) ApiSubscriptionsDeleteRequest {
-	return ApiSubscriptionsDeleteRequest{
+func (a *SubscriptionsService) DeleteSubscription(ctx context.Context, id string) ApiDeleteSubscriptionRequest {
+	return ApiDeleteSubscriptionRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -329,7 +760,7 @@ func (a *SubscriptionsService) SubscriptionsDelete(ctx context.Context, id strin
 
 // Execute executes the request
 //  @return SubscriptionsDeleteOutcome
-func (a *SubscriptionsService) SubscriptionsDeleteExecute(r ApiSubscriptionsDeleteRequest) (*SubscriptionsDeleteOutcome, *http.Response, error) {
+func (a *SubscriptionsService) DeleteSubscriptionExecute(r ApiDeleteSubscriptionRequest) (*SubscriptionsDeleteOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodDelete
 		localVarPostBody     interface{}
@@ -337,7 +768,7 @@ func (a *SubscriptionsService) SubscriptionsDeleteExecute(r ApiSubscriptionsDele
 		localVarReturnValue  *SubscriptionsDeleteOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsDelete")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.DeleteSubscription")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -522,7 +953,7 @@ func (a *SubscriptionsService) SubscriptionsDeleteExecute(r ApiSubscriptionsDele
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiSubscriptionsDeleteManyRequest struct {
+type ApiDeleteSubscriptionsRequest struct {
 	ctx context.Context
 	ApiService *SubscriptionsService
 	idsInput *IdsInput
@@ -530,29 +961,29 @@ type ApiSubscriptionsDeleteManyRequest struct {
 	dryRun *bool
 }
 
-func (r ApiSubscriptionsDeleteManyRequest) IdsInput(idsInput IdsInput) ApiSubscriptionsDeleteManyRequest {
+func (r ApiDeleteSubscriptionsRequest) IdsInput(idsInput IdsInput) ApiDeleteSubscriptionsRequest {
 	r.idsInput = &idsInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiSubscriptionsDeleteManyRequest) IdempotencyKey(idempotencyKey string) ApiSubscriptionsDeleteManyRequest {
+func (r ApiDeleteSubscriptionsRequest) IdempotencyKey(idempotencyKey string) ApiDeleteSubscriptionsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiSubscriptionsDeleteManyRequest) DryRun(dryRun bool) ApiSubscriptionsDeleteManyRequest {
+func (r ApiDeleteSubscriptionsRequest) DryRun(dryRun bool) ApiDeleteSubscriptionsRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiSubscriptionsDeleteManyRequest) Execute() (*SubscriptionsDeleteManyOutcome, *http.Response, error) {
-	return r.ApiService.SubscriptionsDeleteManyExecute(r)
+func (r ApiDeleteSubscriptionsRequest) Execute() (*SubscriptionsDeleteManyOutcome, *http.Response, error) {
+	return r.ApiService.DeleteSubscriptionsExecute(r)
 }
 
 /*
-SubscriptionsDeleteMany Delete several subscriptions
+DeleteSubscriptions Delete several subscriptions
 
 Deletes up to 100 subscriptions. This cannot be undone. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.
 
@@ -561,10 +992,10 @@ Needs the `write:config` scope.
 Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiSubscriptionsDeleteManyRequest
+ @return ApiDeleteSubscriptionsRequest
 */
-func (a *SubscriptionsService) SubscriptionsDeleteMany(ctx context.Context) ApiSubscriptionsDeleteManyRequest {
-	return ApiSubscriptionsDeleteManyRequest{
+func (a *SubscriptionsService) DeleteSubscriptions(ctx context.Context) ApiDeleteSubscriptionsRequest {
+	return ApiDeleteSubscriptionsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -572,7 +1003,7 @@ func (a *SubscriptionsService) SubscriptionsDeleteMany(ctx context.Context) ApiS
 
 // Execute executes the request
 //  @return SubscriptionsDeleteManyOutcome
-func (a *SubscriptionsService) SubscriptionsDeleteManyExecute(r ApiSubscriptionsDeleteManyRequest) (*SubscriptionsDeleteManyOutcome, *http.Response, error) {
+func (a *SubscriptionsService) DeleteSubscriptionsExecute(r ApiDeleteSubscriptionsRequest) (*SubscriptionsDeleteManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -580,7 +1011,7 @@ func (a *SubscriptionsService) SubscriptionsDeleteManyExecute(r ApiSubscriptions
 		localVarReturnValue  *SubscriptionsDeleteManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsDeleteMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.DeleteSubscriptions")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -791,7 +1222,7 @@ func (a *SubscriptionsService) SubscriptionsDeleteManyExecute(r ApiSubscriptions
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiSubscriptionsDisableRequest struct {
+type ApiDisableSubscriptionRequest struct {
 	ctx context.Context
 	ApiService *SubscriptionsService
 	id string
@@ -800,23 +1231,23 @@ type ApiSubscriptionsDisableRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiSubscriptionsDisableRequest) IdempotencyKey(idempotencyKey string) ApiSubscriptionsDisableRequest {
+func (r ApiDisableSubscriptionRequest) IdempotencyKey(idempotencyKey string) ApiDisableSubscriptionRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiSubscriptionsDisableRequest) DryRun(dryRun bool) ApiSubscriptionsDisableRequest {
+func (r ApiDisableSubscriptionRequest) DryRun(dryRun bool) ApiDisableSubscriptionRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiSubscriptionsDisableRequest) Execute() (*SubscriptionsDisableOutcome, *http.Response, error) {
-	return r.ApiService.SubscriptionsDisableExecute(r)
+func (r ApiDisableSubscriptionRequest) Execute() (*SubscriptionsDisableOutcome, *http.Response, error) {
+	return r.ApiService.DisableSubscriptionExecute(r)
 }
 
 /*
-SubscriptionsDisable Disable a subscription
+DisableSubscription Disable a subscription
 
 Turns the subscription off. Needs `write:config` and the trading write scope of the side the subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.
 
@@ -826,10 +1257,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the subscription.
- @return ApiSubscriptionsDisableRequest
+ @return ApiDisableSubscriptionRequest
 */
-func (a *SubscriptionsService) SubscriptionsDisable(ctx context.Context, id string) ApiSubscriptionsDisableRequest {
-	return ApiSubscriptionsDisableRequest{
+func (a *SubscriptionsService) DisableSubscription(ctx context.Context, id string) ApiDisableSubscriptionRequest {
+	return ApiDisableSubscriptionRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -838,7 +1269,7 @@ func (a *SubscriptionsService) SubscriptionsDisable(ctx context.Context, id stri
 
 // Execute executes the request
 //  @return SubscriptionsDisableOutcome
-func (a *SubscriptionsService) SubscriptionsDisableExecute(r ApiSubscriptionsDisableRequest) (*SubscriptionsDisableOutcome, *http.Response, error) {
+func (a *SubscriptionsService) DisableSubscriptionExecute(r ApiDisableSubscriptionRequest) (*SubscriptionsDisableOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -846,7 +1277,7 @@ func (a *SubscriptionsService) SubscriptionsDisableExecute(r ApiSubscriptionsDis
 		localVarReturnValue  *SubscriptionsDisableOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsDisable")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.DisableSubscription")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1031,7 +1462,7 @@ func (a *SubscriptionsService) SubscriptionsDisableExecute(r ApiSubscriptionsDis
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiSubscriptionsDisableManyRequest struct {
+type ApiDisableSubscriptionsRequest struct {
 	ctx context.Context
 	ApiService *SubscriptionsService
 	idsInput *IdsInput
@@ -1039,29 +1470,29 @@ type ApiSubscriptionsDisableManyRequest struct {
 	dryRun *bool
 }
 
-func (r ApiSubscriptionsDisableManyRequest) IdsInput(idsInput IdsInput) ApiSubscriptionsDisableManyRequest {
+func (r ApiDisableSubscriptionsRequest) IdsInput(idsInput IdsInput) ApiDisableSubscriptionsRequest {
 	r.idsInput = &idsInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiSubscriptionsDisableManyRequest) IdempotencyKey(idempotencyKey string) ApiSubscriptionsDisableManyRequest {
+func (r ApiDisableSubscriptionsRequest) IdempotencyKey(idempotencyKey string) ApiDisableSubscriptionsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiSubscriptionsDisableManyRequest) DryRun(dryRun bool) ApiSubscriptionsDisableManyRequest {
+func (r ApiDisableSubscriptionsRequest) DryRun(dryRun bool) ApiDisableSubscriptionsRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiSubscriptionsDisableManyRequest) Execute() (*SubscriptionsDisableManyOutcome, *http.Response, error) {
-	return r.ApiService.SubscriptionsDisableManyExecute(r)
+func (r ApiDisableSubscriptionsRequest) Execute() (*SubscriptionsDisableManyOutcome, *http.Response, error) {
+	return r.ApiService.DisableSubscriptionsExecute(r)
 }
 
 /*
-SubscriptionsDisableMany Disable several subscriptions
+DisableSubscriptions Disable several subscriptions
 
 Turns up to 100 subscriptions off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.
 
@@ -1070,10 +1501,10 @@ Needs the `write:config` scope.
 Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiSubscriptionsDisableManyRequest
+ @return ApiDisableSubscriptionsRequest
 */
-func (a *SubscriptionsService) SubscriptionsDisableMany(ctx context.Context) ApiSubscriptionsDisableManyRequest {
-	return ApiSubscriptionsDisableManyRequest{
+func (a *SubscriptionsService) DisableSubscriptions(ctx context.Context) ApiDisableSubscriptionsRequest {
+	return ApiDisableSubscriptionsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -1081,7 +1512,7 @@ func (a *SubscriptionsService) SubscriptionsDisableMany(ctx context.Context) Api
 
 // Execute executes the request
 //  @return SubscriptionsDisableManyOutcome
-func (a *SubscriptionsService) SubscriptionsDisableManyExecute(r ApiSubscriptionsDisableManyRequest) (*SubscriptionsDisableManyOutcome, *http.Response, error) {
+func (a *SubscriptionsService) DisableSubscriptionsExecute(r ApiDisableSubscriptionsRequest) (*SubscriptionsDisableManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1089,7 +1520,7 @@ func (a *SubscriptionsService) SubscriptionsDisableManyExecute(r ApiSubscription
 		localVarReturnValue  *SubscriptionsDisableManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsDisableMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.DisableSubscriptions")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1300,7 +1731,7 @@ func (a *SubscriptionsService) SubscriptionsDisableManyExecute(r ApiSubscription
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiSubscriptionsEnableRequest struct {
+type ApiEnableSubscriptionRequest struct {
 	ctx context.Context
 	ApiService *SubscriptionsService
 	id string
@@ -1309,23 +1740,23 @@ type ApiSubscriptionsEnableRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiSubscriptionsEnableRequest) IdempotencyKey(idempotencyKey string) ApiSubscriptionsEnableRequest {
+func (r ApiEnableSubscriptionRequest) IdempotencyKey(idempotencyKey string) ApiEnableSubscriptionRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiSubscriptionsEnableRequest) DryRun(dryRun bool) ApiSubscriptionsEnableRequest {
+func (r ApiEnableSubscriptionRequest) DryRun(dryRun bool) ApiEnableSubscriptionRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiSubscriptionsEnableRequest) Execute() (*SubscriptionsEnableOutcome, *http.Response, error) {
-	return r.ApiService.SubscriptionsEnableExecute(r)
+func (r ApiEnableSubscriptionRequest) Execute() (*SubscriptionsEnableOutcome, *http.Response, error) {
+	return r.ApiService.EnableSubscriptionExecute(r)
 }
 
 /*
-SubscriptionsEnable Enable a subscription
+EnableSubscription Enable a subscription
 
 Turns the subscription on. Needs `write:config` and the trading write scope of the side the subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.
 
@@ -1335,10 +1766,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the subscription.
- @return ApiSubscriptionsEnableRequest
+ @return ApiEnableSubscriptionRequest
 */
-func (a *SubscriptionsService) SubscriptionsEnable(ctx context.Context, id string) ApiSubscriptionsEnableRequest {
-	return ApiSubscriptionsEnableRequest{
+func (a *SubscriptionsService) EnableSubscription(ctx context.Context, id string) ApiEnableSubscriptionRequest {
+	return ApiEnableSubscriptionRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -1347,7 +1778,7 @@ func (a *SubscriptionsService) SubscriptionsEnable(ctx context.Context, id strin
 
 // Execute executes the request
 //  @return SubscriptionsEnableOutcome
-func (a *SubscriptionsService) SubscriptionsEnableExecute(r ApiSubscriptionsEnableRequest) (*SubscriptionsEnableOutcome, *http.Response, error) {
+func (a *SubscriptionsService) EnableSubscriptionExecute(r ApiEnableSubscriptionRequest) (*SubscriptionsEnableOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1355,7 +1786,7 @@ func (a *SubscriptionsService) SubscriptionsEnableExecute(r ApiSubscriptionsEnab
 		localVarReturnValue  *SubscriptionsEnableOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsEnable")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.EnableSubscription")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1540,7 +1971,7 @@ func (a *SubscriptionsService) SubscriptionsEnableExecute(r ApiSubscriptionsEnab
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiSubscriptionsEnableManyRequest struct {
+type ApiEnableSubscriptionsRequest struct {
 	ctx context.Context
 	ApiService *SubscriptionsService
 	idsInput *IdsInput
@@ -1548,29 +1979,29 @@ type ApiSubscriptionsEnableManyRequest struct {
 	dryRun *bool
 }
 
-func (r ApiSubscriptionsEnableManyRequest) IdsInput(idsInput IdsInput) ApiSubscriptionsEnableManyRequest {
+func (r ApiEnableSubscriptionsRequest) IdsInput(idsInput IdsInput) ApiEnableSubscriptionsRequest {
 	r.idsInput = &idsInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiSubscriptionsEnableManyRequest) IdempotencyKey(idempotencyKey string) ApiSubscriptionsEnableManyRequest {
+func (r ApiEnableSubscriptionsRequest) IdempotencyKey(idempotencyKey string) ApiEnableSubscriptionsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiSubscriptionsEnableManyRequest) DryRun(dryRun bool) ApiSubscriptionsEnableManyRequest {
+func (r ApiEnableSubscriptionsRequest) DryRun(dryRun bool) ApiEnableSubscriptionsRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiSubscriptionsEnableManyRequest) Execute() (*SubscriptionsEnableManyOutcome, *http.Response, error) {
-	return r.ApiService.SubscriptionsEnableManyExecute(r)
+func (r ApiEnableSubscriptionsRequest) Execute() (*SubscriptionsEnableManyOutcome, *http.Response, error) {
+	return r.ApiService.EnableSubscriptionsExecute(r)
 }
 
 /*
-SubscriptionsEnableMany Enable several subscriptions
+EnableSubscriptions Enable several subscriptions
 
 Turns up to 100 subscriptions on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.
 
@@ -1579,10 +2010,10 @@ Needs the `write:config` scope.
 Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiSubscriptionsEnableManyRequest
+ @return ApiEnableSubscriptionsRequest
 */
-func (a *SubscriptionsService) SubscriptionsEnableMany(ctx context.Context) ApiSubscriptionsEnableManyRequest {
-	return ApiSubscriptionsEnableManyRequest{
+func (a *SubscriptionsService) EnableSubscriptions(ctx context.Context) ApiEnableSubscriptionsRequest {
+	return ApiEnableSubscriptionsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -1590,7 +2021,7 @@ func (a *SubscriptionsService) SubscriptionsEnableMany(ctx context.Context) ApiS
 
 // Execute executes the request
 //  @return SubscriptionsEnableManyOutcome
-func (a *SubscriptionsService) SubscriptionsEnableManyExecute(r ApiSubscriptionsEnableManyRequest) (*SubscriptionsEnableManyOutcome, *http.Response, error) {
+func (a *SubscriptionsService) EnableSubscriptionsExecute(r ApiEnableSubscriptionsRequest) (*SubscriptionsEnableManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1598,7 +2029,7 @@ func (a *SubscriptionsService) SubscriptionsEnableManyExecute(r ApiSubscriptions
 		localVarReturnValue  *SubscriptionsEnableManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsEnableMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.EnableSubscriptions")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1809,18 +2240,18 @@ func (a *SubscriptionsService) SubscriptionsEnableManyExecute(r ApiSubscriptions
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiSubscriptionsGetRequest struct {
+type ApiGetSubscriptionRequest struct {
 	ctx context.Context
 	ApiService *SubscriptionsService
 	id string
 }
 
-func (r ApiSubscriptionsGetRequest) Execute() (*Subscription, *http.Response, error) {
-	return r.ApiService.SubscriptionsGetExecute(r)
+func (r ApiGetSubscriptionRequest) Execute() (*Subscription, *http.Response, error) {
+	return r.ApiService.GetSubscriptionExecute(r)
 }
 
 /*
-SubscriptionsGet Get a subscription
+GetSubscription Get a subscription
 
 One subscription of the account. It is not found when it, its strategy or its connection is deleted.
 
@@ -1828,10 +2259,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the subscription.
- @return ApiSubscriptionsGetRequest
+ @return ApiGetSubscriptionRequest
 */
-func (a *SubscriptionsService) SubscriptionsGet(ctx context.Context, id string) ApiSubscriptionsGetRequest {
-	return ApiSubscriptionsGetRequest{
+func (a *SubscriptionsService) GetSubscription(ctx context.Context, id string) ApiGetSubscriptionRequest {
+	return ApiGetSubscriptionRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -1840,7 +2271,7 @@ func (a *SubscriptionsService) SubscriptionsGet(ctx context.Context, id string) 
 
 // Execute executes the request
 //  @return Subscription
-func (a *SubscriptionsService) SubscriptionsGetExecute(r ApiSubscriptionsGetRequest) (*Subscription, *http.Response, error) {
+func (a *SubscriptionsService) GetSubscriptionExecute(r ApiGetSubscriptionRequest) (*Subscription, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -1848,7 +2279,7 @@ func (a *SubscriptionsService) SubscriptionsGetExecute(r ApiSubscriptionsGetRequ
 		localVarReturnValue  *Subscription
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.GetSubscription")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1990,7 +2421,7 @@ func (a *SubscriptionsService) SubscriptionsGetExecute(r ApiSubscriptionsGetRequ
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiSubscriptionsListRequest struct {
+type ApiListSubscriptionsRequest struct {
 	ctx context.Context
 	ApiService *SubscriptionsService
 	name *string
@@ -2009,99 +2440,99 @@ type ApiSubscriptionsListRequest struct {
 }
 
 // Only subscriptions whose name contains this, whatever the case.
-func (r ApiSubscriptionsListRequest) Name(name string) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) Name(name string) ApiListSubscriptionsRequest {
 	r.name = &name
 	return r
 }
 
 // Only the subscriptions that trade on this connection account.
-func (r ApiSubscriptionsListRequest) ConnectionAccountId(connectionAccountId string) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) ConnectionAccountId(connectionAccountId string) ApiListSubscriptionsRequest {
 	r.connectionAccountId = &connectionAccountId
 	return r
 }
 
 // Only the subscriptions that trade in this mode: &#x60;paper&#x60; or &#x60;live&#x60;. With &#x60;connection_account_id&#x60; it picks the side of a connection that holds both; alone it keeps the subscriptions that trade in that mode.
-func (r ApiSubscriptionsListRequest) Mode(mode TradingMode) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) Mode(mode TradingMode) ApiListSubscriptionsRequest {
 	r.mode = &mode
 	return r
 }
 
 // Only the subscriptions to this strategy.
-func (r ApiSubscriptionsListRequest) StrategyId(strategyId string) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) StrategyId(strategyId string) ApiListSubscriptionsRequest {
 	r.strategyId = &strategyId
 	return r
 }
 
 // Only the subscriptions that trade this symbol, looked up as a ticker of the catalog by its name. The symbol is read in the asset class it names (a futures contract, option, crypto or forex pair), else &#x60;asset_class&#x60;, else the default asset class of &#x60;strategy_id&#x60;, else us_equity. A symbol the catalog has no ticker for in that asset class is a 404. A name can exist in several asset classes (ES is a stock and a futures root).
-func (r ApiSubscriptionsListRequest) Symbol(symbol string) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) Symbol(symbol string) ApiListSubscriptionsRequest {
 	r.symbol = &symbol
 	return r
 }
 
 // True (the default) for the subscriptions to your own strategies. False for the subscriptions to strategies of other accounts.
-func (r ApiSubscriptionsListRequest) Owned(owned bool) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) Owned(owned bool) ApiListSubscriptionsRequest {
 	r.owned = &owned
 	return r
 }
 
 // Only subscriptions of this asset class: us_equity, option, index, index_options, futures, crypto, crypto_futures, forex.
-func (r ApiSubscriptionsListRequest) AssetClass(assetClass TickerAssetClass) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) AssetClass(assetClass TickerAssetClass) ApiListSubscriptionsRequest {
 	r.assetClass = &assetClass
 	return r
 }
 
 // True for the subscriptions that accept a signal for any ticker, false for the ones that keep to their own.
-func (r ApiSubscriptionsListRequest) AllowAnyTicker(allowAnyTicker bool) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) AllowAnyTicker(allowAnyTicker bool) ApiListSubscriptionsRequest {
 	r.allowAnyTicker = &allowAnyTicker
 	return r
 }
 
 // True for the subscriptions that are enabled, false for the ones that are not.
-func (r ApiSubscriptionsListRequest) Enabled(enabled bool) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) Enabled(enabled bool) ApiListSubscriptionsRequest {
 	r.enabled = &enabled
 	return r
 }
 
 // How to order the subscriptions: name, newest_first, last_updated. Left out, the order the account user saved in the app.
-func (r ApiSubscriptionsListRequest) OrderBy(orderBy ListOrder) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) OrderBy(orderBy ListOrder) ApiListSubscriptionsRequest {
 	r.orderBy = &orderBy
 	return r
 }
 
 // Only these members of each of the subscriptions: a comma separated list of top-level member names (id, name, strategy_id, connection_account_id, enabled, paused, auto_submit, entry_locked, entry_lock_until, mode, allow_any_ticker, tickers, asset_class, trade_configuration, dropped_exit_legs, created_at, updated_at, app_url). &#x60;id&#x60; is always included. A name that is not a member is a 422 that lists them. Left out, every member. Send it with every page: the cursor does not carry it. A member left out is not worked out, so a list of &#x60;id&#x60; and &#x60;name&#x60; is lighter than the full one.
-func (r ApiSubscriptionsListRequest) Fields(fields string) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) Fields(fields string) ApiListSubscriptionsRequest {
 	r.fields = &fields
 	return r
 }
 
 // How many items one page holds.
-func (r ApiSubscriptionsListRequest) Limit(limit int32) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) Limit(limit int32) ApiListSubscriptionsRequest {
 	r.limit = &limit
 	return r
 }
 
 // The cursor a previous page returned as &#x60;next_cursor&#x60;.
-func (r ApiSubscriptionsListRequest) Cursor(cursor string) ApiSubscriptionsListRequest {
+func (r ApiListSubscriptionsRequest) Cursor(cursor string) ApiListSubscriptionsRequest {
 	r.cursor = &cursor
 	return r
 }
 
-func (r ApiSubscriptionsListRequest) Execute() (*SubscriptionList, *http.Response, error) {
-	return r.ApiService.SubscriptionsListExecute(r)
+func (r ApiListSubscriptionsRequest) Execute() (*SubscriptionList, *http.Response, error) {
+	return r.ApiService.ListSubscriptionsExecute(r)
 }
 
 /*
-SubscriptionsList List subscriptions
+ListSubscriptions List subscriptions
 
 The subscriptions of the account: a strategy connected to a broker account, with the settings its orders are placed by. Narrow them with `name`, `connection_account_id`, `mode` (`paper` or `live`, with or without an account), `strategy_id`, `symbol`, `owned` (default true: the subscriptions to your own strategies; false lists the ones to strategies of other accounts), `asset_class`, `allow_any_ticker` and `enabled`, order them with `order_by` (default `newest_first`, whatever sort the web app shows), and send `fields` to get only some of the members of each subscription (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out); an id that is not on the account is a 404.
 
 Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiSubscriptionsListRequest
+ @return ApiListSubscriptionsRequest
 */
-func (a *SubscriptionsService) SubscriptionsList(ctx context.Context) ApiSubscriptionsListRequest {
-	return ApiSubscriptionsListRequest{
+func (a *SubscriptionsService) ListSubscriptions(ctx context.Context) ApiListSubscriptionsRequest {
+	return ApiListSubscriptionsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -2109,7 +2540,7 @@ func (a *SubscriptionsService) SubscriptionsList(ctx context.Context) ApiSubscri
 
 // Execute executes the request
 //  @return SubscriptionList
-func (a *SubscriptionsService) SubscriptionsListExecute(r ApiSubscriptionsListRequest) (*SubscriptionList, *http.Response, error) {
+func (a *SubscriptionsService) ListSubscriptionsExecute(r ApiListSubscriptionsRequest) (*SubscriptionList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -2117,7 +2548,7 @@ func (a *SubscriptionsService) SubscriptionsListExecute(r ApiSubscriptionsListRe
 		localVarReturnValue  *SubscriptionList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.ListSubscriptions")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2323,438 +2754,7 @@ func (a *SubscriptionsService) SubscriptionsListExecute(r ApiSubscriptionsListRe
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiSubscriptionsLiveReadinessCheckRequest struct {
-	ctx context.Context
-	ApiService *SubscriptionsService
-	id string
-	checkLiveReadinessInput *CheckLiveReadinessInput
-}
-
-func (r ApiSubscriptionsLiveReadinessCheckRequest) CheckLiveReadinessInput(checkLiveReadinessInput CheckLiveReadinessInput) ApiSubscriptionsLiveReadinessCheckRequest {
-	r.checkLiveReadinessInput = &checkLiveReadinessInput
-	return r
-}
-
-func (r ApiSubscriptionsLiveReadinessCheckRequest) Execute() (*LiveReadiness, *http.Response, error) {
-	return r.ApiService.SubscriptionsLiveReadinessCheckExecute(r)
-}
-
-/*
-SubscriptionsLiveReadinessCheck Check a subscription before it goes live
-
-The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. `ready` is false when anything is in `blockers`, a disabled subscription included, and `next` lists what to do about the findings. Once nothing else blocks it, the live broker account is read too: whether it may trade the asset class, and its buying power (`live_account`); a call counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account, for the connection account it checks. No order is planned. `connection_id` defaults to the connection the subscription has now. It takes no Idempotency-Key.
-
-Needs the `read:trading` scope.
-
- @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @param id The id of the subscription.
- @return ApiSubscriptionsLiveReadinessCheckRequest
-*/
-func (a *SubscriptionsService) SubscriptionsLiveReadinessCheck(ctx context.Context, id string) ApiSubscriptionsLiveReadinessCheckRequest {
-	return ApiSubscriptionsLiveReadinessCheckRequest{
-		ApiService: a,
-		ctx: ctx,
-		id: id,
-	}
-}
-
-// Execute executes the request
-//  @return LiveReadiness
-func (a *SubscriptionsService) SubscriptionsLiveReadinessCheckExecute(r ApiSubscriptionsLiveReadinessCheckRequest) (*LiveReadiness, *http.Response, error) {
-	var (
-		localVarHTTPMethod   = http.MethodPost
-		localVarPostBody     interface{}
-		formFiles            []formFile
-		localVarReturnValue  *LiveReadiness
-	)
-
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsLiveReadinessCheck")
-	if err != nil {
-		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
-	}
-
-	localVarPath := localBasePath + "/v1/subscriptions/{id}/live-readiness"
-	localVarPath = strings.Replace(localVarPath, "{"+"id"+"}", url.PathEscape(parameterValueToString(r.id, "id")), -1)
-
-	localVarHeaderParams := make(map[string]string)
-	localVarQueryParams := url.Values{}
-	localVarFormParams := url.Values{}
-
-	// to determine the Content-Type header
-	localVarHTTPContentTypes := []string{"application/json"}
-
-	// set Content-Type header
-	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
-	if localVarHTTPContentType != "" {
-		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
-	}
-
-	// to determine the Accept header
-	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
-
-	// set Accept header
-	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
-	if localVarHTTPHeaderAccept != "" {
-		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
-	}
-	// body params
-	localVarPostBody = r.checkLiveReadinessInput
-	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
-	if err != nil {
-		return localVarReturnValue, nil, err
-	}
-
-	localVarHTTPResponse, err := a.client.callAPI(req)
-	if err != nil || localVarHTTPResponse == nil {
-		return localVarReturnValue, localVarHTTPResponse, err
-	}
-
-	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
-	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
-	if err != nil {
-		return localVarReturnValue, localVarHTTPResponse, err
-	}
-
-	if localVarHTTPResponse.StatusCode >= 300 {
-		newErr := &GenericOpenAPIError{
-			body:  localVarBody,
-			error: localVarHTTPResponse.Status,
-		}
-		if localVarHTTPResponse.StatusCode == 400 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 401 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 402 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 403 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 404 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 413 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 415 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 422 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 429 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 500 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 503 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-		}
-		return localVarReturnValue, localVarHTTPResponse, newErr
-	}
-
-	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-	if err != nil {
-		newErr := &GenericOpenAPIError{
-			body:  localVarBody,
-			error: err.Error(),
-		}
-		return localVarReturnValue, localVarHTTPResponse, newErr
-	}
-
-	return localVarReturnValue, localVarHTTPResponse, nil
-}
-
-type ApiSubscriptionsTickerRolloverCheckRequest struct {
-	ctx context.Context
-	ApiService *SubscriptionsService
-	subscriptionId *string
-}
-
-// Only the tickers of this subscription. Left out, the tickers of every subscription of the account.
-func (r ApiSubscriptionsTickerRolloverCheckRequest) SubscriptionId(subscriptionId string) ApiSubscriptionsTickerRolloverCheckRequest {
-	r.subscriptionId = &subscriptionId
-	return r
-}
-
-func (r ApiSubscriptionsTickerRolloverCheckRequest) Execute() (*TickerRolloverCheck, *http.Response, error) {
-	return r.ApiService.SubscriptionsTickerRolloverCheckExecute(r)
-}
-
-/*
-SubscriptionsTickerRolloverCheck Check the futures contracts of the subscriptions
-
-Compares the futures contracts the subscriptions trade to the platform's front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Send `subscription_id` to check one subscription, left out it checks every subscription of the account.
-
-Needs the `read:trading` scope.
-
- @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiSubscriptionsTickerRolloverCheckRequest
-*/
-func (a *SubscriptionsService) SubscriptionsTickerRolloverCheck(ctx context.Context) ApiSubscriptionsTickerRolloverCheckRequest {
-	return ApiSubscriptionsTickerRolloverCheckRequest{
-		ApiService: a,
-		ctx: ctx,
-	}
-}
-
-// Execute executes the request
-//  @return TickerRolloverCheck
-func (a *SubscriptionsService) SubscriptionsTickerRolloverCheckExecute(r ApiSubscriptionsTickerRolloverCheckRequest) (*TickerRolloverCheck, *http.Response, error) {
-	var (
-		localVarHTTPMethod   = http.MethodGet
-		localVarPostBody     interface{}
-		formFiles            []formFile
-		localVarReturnValue  *TickerRolloverCheck
-	)
-
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsTickerRolloverCheck")
-	if err != nil {
-		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
-	}
-
-	localVarPath := localBasePath + "/v1/subscriptions/ticker-rollover"
-
-	localVarHeaderParams := make(map[string]string)
-	localVarQueryParams := url.Values{}
-	localVarFormParams := url.Values{}
-
-	if r.subscriptionId != nil {
-		parameterAddToHeaderOrQuery(localVarQueryParams, "subscription_id", r.subscriptionId, "form", "")
-	}
-	// to determine the Content-Type header
-	localVarHTTPContentTypes := []string{}
-
-	// set Content-Type header
-	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
-	if localVarHTTPContentType != "" {
-		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
-	}
-
-	// to determine the Accept header
-	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
-
-	// set Accept header
-	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
-	if localVarHTTPHeaderAccept != "" {
-		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
-	}
-	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
-	if err != nil {
-		return localVarReturnValue, nil, err
-	}
-
-	localVarHTTPResponse, err := a.client.callAPI(req)
-	if err != nil || localVarHTTPResponse == nil {
-		return localVarReturnValue, localVarHTTPResponse, err
-	}
-
-	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
-	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
-	if err != nil {
-		return localVarReturnValue, localVarHTTPResponse, err
-	}
-
-	if localVarHTTPResponse.StatusCode >= 300 {
-		newErr := &GenericOpenAPIError{
-			body:  localVarBody,
-			error: localVarHTTPResponse.Status,
-		}
-		if localVarHTTPResponse.StatusCode == 401 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 402 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 403 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 404 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 422 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 429 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 500 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 503 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-		}
-		return localVarReturnValue, localVarHTTPResponse, newErr
-	}
-
-	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-	if err != nil {
-		newErr := &GenericOpenAPIError{
-			body:  localVarBody,
-			error: err.Error(),
-		}
-		return localVarReturnValue, localVarHTTPResponse, newErr
-	}
-
-	return localVarReturnValue, localVarHTTPResponse, nil
-}
-
-type ApiSubscriptionsUpdateRequest struct {
+type ApiUpdateSubscriptionRequest struct {
 	ctx context.Context
 	ApiService *SubscriptionsService
 	id string
@@ -2764,28 +2764,28 @@ type ApiSubscriptionsUpdateRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiSubscriptionsUpdateRequest) IdempotencyKey(idempotencyKey string) ApiSubscriptionsUpdateRequest {
+func (r ApiUpdateSubscriptionRequest) IdempotencyKey(idempotencyKey string) ApiUpdateSubscriptionRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiSubscriptionsUpdateRequest) DryRun(dryRun bool) ApiSubscriptionsUpdateRequest {
+func (r ApiUpdateSubscriptionRequest) DryRun(dryRun bool) ApiUpdateSubscriptionRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiSubscriptionsUpdateRequest) UpdateSubscriptionInput(updateSubscriptionInput UpdateSubscriptionInput) ApiSubscriptionsUpdateRequest {
+func (r ApiUpdateSubscriptionRequest) UpdateSubscriptionInput(updateSubscriptionInput UpdateSubscriptionInput) ApiUpdateSubscriptionRequest {
 	r.updateSubscriptionInput = &updateSubscriptionInput
 	return r
 }
 
-func (r ApiSubscriptionsUpdateRequest) Execute() (*SubscriptionsUpdateOutcome, *http.Response, error) {
-	return r.ApiService.SubscriptionsUpdateExecute(r)
+func (r ApiUpdateSubscriptionRequest) Execute() (*SubscriptionsUpdateOutcome, *http.Response, error) {
+	return r.ApiService.UpdateSubscriptionExecute(r)
 }
 
 /*
-SubscriptionsUpdate Update a subscription
+UpdateSubscription Update a subscription
 
 Only the members sent change. To switch `quantity_calculation_method`, send the new method with its value and the previous method's member as `null` in the same call (`quantity: null` when leaving `fixed_quantity`). Changing how orders are placed on a subscription that submits its own orders, switching `auto_submit` on, and moving it to another connection or mode need the write scope of the mode involved: write:trading:live for live, write:trading:paper for paper. With `dry_run=true` it changes nothing and answers the subscription as it would be after the change (the same object the write answers) and `changed`, the members whose value would change, including ones that were not sent.
 
@@ -2795,10 +2795,10 @@ Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `w
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the subscription.
- @return ApiSubscriptionsUpdateRequest
+ @return ApiUpdateSubscriptionRequest
 */
-func (a *SubscriptionsService) SubscriptionsUpdate(ctx context.Context, id string) ApiSubscriptionsUpdateRequest {
-	return ApiSubscriptionsUpdateRequest{
+func (a *SubscriptionsService) UpdateSubscription(ctx context.Context, id string) ApiUpdateSubscriptionRequest {
+	return ApiUpdateSubscriptionRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -2807,7 +2807,7 @@ func (a *SubscriptionsService) SubscriptionsUpdate(ctx context.Context, id strin
 
 // Execute executes the request
 //  @return SubscriptionsUpdateOutcome
-func (a *SubscriptionsService) SubscriptionsUpdateExecute(r ApiSubscriptionsUpdateRequest) (*SubscriptionsUpdateOutcome, *http.Response, error) {
+func (a *SubscriptionsService) UpdateSubscriptionExecute(r ApiUpdateSubscriptionRequest) (*SubscriptionsUpdateOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPatch
 		localVarPostBody     interface{}
@@ -2815,7 +2815,7 @@ func (a *SubscriptionsService) SubscriptionsUpdateExecute(r ApiSubscriptionsUpda
 		localVarReturnValue  *SubscriptionsUpdateOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsUpdate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.UpdateSubscription")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

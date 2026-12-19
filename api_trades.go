@@ -24,7 +24,7 @@ import (
 // TradesService Trades service
 type TradesService service
 
-type ApiTradesApproveRequest struct {
+type ApiApproveTradeRequest struct {
 	ctx context.Context
 	ApiService *TradesService
 	id string
@@ -33,23 +33,23 @@ type ApiTradesApproveRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
-func (r ApiTradesApproveRequest) IdempotencyKey(idempotencyKey string) ApiTradesApproveRequest {
+func (r ApiApproveTradeRequest) IdempotencyKey(idempotencyKey string) ApiApproveTradeRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiTradesApproveRequest) DryRun(dryRun bool) ApiTradesApproveRequest {
+func (r ApiApproveTradeRequest) DryRun(dryRun bool) ApiApproveTradeRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiTradesApproveRequest) Execute() (*TradesApproveOutcome, *http.Response, error) {
-	return r.ApiService.TradesApproveExecute(r)
+func (r ApiApproveTradeRequest) Execute() (*TradesApproveOutcome, *http.Response, error) {
+	return r.ApiService.ApproveTradeExecute(r)
 }
 
 /*
-TradesApprove Approve a trade
+ApproveTrade Approve a trade
 
 Approves one manual trade, which sends its orders to the broker. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. This cannot be undone. A trade is approved once: of two approvals, or an approval and a rejection, sent at the same moment (by the API, the web app or an agent), only the first is applied and the other answers 409 `trade_action_not_allowed`, and so does a retry without a key (or with a new one) of an approval that was applied; a retry with the same key gets the first answer back. With `dry_run=true` it checks the trade can be approved and changes nothing.
 
@@ -57,10 +57,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the trade.
- @return ApiTradesApproveRequest
+ @return ApiApproveTradeRequest
 */
-func (a *TradesService) TradesApprove(ctx context.Context, id string) ApiTradesApproveRequest {
-	return ApiTradesApproveRequest{
+func (a *TradesService) ApproveTrade(ctx context.Context, id string) ApiApproveTradeRequest {
+	return ApiApproveTradeRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -69,7 +69,7 @@ func (a *TradesService) TradesApprove(ctx context.Context, id string) ApiTradesA
 
 // Execute executes the request
 //  @return TradesApproveOutcome
-func (a *TradesService) TradesApproveExecute(r ApiTradesApproveRequest) (*TradesApproveOutcome, *http.Response, error) {
+func (a *TradesService) ApproveTradeExecute(r ApiApproveTradeRequest) (*TradesApproveOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -77,7 +77,7 @@ func (a *TradesService) TradesApproveExecute(r ApiTradesApproveRequest) (*Trades
 		localVarReturnValue  *TradesApproveOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesApprove")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.ApproveTrade")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -262,18 +262,18 @@ func (a *TradesService) TradesApproveExecute(r ApiTradesApproveRequest) (*Trades
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiTradesGetRequest struct {
+type ApiGetTradeRequest struct {
 	ctx context.Context
 	ApiService *TradesService
 	id string
 }
 
-func (r ApiTradesGetRequest) Execute() (*Trade, *http.Response, error) {
-	return r.ApiService.TradesGetExecute(r)
+func (r ApiGetTradeRequest) Execute() (*Trade, *http.Response, error) {
+	return r.ApiService.GetTradeExecute(r)
 }
 
 /*
-TradesGet Get a trade
+GetTrade Get a trade
 
 One trade of the account.
 
@@ -281,10 +281,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the trade.
- @return ApiTradesGetRequest
+ @return ApiGetTradeRequest
 */
-func (a *TradesService) TradesGet(ctx context.Context, id string) ApiTradesGetRequest {
-	return ApiTradesGetRequest{
+func (a *TradesService) GetTrade(ctx context.Context, id string) ApiGetTradeRequest {
+	return ApiGetTradeRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -293,7 +293,7 @@ func (a *TradesService) TradesGet(ctx context.Context, id string) ApiTradesGetRe
 
 // Execute executes the request
 //  @return Trade
-func (a *TradesService) TradesGetExecute(r ApiTradesGetRequest) (*Trade, *http.Response, error) {
+func (a *TradesService) GetTradeExecute(r ApiGetTradeRequest) (*Trade, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -301,7 +301,7 @@ func (a *TradesService) TradesGetExecute(r ApiTradesGetRequest) (*Trade, *http.R
 		localVarReturnValue  *Trade
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.GetTrade")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -443,7 +443,7 @@ func (a *TradesService) TradesGetExecute(r ApiTradesGetRequest) (*Trade, *http.R
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiTradesListRequest struct {
+type ApiListTradesRequest struct {
 	ctx context.Context
 	ApiService *TradesService
 	id *string
@@ -464,111 +464,111 @@ type ApiTradesListRequest struct {
 }
 
 // Only the trade with this id.
-func (r ApiTradesListRequest) Id(id string) ApiTradesListRequest {
+func (r ApiListTradesRequest) Id(id string) ApiListTradesRequest {
 	r.id = &id
 	return r
 }
 
 // Only the trades made on this connection account.
-func (r ApiTradesListRequest) ConnectionAccountId(connectionAccountId string) ApiTradesListRequest {
+func (r ApiListTradesRequest) ConnectionAccountId(connectionAccountId string) ApiListTradesRequest {
 	r.connectionAccountId = &connectionAccountId
 	return r
 }
 
 // Only the trades made in this mode: &#x60;paper&#x60; or &#x60;live&#x60;. Only with &#x60;connection_account_id&#x60;.
-func (r ApiTradesListRequest) Mode(mode TradingMode) ApiTradesListRequest {
+func (r ApiListTradesRequest) Mode(mode TradingMode) ApiListTradesRequest {
 	r.mode = &mode
 	return r
 }
 
 // Only the trades of this strategy.
-func (r ApiTradesListRequest) StrategyId(strategyId string) ApiTradesListRequest {
+func (r ApiListTradesRequest) StrategyId(strategyId string) ApiListTradesRequest {
 	r.strategyId = &strategyId
 	return r
 }
 
 // Only the trades of this subscription.
-func (r ApiTradesListRequest) SubscriptionId(subscriptionId string) ApiTradesListRequest {
+func (r ApiListTradesRequest) SubscriptionId(subscriptionId string) ApiListTradesRequest {
 	r.subscriptionId = &subscriptionId
 	return r
 }
 
 // Only the trades this signal created: the &#x60;signal_id&#x60; of a signal answer.
-func (r ApiTradesListRequest) SignalId(signalId string) ApiTradesListRequest {
+func (r ApiListTradesRequest) SignalId(signalId string) ApiListTradesRequest {
 	r.signalId = &signalId
 	return r
 }
 
 // Only the trades of this symbol, looked up as a ticker of the catalog by its name. The symbol is read in the asset class it names (a futures contract, option, crypto or forex pair), else &#x60;asset_class&#x60;, else the asset class of &#x60;subscription_id&#x60;, else the default of &#x60;strategy_id&#x60;, else us_equity. A symbol the catalog has no ticker for in that asset class is a 404. A name can exist in several asset classes (ES is a stock and a futures root).
-func (r ApiTradesListRequest) Symbol(symbol string) ApiTradesListRequest {
+func (r ApiListTradesRequest) Symbol(symbol string) ApiListTradesRequest {
 	r.symbol = &symbol
 	return r
 }
 
 // Only the trades in this status. &#x60;new&#x60; with &#x60;auto_submit&#x60; false is a trade waiting for a person to approve or reject it; the &#x60;status&#x60; of a trade explains every value.
-func (r ApiTradesListRequest) Status(status TradeStatus) ApiTradesListRequest {
+func (r ApiListTradesRequest) Status(status TradeStatus) ApiListTradesRequest {
 	r.status = &status
 	return r
 }
 
 // Only trades of this asset class: us_equity, option, index, index_options, futures, crypto, crypto_futures, forex.
-func (r ApiTradesListRequest) AssetClass(assetClass TickerAssetClass) ApiTradesListRequest {
+func (r ApiListTradesRequest) AssetClass(assetClass TickerAssetClass) ApiListTradesRequest {
 	r.assetClass = &assetClass
 	return r
 }
 
 // Only trades in this window of time: today, yesterday, this_week, last_week, this_month, last_month, last_7_days, last_30_days, last_60_days, last_90_days, this_quarter, last_quarter, this_year, last_year, custom, all_time. &#x60;custom&#x60; needs &#x60;start&#x60; and &#x60;end&#x60;.
-func (r ApiTradesListRequest) DateRange(dateRange DateRange) ApiTradesListRequest {
+func (r ApiListTradesRequest) DateRange(dateRange DateRange) ApiListTradesRequest {
 	r.dateRange = &dateRange
 	return r
 }
 
 // The start of a &#x60;custom&#x60; &#x60;date_range&#x60;, as an RFC 3339 time such as &#x60;2026-01-31T09:30:00-05:00&#x60;. A time without an offset is read in the timezone of the account.
-func (r ApiTradesListRequest) Start(start string) ApiTradesListRequest {
+func (r ApiListTradesRequest) Start(start string) ApiListTradesRequest {
 	r.start = &start
 	return r
 }
 
 // The end of a &#x60;custom&#x60; &#x60;date_range&#x60;, in the same form as &#x60;start&#x60;.
-func (r ApiTradesListRequest) End(end string) ApiTradesListRequest {
+func (r ApiListTradesRequest) End(end string) ApiListTradesRequest {
 	r.end = &end
 	return r
 }
 
 // Only these members of each of the trades: a comma separated list of top-level member names (id, subscription_id, signal_id, connection_account_id, broker_entry_order_id, broker_exit_order_id, symbol, asset_class, status, action, mode, auto_submit, reviewed, failure_code, failure_explanation, rejected_message, ignored_code, ignored_message, plan_message_codes, plan_messages, entry_order, exit_order, trade_configuration, created_at, updated_at, app_url). &#x60;id&#x60; is always included. A name that is not a member is a 422 that lists them. Left out, every member. Send it with every page: the cursor does not carry it. A member left out is not worked out, so a list of &#x60;id&#x60; and &#x60;name&#x60; is lighter than the full one.
-func (r ApiTradesListRequest) Fields(fields string) ApiTradesListRequest {
+func (r ApiListTradesRequest) Fields(fields string) ApiListTradesRequest {
 	r.fields = &fields
 	return r
 }
 
 // How many items one page holds.
-func (r ApiTradesListRequest) Limit(limit int32) ApiTradesListRequest {
+func (r ApiListTradesRequest) Limit(limit int32) ApiListTradesRequest {
 	r.limit = &limit
 	return r
 }
 
 // The cursor a previous page returned as &#x60;next_cursor&#x60;.
-func (r ApiTradesListRequest) Cursor(cursor string) ApiTradesListRequest {
+func (r ApiListTradesRequest) Cursor(cursor string) ApiListTradesRequest {
 	r.cursor = &cursor
 	return r
 }
 
-func (r ApiTradesListRequest) Execute() (*TradeList, *http.Response, error) {
-	return r.ApiService.TradesListExecute(r)
+func (r ApiListTradesRequest) Execute() (*TradeList, *http.Response, error) {
+	return r.ApiService.ListTradesExecute(r)
 }
 
 /*
-TradesList List trades
+ListTrades List trades
 
 The trades of the account, newest first: what each signal made a subscription do, its plan, its status and what the broker did with its orders. Narrow them with `id`, `connection_account_id` (and `mode`), `strategy_id`, `subscription_id`, `signal_id` (the trades one signal made), `symbol`, `status`, `asset_class` and a window of time (`date_range`, with `start` and `end` for `custom`); an id that is not on the account is a 404. Send `fields` to get only some of the members of each trade (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out).
 
 Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiTradesListRequest
+ @return ApiListTradesRequest
 */
-func (a *TradesService) TradesList(ctx context.Context) ApiTradesListRequest {
-	return ApiTradesListRequest{
+func (a *TradesService) ListTrades(ctx context.Context) ApiListTradesRequest {
+	return ApiListTradesRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -576,7 +576,7 @@ func (a *TradesService) TradesList(ctx context.Context) ApiTradesListRequest {
 
 // Execute executes the request
 //  @return TradeList
-func (a *TradesService) TradesListExecute(r ApiTradesListRequest) (*TradeList, *http.Response, error) {
+func (a *TradesService) ListTradesExecute(r ApiListTradesRequest) (*TradeList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -584,7 +584,7 @@ func (a *TradesService) TradesListExecute(r ApiTradesListRequest) (*TradeList, *
 		localVarReturnValue  *TradeList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.ListTrades")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -796,7 +796,7 @@ func (a *TradesService) TradesListExecute(r ApiTradesListRequest) (*TradeList, *
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiTradesMarkReadRequest struct {
+type ApiMarkTradeReadRequest struct {
 	ctx context.Context
 	ApiService *TradesService
 	id string
@@ -805,23 +805,23 @@ type ApiTradesMarkReadRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiTradesMarkReadRequest) IdempotencyKey(idempotencyKey string) ApiTradesMarkReadRequest {
+func (r ApiMarkTradeReadRequest) IdempotencyKey(idempotencyKey string) ApiMarkTradeReadRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiTradesMarkReadRequest) DryRun(dryRun bool) ApiTradesMarkReadRequest {
+func (r ApiMarkTradeReadRequest) DryRun(dryRun bool) ApiMarkTradeReadRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiTradesMarkReadRequest) Execute() (*TradesMarkReadOutcome, *http.Response, error) {
-	return r.ApiService.TradesMarkReadExecute(r)
+func (r ApiMarkTradeReadRequest) Execute() (*TradesMarkReadOutcome, *http.Response, error) {
+	return r.ApiService.MarkTradeReadExecute(r)
 }
 
 /*
-TradesMarkRead Mark a trade as read
+MarkTradeRead Mark a trade as read
 
 Marks one trade as read. This changes how the trade is shown and sends nothing to a broker, so it needs only the write:config scope. With `dry_run=true` it checks the trade can be marked and changes nothing.
 
@@ -829,10 +829,10 @@ Needs the `write:config` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the trade.
- @return ApiTradesMarkReadRequest
+ @return ApiMarkTradeReadRequest
 */
-func (a *TradesService) TradesMarkRead(ctx context.Context, id string) ApiTradesMarkReadRequest {
-	return ApiTradesMarkReadRequest{
+func (a *TradesService) MarkTradeRead(ctx context.Context, id string) ApiMarkTradeReadRequest {
+	return ApiMarkTradeReadRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -841,7 +841,7 @@ func (a *TradesService) TradesMarkRead(ctx context.Context, id string) ApiTrades
 
 // Execute executes the request
 //  @return TradesMarkReadOutcome
-func (a *TradesService) TradesMarkReadExecute(r ApiTradesMarkReadRequest) (*TradesMarkReadOutcome, *http.Response, error) {
+func (a *TradesService) MarkTradeReadExecute(r ApiMarkTradeReadRequest) (*TradesMarkReadOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -849,7 +849,7 @@ func (a *TradesService) TradesMarkReadExecute(r ApiTradesMarkReadRequest) (*Trad
 		localVarReturnValue  *TradesMarkReadOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesMarkRead")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.MarkTradeRead")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1034,7 +1034,7 @@ func (a *TradesService) TradesMarkReadExecute(r ApiTradesMarkReadRequest) (*Trad
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiTradesRejectRequest struct {
+type ApiRejectTradeRequest struct {
 	ctx context.Context
 	ApiService *TradesService
 	id string
@@ -1043,23 +1043,23 @@ type ApiTradesRejectRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiTradesRejectRequest) IdempotencyKey(idempotencyKey string) ApiTradesRejectRequest {
+func (r ApiRejectTradeRequest) IdempotencyKey(idempotencyKey string) ApiRejectTradeRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiTradesRejectRequest) DryRun(dryRun bool) ApiTradesRejectRequest {
+func (r ApiRejectTradeRequest) DryRun(dryRun bool) ApiRejectTradeRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiTradesRejectRequest) Execute() (*TradesRejectOutcome, *http.Response, error) {
-	return r.ApiService.TradesRejectExecute(r)
+func (r ApiRejectTradeRequest) Execute() (*TradesRejectOutcome, *http.Response, error) {
+	return r.ApiService.RejectTradeExecute(r)
 }
 
 /*
-TradesReject Reject a trade
+RejectTrade Reject a trade
 
 Rejects one manual trade, so its orders are never sent. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. A rejection never overrides an approval, or the other way round: of the two sent at the same moment only the first is applied, and the other answers 409 `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be rejected and changes nothing.
 
@@ -1067,10 +1067,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the trade.
- @return ApiTradesRejectRequest
+ @return ApiRejectTradeRequest
 */
-func (a *TradesService) TradesReject(ctx context.Context, id string) ApiTradesRejectRequest {
-	return ApiTradesRejectRequest{
+func (a *TradesService) RejectTrade(ctx context.Context, id string) ApiRejectTradeRequest {
+	return ApiRejectTradeRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -1079,7 +1079,7 @@ func (a *TradesService) TradesReject(ctx context.Context, id string) ApiTradesRe
 
 // Execute executes the request
 //  @return TradesRejectOutcome
-func (a *TradesService) TradesRejectExecute(r ApiTradesRejectRequest) (*TradesRejectOutcome, *http.Response, error) {
+func (a *TradesService) RejectTradeExecute(r ApiRejectTradeRequest) (*TradesRejectOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1087,7 +1087,7 @@ func (a *TradesService) TradesRejectExecute(r ApiTradesRejectRequest) (*TradesRe
 		localVarReturnValue  *TradesRejectOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesReject")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.RejectTrade")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1272,7 +1272,7 @@ func (a *TradesService) TradesRejectExecute(r ApiTradesRejectRequest) (*TradesRe
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiTradesRetryRequest struct {
+type ApiRetryTradeRequest struct {
 	ctx context.Context
 	ApiService *TradesService
 	id string
@@ -1281,23 +1281,23 @@ type ApiTradesRetryRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
-func (r ApiTradesRetryRequest) IdempotencyKey(idempotencyKey string) ApiTradesRetryRequest {
+func (r ApiRetryTradeRequest) IdempotencyKey(idempotencyKey string) ApiRetryTradeRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiTradesRetryRequest) DryRun(dryRun bool) ApiTradesRetryRequest {
+func (r ApiRetryTradeRequest) DryRun(dryRun bool) ApiRetryTradeRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiTradesRetryRequest) Execute() (*TradesRetryOutcome, *http.Response, error) {
-	return r.ApiService.TradesRetryExecute(r)
+func (r ApiRetryTradeRequest) Execute() (*TradesRetryOutcome, *http.Response, error) {
+	return r.ApiService.RetryTradeExecute(r)
 }
 
 /*
-TradesRetry Retry a trade
+RetryTrade Retry a trade
 
 Retries one ignored, rejected or failed trade as a new manual trade and returns the new trade. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. Each call that is applied makes a new trade, so send an Idempotency-Key: a retry with the same key gets the first new trade back, while one without a key, or with a new key, makes another (each new trade still waits for its own approval). Of two retries of the same trade sent at the same moment, one makes the new trade and the other is `409` `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be retried and changes nothing.
 
@@ -1305,10 +1305,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the trade.
- @return ApiTradesRetryRequest
+ @return ApiRetryTradeRequest
 */
-func (a *TradesService) TradesRetry(ctx context.Context, id string) ApiTradesRetryRequest {
-	return ApiTradesRetryRequest{
+func (a *TradesService) RetryTrade(ctx context.Context, id string) ApiRetryTradeRequest {
+	return ApiRetryTradeRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -1317,7 +1317,7 @@ func (a *TradesService) TradesRetry(ctx context.Context, id string) ApiTradesRet
 
 // Execute executes the request
 //  @return TradesRetryOutcome
-func (a *TradesService) TradesRetryExecute(r ApiTradesRetryRequest) (*TradesRetryOutcome, *http.Response, error) {
+func (a *TradesService) RetryTradeExecute(r ApiRetryTradeRequest) (*TradesRetryOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1325,7 +1325,7 @@ func (a *TradesService) TradesRetryExecute(r ApiTradesRetryRequest) (*TradesRetr
 		localVarReturnValue  *TradesRetryOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesRetry")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.RetryTrade")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1510,7 +1510,7 @@ func (a *TradesService) TradesRetryExecute(r ApiTradesRetryRequest) (*TradesRetr
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiTradesUnqueueRequest struct {
+type ApiUnqueueTradeRequest struct {
 	ctx context.Context
 	ApiService *TradesService
 	id string
@@ -1519,23 +1519,23 @@ type ApiTradesUnqueueRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiTradesUnqueueRequest) IdempotencyKey(idempotencyKey string) ApiTradesUnqueueRequest {
+func (r ApiUnqueueTradeRequest) IdempotencyKey(idempotencyKey string) ApiUnqueueTradeRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiTradesUnqueueRequest) DryRun(dryRun bool) ApiTradesUnqueueRequest {
+func (r ApiUnqueueTradeRequest) DryRun(dryRun bool) ApiUnqueueTradeRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiTradesUnqueueRequest) Execute() (*TradesUnqueueOutcome, *http.Response, error) {
-	return r.ApiService.TradesUnqueueExecute(r)
+func (r ApiUnqueueTradeRequest) Execute() (*TradesUnqueueOutcome, *http.Response, error) {
+	return r.ApiService.UnqueueTradeExecute(r)
 }
 
 /*
-TradesUnqueue Take a trade out of the queue
+UnqueueTrade Take a trade out of the queue
 
 Takes a queued trade out of the queue and back to new, to be approved by hand. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. A trade the queue sent for execution after this call read it is not taken back: the call answers 409 `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be unqueued and changes nothing.
 
@@ -1543,10 +1543,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the trade.
- @return ApiTradesUnqueueRequest
+ @return ApiUnqueueTradeRequest
 */
-func (a *TradesService) TradesUnqueue(ctx context.Context, id string) ApiTradesUnqueueRequest {
-	return ApiTradesUnqueueRequest{
+func (a *TradesService) UnqueueTrade(ctx context.Context, id string) ApiUnqueueTradeRequest {
+	return ApiUnqueueTradeRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -1555,7 +1555,7 @@ func (a *TradesService) TradesUnqueue(ctx context.Context, id string) ApiTradesU
 
 // Execute executes the request
 //  @return TradesUnqueueOutcome
-func (a *TradesService) TradesUnqueueExecute(r ApiTradesUnqueueRequest) (*TradesUnqueueOutcome, *http.Response, error) {
+func (a *TradesService) UnqueueTradeExecute(r ApiUnqueueTradeRequest) (*TradesUnqueueOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1563,7 +1563,7 @@ func (a *TradesService) TradesUnqueueExecute(r ApiTradesUnqueueRequest) (*Trades
 		localVarReturnValue  *TradesUnqueueOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesUnqueue")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.UnqueueTrade")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1748,7 +1748,7 @@ func (a *TradesService) TradesUnqueueExecute(r ApiTradesUnqueueRequest) (*Trades
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiTradesUpdateRequest struct {
+type ApiUpdateTradeRequest struct {
 	ctx context.Context
 	ApiService *TradesService
 	id string
@@ -1758,28 +1758,28 @@ type ApiTradesUpdateRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiTradesUpdateRequest) IdempotencyKey(idempotencyKey string) ApiTradesUpdateRequest {
+func (r ApiUpdateTradeRequest) IdempotencyKey(idempotencyKey string) ApiUpdateTradeRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiTradesUpdateRequest) DryRun(dryRun bool) ApiTradesUpdateRequest {
+func (r ApiUpdateTradeRequest) DryRun(dryRun bool) ApiUpdateTradeRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiTradesUpdateRequest) UpdateTradeInput(updateTradeInput UpdateTradeInput) ApiTradesUpdateRequest {
+func (r ApiUpdateTradeRequest) UpdateTradeInput(updateTradeInput UpdateTradeInput) ApiUpdateTradeRequest {
 	r.updateTradeInput = &updateTradeInput
 	return r
 }
 
-func (r ApiTradesUpdateRequest) Execute() (*TradesUpdateOutcome, *http.Response, error) {
-	return r.ApiService.TradesUpdateExecute(r)
+func (r ApiUpdateTradeRequest) Execute() (*TradesUpdateOutcome, *http.Response, error) {
+	return r.ApiService.UpdateTradeExecute(r)
 }
 
 /*
-TradesUpdate Update a trade
+UpdateTrade Update a trade
 
 Changes how one new manual trade places its orders, before it is approved. Only the members sent change. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one, and the scope of the side it reaches when `connection_account_id` or `mode` moves it. A trade that is no longer new (approved, rejected or already sent), or whose orders were placed while the change was made, cannot be changed: 409 `trade_action_not_allowed`. A trade that is still being planned (it holds no plan yet, as right after a change of its settings) is a 422 `validation_failed` that says to read it again later. With `dry_run=true` it changes nothing and answers the trade as it would be after the change (the same object the write answers) and `changed`, the members whose value would change, including ones that were not sent.
 
@@ -1787,10 +1787,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the trade.
- @return ApiTradesUpdateRequest
+ @return ApiUpdateTradeRequest
 */
-func (a *TradesService) TradesUpdate(ctx context.Context, id string) ApiTradesUpdateRequest {
-	return ApiTradesUpdateRequest{
+func (a *TradesService) UpdateTrade(ctx context.Context, id string) ApiUpdateTradeRequest {
+	return ApiUpdateTradeRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -1799,7 +1799,7 @@ func (a *TradesService) TradesUpdate(ctx context.Context, id string) ApiTradesUp
 
 // Execute executes the request
 //  @return TradesUpdateOutcome
-func (a *TradesService) TradesUpdateExecute(r ApiTradesUpdateRequest) (*TradesUpdateOutcome, *http.Response, error) {
+func (a *TradesService) UpdateTradeExecute(r ApiUpdateTradeRequest) (*TradesUpdateOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPatch
 		localVarPostBody     interface{}
@@ -1807,7 +1807,7 @@ func (a *TradesService) TradesUpdateExecute(r ApiTradesUpdateRequest) (*TradesUp
 		localVarReturnValue  *TradesUpdateOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesUpdate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.UpdateTrade")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

@@ -23,33 +23,33 @@ import (
 // StreamingService Streaming service
 type StreamingService service
 
-type ApiStreamingSessionsCreateRequest struct {
+type ApiCreateStreamingSessionRequest struct {
 	ctx context.Context
 	ApiService *StreamingService
 	createStreamingSessionInput *CreateStreamingSessionInput
 }
 
-func (r ApiStreamingSessionsCreateRequest) CreateStreamingSessionInput(createStreamingSessionInput CreateStreamingSessionInput) ApiStreamingSessionsCreateRequest {
+func (r ApiCreateStreamingSessionRequest) CreateStreamingSessionInput(createStreamingSessionInput CreateStreamingSessionInput) ApiCreateStreamingSessionRequest {
 	r.createStreamingSessionInput = &createStreamingSessionInput
 	return r
 }
 
-func (r ApiStreamingSessionsCreateRequest) Execute() (*StreamingSession, *http.Response, error) {
-	return r.ApiService.StreamingSessionsCreateExecute(r)
+func (r ApiCreateStreamingSessionRequest) Execute() (*StreamingSession, *http.Response, error) {
+	return r.ApiService.CreateStreamingSessionExecute(r)
 }
 
 /*
-StreamingSessionsCreate Open a streaming session
+CreateStreamingSession Open a streaming session
 
 Opens the real-time connections of an API client. It answers with one endpoint for each kind of data the credential's scopes allow, each with its own `url` (use it exactly as given, it can change) and `ticket`: `endpoints.market` (`stream:market`) carries quotes, for broker accounts and for market data sources, and `endpoints.trading` (`stream:trading`) carries the orders and positions of broker accounts. A credential with only one of the scopes gets only that endpoint. Open one WebSocket on each endpoint you use, with the ticket of that endpoint within 60 seconds: as `Authorization: Bearer <ticket>` on the upgrade, or, from a browser, which cannot set headers, as the subprotocol `ticket.<ticket>` next to `traderspost.v1`. A ticket is single use, is accepted only on its own endpoint and is never placed in the URL. The API credential itself is never sent to the stream. Both endpoints speak the same protocol; a channel sent to the endpoint that does not carry it is refused with `wrong_endpoint`. Leave `accounts` out to list every broker account of the account that the credential may read (accounts connected later are added), or name the ones you want listed: the selection shapes the `accounts` and `limits` of this answer only, and does not restrict what a socket can stream, which its own `accounts` subscription decides. It needs the `stream:market` scope for quotes, the `stream:trading` scope for orders and positions, or both; a credential with neither is refused. A session lasts about 15 minutes (`hello.expires_at` says exactly when): before it ends, call this again for new tickets and send each as `reauthorize` on its endpoint. A connection that never subscribed is closed after 120 seconds, one that pings with an `id` is closed after 60 seconds with nothing subscribed or about 75 of silence (`4410`): connect again when you have something to watch. The limits in the answer (`max_message_bytes` included) come from the plan: `max_connections` applies to each endpoint on its own and `max_symbols` to the market endpoint. Read them rather than building them in. The stream protocol is documented in the Streaming guide and its AsyncAPI document.
 
 Needs, by what the call acts on, one of: `stream:market`; `stream:trading`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiStreamingSessionsCreateRequest
+ @return ApiCreateStreamingSessionRequest
 */
-func (a *StreamingService) StreamingSessionsCreate(ctx context.Context) ApiStreamingSessionsCreateRequest {
-	return ApiStreamingSessionsCreateRequest{
+func (a *StreamingService) CreateStreamingSession(ctx context.Context) ApiCreateStreamingSessionRequest {
+	return ApiCreateStreamingSessionRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -57,7 +57,7 @@ func (a *StreamingService) StreamingSessionsCreate(ctx context.Context) ApiStrea
 
 // Execute executes the request
 //  @return StreamingSession
-func (a *StreamingService) StreamingSessionsCreateExecute(r ApiStreamingSessionsCreateRequest) (*StreamingSession, *http.Response, error) {
+func (a *StreamingService) CreateStreamingSessionExecute(r ApiCreateStreamingSessionRequest) (*StreamingSession, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -65,7 +65,7 @@ func (a *StreamingService) StreamingSessionsCreateExecute(r ApiStreamingSessions
 		localVarReturnValue  *StreamingSession
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StreamingService.StreamingSessionsCreate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StreamingService.CreateStreamingSession")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

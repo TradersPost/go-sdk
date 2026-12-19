@@ -24,7 +24,188 @@ import (
 // BrokersService Brokers service
 type BrokersService service
 
-type ApiBrokersCapabilitiesGetRequest struct {
+type ApiGetBrokerRequest struct {
+	ctx context.Context
+	ApiService *BrokersService
+	id string
+}
+
+func (r ApiGetBrokerRequest) Execute() (*Broker, *http.Response, error) {
+	return r.ApiService.GetBrokerExecute(r)
+}
+
+/*
+GetBroker Get a broker
+
+One broker or prop firm the account can connect. `{id}` is the `id` of the broker or its `slug` (`alpaca`), whatever the case.
+
+Needs the `read:account` scope.
+
+ @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
+ @param id The id of the broker.
+ @return ApiGetBrokerRequest
+*/
+func (a *BrokersService) GetBroker(ctx context.Context, id string) ApiGetBrokerRequest {
+	return ApiGetBrokerRequest{
+		ApiService: a,
+		ctx: ctx,
+		id: id,
+	}
+}
+
+// Execute executes the request
+//  @return Broker
+func (a *BrokersService) GetBrokerExecute(r ApiGetBrokerRequest) (*Broker, *http.Response, error) {
+	var (
+		localVarHTTPMethod   = http.MethodGet
+		localVarPostBody     interface{}
+		formFiles            []formFile
+		localVarReturnValue  *Broker
+	)
+
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "BrokersService.GetBroker")
+	if err != nil {
+		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
+	}
+
+	localVarPath := localBasePath + "/v1/brokers/{id}"
+	localVarPath = strings.Replace(localVarPath, "{"+"id"+"}", url.PathEscape(parameterValueToString(r.id, "id")), -1)
+
+	localVarHeaderParams := make(map[string]string)
+	localVarQueryParams := url.Values{}
+	localVarFormParams := url.Values{}
+
+	// to determine the Content-Type header
+	localVarHTTPContentTypes := []string{}
+
+	// set Content-Type header
+	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
+	if localVarHTTPContentType != "" {
+		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
+	}
+
+	// to determine the Accept header
+	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
+
+	// set Accept header
+	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
+	if localVarHTTPHeaderAccept != "" {
+		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
+	}
+	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
+	if err != nil {
+		return localVarReturnValue, nil, err
+	}
+
+	localVarHTTPResponse, err := a.client.callAPI(req)
+	if err != nil || localVarHTTPResponse == nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
+	localVarHTTPResponse.Body.Close()
+	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
+	if err != nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	if localVarHTTPResponse.StatusCode >= 300 {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: localVarHTTPResponse.Status,
+		}
+		if localVarHTTPResponse.StatusCode == 401 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 402 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 403 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 404 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 429 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 500 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 503 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+	if err != nil {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: err.Error(),
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	return localVarReturnValue, localVarHTTPResponse, nil
+}
+
+type ApiGetBrokerCapabilitiesRequest struct {
 	ctx context.Context
 	ApiService *BrokersService
 	id string
@@ -32,17 +213,17 @@ type ApiBrokersCapabilitiesGetRequest struct {
 }
 
 // Narrow the capabilities (order types, time in force, order classes, bracket orders, trailing stops and trailing stop legs, extended hours, quotes, shorting, fractional quantity) to one asset class: us_equity, futures, option, index_options, crypto, crypto_futures, forex. Left out, the capabilities of the broker as a whole.
-func (r ApiBrokersCapabilitiesGetRequest) AssetClass(assetClass AssetClass) ApiBrokersCapabilitiesGetRequest {
+func (r ApiGetBrokerCapabilitiesRequest) AssetClass(assetClass AssetClass) ApiGetBrokerCapabilitiesRequest {
 	r.assetClass = &assetClass
 	return r
 }
 
-func (r ApiBrokersCapabilitiesGetRequest) Execute() (*BrokerCapabilities, *http.Response, error) {
-	return r.ApiService.BrokersCapabilitiesGetExecute(r)
+func (r ApiGetBrokerCapabilitiesRequest) Execute() (*BrokerCapabilities, *http.Response, error) {
+	return r.ApiService.GetBrokerCapabilitiesExecute(r)
 }
 
 /*
-BrokersCapabilitiesGet Get what a broker supports
+GetBrokerCapabilities Get what a broker supports
 
 The order types, time in force values, order classes, bracket and trailing stop support, extended hours, options, index options and futures support, shorting, fractional quantity and quotes of a broker that can be connected to the account (`{id}` is its `id` or its `slug`), so an order can be built to fit it. Send `asset_class` to narrow them to one asset class. A new order through the API is sent as simple, bracket or oto, whatever else `order_classes` lists.
 
@@ -50,10 +231,10 @@ Needs the `read:account` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the broker.
- @return ApiBrokersCapabilitiesGetRequest
+ @return ApiGetBrokerCapabilitiesRequest
 */
-func (a *BrokersService) BrokersCapabilitiesGet(ctx context.Context, id string) ApiBrokersCapabilitiesGetRequest {
-	return ApiBrokersCapabilitiesGetRequest{
+func (a *BrokersService) GetBrokerCapabilities(ctx context.Context, id string) ApiGetBrokerCapabilitiesRequest {
+	return ApiGetBrokerCapabilitiesRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -62,7 +243,7 @@ func (a *BrokersService) BrokersCapabilitiesGet(ctx context.Context, id string) 
 
 // Execute executes the request
 //  @return BrokerCapabilities
-func (a *BrokersService) BrokersCapabilitiesGetExecute(r ApiBrokersCapabilitiesGetRequest) (*BrokerCapabilities, *http.Response, error) {
+func (a *BrokersService) GetBrokerCapabilitiesExecute(r ApiGetBrokerCapabilitiesRequest) (*BrokerCapabilities, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -70,7 +251,7 @@ func (a *BrokersService) BrokersCapabilitiesGetExecute(r ApiBrokersCapabilitiesG
 		localVarReturnValue  *BrokerCapabilities
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "BrokersService.BrokersCapabilitiesGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "BrokersService.GetBrokerCapabilities")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -226,188 +407,7 @@ func (a *BrokersService) BrokersCapabilitiesGetExecute(r ApiBrokersCapabilitiesG
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiBrokersGetRequest struct {
-	ctx context.Context
-	ApiService *BrokersService
-	id string
-}
-
-func (r ApiBrokersGetRequest) Execute() (*Broker, *http.Response, error) {
-	return r.ApiService.BrokersGetExecute(r)
-}
-
-/*
-BrokersGet Get a broker
-
-One broker or prop firm the account can connect. `{id}` is the `id` of the broker or its `slug` (`alpaca`), whatever the case.
-
-Needs the `read:account` scope.
-
- @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @param id The id of the broker.
- @return ApiBrokersGetRequest
-*/
-func (a *BrokersService) BrokersGet(ctx context.Context, id string) ApiBrokersGetRequest {
-	return ApiBrokersGetRequest{
-		ApiService: a,
-		ctx: ctx,
-		id: id,
-	}
-}
-
-// Execute executes the request
-//  @return Broker
-func (a *BrokersService) BrokersGetExecute(r ApiBrokersGetRequest) (*Broker, *http.Response, error) {
-	var (
-		localVarHTTPMethod   = http.MethodGet
-		localVarPostBody     interface{}
-		formFiles            []formFile
-		localVarReturnValue  *Broker
-	)
-
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "BrokersService.BrokersGet")
-	if err != nil {
-		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
-	}
-
-	localVarPath := localBasePath + "/v1/brokers/{id}"
-	localVarPath = strings.Replace(localVarPath, "{"+"id"+"}", url.PathEscape(parameterValueToString(r.id, "id")), -1)
-
-	localVarHeaderParams := make(map[string]string)
-	localVarQueryParams := url.Values{}
-	localVarFormParams := url.Values{}
-
-	// to determine the Content-Type header
-	localVarHTTPContentTypes := []string{}
-
-	// set Content-Type header
-	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
-	if localVarHTTPContentType != "" {
-		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
-	}
-
-	// to determine the Accept header
-	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
-
-	// set Accept header
-	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
-	if localVarHTTPHeaderAccept != "" {
-		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
-	}
-	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
-	if err != nil {
-		return localVarReturnValue, nil, err
-	}
-
-	localVarHTTPResponse, err := a.client.callAPI(req)
-	if err != nil || localVarHTTPResponse == nil {
-		return localVarReturnValue, localVarHTTPResponse, err
-	}
-
-	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
-	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
-	if err != nil {
-		return localVarReturnValue, localVarHTTPResponse, err
-	}
-
-	if localVarHTTPResponse.StatusCode >= 300 {
-		newErr := &GenericOpenAPIError{
-			body:  localVarBody,
-			error: localVarHTTPResponse.Status,
-		}
-		if localVarHTTPResponse.StatusCode == 401 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 402 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 403 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 404 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 429 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 500 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 503 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-		}
-		return localVarReturnValue, localVarHTTPResponse, newErr
-	}
-
-	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-	if err != nil {
-		newErr := &GenericOpenAPIError{
-			body:  localVarBody,
-			error: err.Error(),
-		}
-		return localVarReturnValue, localVarHTTPResponse, newErr
-	}
-
-	return localVarReturnValue, localVarHTTPResponse, nil
-}
-
-type ApiBrokersListRequest struct {
+type ApiListBrokersRequest struct {
 	ctx context.Context
 	ApiService *BrokersService
 	limit *int32
@@ -415,33 +415,33 @@ type ApiBrokersListRequest struct {
 }
 
 // How many items one page holds.
-func (r ApiBrokersListRequest) Limit(limit int32) ApiBrokersListRequest {
+func (r ApiListBrokersRequest) Limit(limit int32) ApiListBrokersRequest {
 	r.limit = &limit
 	return r
 }
 
 // The cursor a previous page returned as &#x60;next_cursor&#x60;.
-func (r ApiBrokersListRequest) Cursor(cursor string) ApiBrokersListRequest {
+func (r ApiListBrokersRequest) Cursor(cursor string) ApiListBrokersRequest {
 	r.cursor = &cursor
 	return r
 }
 
-func (r ApiBrokersListRequest) Execute() (*BrokerList, *http.Response, error) {
-	return r.ApiService.BrokersListExecute(r)
+func (r ApiListBrokersRequest) Execute() (*BrokerList, *http.Response, error) {
+	return r.ApiService.ListBrokersExecute(r)
 }
 
 /*
-BrokersList List brokers
+ListBrokers List brokers
 
 The brokers and prop firms the account can connect, most popular first (by the number of connections to each, then by id), with the modes, platforms and asset classes of each. See `GET /v1/brokers/{id}/capabilities` for what a broker supports when it places orders.
 
 Needs the `read:account` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiBrokersListRequest
+ @return ApiListBrokersRequest
 */
-func (a *BrokersService) BrokersList(ctx context.Context) ApiBrokersListRequest {
-	return ApiBrokersListRequest{
+func (a *BrokersService) ListBrokers(ctx context.Context) ApiListBrokersRequest {
+	return ApiListBrokersRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -449,7 +449,7 @@ func (a *BrokersService) BrokersList(ctx context.Context) ApiBrokersListRequest 
 
 // Execute executes the request
 //  @return BrokerList
-func (a *BrokersService) BrokersListExecute(r ApiBrokersListRequest) (*BrokerList, *http.Response, error) {
+func (a *BrokersService) ListBrokersExecute(r ApiListBrokersRequest) (*BrokerList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -457,7 +457,7 @@ func (a *BrokersService) BrokersListExecute(r ApiBrokersListRequest) (*BrokerLis
 		localVarReturnValue  *BrokerList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "BrokersService.BrokersList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "BrokersService.ListBrokers")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

@@ -24,242 +24,7 @@ import (
 // ConnectionAccountsService ConnectionAccounts service
 type ConnectionAccountsService service
 
-type ApiConnectionAccountsBrokerAccountGetRequest struct {
-	ctx context.Context
-	ApiService *ConnectionAccountsService
-	id string
-	mode *TradingMode
-}
-
-// Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsBrokerAccountGetRequest) Mode(mode TradingMode) ApiConnectionAccountsBrokerAccountGetRequest {
-	r.mode = &mode
-	return r
-}
-
-func (r ApiConnectionAccountsBrokerAccountGetRequest) Execute() (*BrokerAccount, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsBrokerAccountGetExecute(r)
-}
-
-/*
-ConnectionAccountsBrokerAccountGet Get the broker account
-
-The broker's own live view of the account of a connection account: its type, cash, equity, buying power and the balance per currency, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Every amount is a decimal string in US dollars. A figure the broker does not report is null, never a zero that reads as an empty account: `cash` for a broker that does not report cash, `buying_power` for one that does not report buying power. A broker that reports neither is a 422.
-
-Needs the `read:trading` scope.
-
- @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @param id The id of the connection account.
- @return ApiConnectionAccountsBrokerAccountGetRequest
-*/
-func (a *ConnectionAccountsService) ConnectionAccountsBrokerAccountGet(ctx context.Context, id string) ApiConnectionAccountsBrokerAccountGetRequest {
-	return ApiConnectionAccountsBrokerAccountGetRequest{
-		ApiService: a,
-		ctx: ctx,
-		id: id,
-	}
-}
-
-// Execute executes the request
-//  @return BrokerAccount
-func (a *ConnectionAccountsService) ConnectionAccountsBrokerAccountGetExecute(r ApiConnectionAccountsBrokerAccountGetRequest) (*BrokerAccount, *http.Response, error) {
-	var (
-		localVarHTTPMethod   = http.MethodGet
-		localVarPostBody     interface{}
-		formFiles            []formFile
-		localVarReturnValue  *BrokerAccount
-	)
-
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsBrokerAccountGet")
-	if err != nil {
-		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
-	}
-
-	localVarPath := localBasePath + "/v1/connection-accounts/{id}/broker-account"
-	localVarPath = strings.Replace(localVarPath, "{"+"id"+"}", url.PathEscape(parameterValueToString(r.id, "id")), -1)
-
-	localVarHeaderParams := make(map[string]string)
-	localVarQueryParams := url.Values{}
-	localVarFormParams := url.Values{}
-
-	if r.mode != nil {
-		parameterAddToHeaderOrQuery(localVarQueryParams, "mode", r.mode, "form", "")
-	}
-	// to determine the Content-Type header
-	localVarHTTPContentTypes := []string{}
-
-	// set Content-Type header
-	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
-	if localVarHTTPContentType != "" {
-		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
-	}
-
-	// to determine the Accept header
-	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
-
-	// set Accept header
-	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
-	if localVarHTTPHeaderAccept != "" {
-		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
-	}
-	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
-	if err != nil {
-		return localVarReturnValue, nil, err
-	}
-
-	localVarHTTPResponse, err := a.client.callAPI(req)
-	if err != nil || localVarHTTPResponse == nil {
-		return localVarReturnValue, localVarHTTPResponse, err
-	}
-
-	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
-	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
-	if err != nil {
-		return localVarReturnValue, localVarHTTPResponse, err
-	}
-
-	if localVarHTTPResponse.StatusCode >= 300 {
-		newErr := &GenericOpenAPIError{
-			body:  localVarBody,
-			error: localVarHTTPResponse.Status,
-		}
-		if localVarHTTPResponse.StatusCode == 401 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 402 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 403 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 404 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 409 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 422 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 429 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 500 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 502 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 503 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 504 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-		}
-		return localVarReturnValue, localVarHTTPResponse, newErr
-	}
-
-	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-	if err != nil {
-		newErr := &GenericOpenAPIError{
-			body:  localVarBody,
-			error: err.Error(),
-		}
-		return localVarReturnValue, localVarHTTPResponse, newErr
-	}
-
-	return localVarReturnValue, localVarHTTPResponse, nil
-}
-
-type ApiConnectionAccountsDeleteRequest struct {
+type ApiDeleteConnectionAccountRequest struct {
 	ctx context.Context
 	ApiService *ConnectionAccountsService
 	id string
@@ -269,29 +34,29 @@ type ApiConnectionAccountsDeleteRequest struct {
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsDeleteRequest) Mode(mode TradingMode) ApiConnectionAccountsDeleteRequest {
+func (r ApiDeleteConnectionAccountRequest) Mode(mode TradingMode) ApiDeleteConnectionAccountRequest {
 	r.mode = &mode
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionAccountsDeleteRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsDeleteRequest {
+func (r ApiDeleteConnectionAccountRequest) IdempotencyKey(idempotencyKey string) ApiDeleteConnectionAccountRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsDeleteRequest) DryRun(dryRun bool) ApiConnectionAccountsDeleteRequest {
+func (r ApiDeleteConnectionAccountRequest) DryRun(dryRun bool) ApiDeleteConnectionAccountRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsDeleteRequest) Execute() (*ConnectionAccountsDeleteOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsDeleteExecute(r)
+func (r ApiDeleteConnectionAccountRequest) Execute() (*ConnectionAccountsDeleteOutcome, *http.Response, error) {
+	return r.ApiService.DeleteConnectionAccountExecute(r)
 }
 
 /*
-ConnectionAccountsDelete Delete a connection account
+DeleteConnectionAccount Delete a connection account
 
 Deletes the connection account, and with it the connection record behind it. Send `mode` (paper or live) as a query parameter only for an id of a legacy connection that has both. An account with an entry lock cannot be deleted. This cannot be undone. Deleting one mode of an account whose connection record still holds both modes (a legacy record) deletes the whole record, so the account of the other mode goes too, so it needs the trading write scope of every mode the record holds. It needs `write:config` and the trading write scope (`write:trading:paper`, `write:trading:live`) of each side it would stop, as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.
 
@@ -301,10 +66,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsDeleteRequest
+ @return ApiDeleteConnectionAccountRequest
 */
-func (a *ConnectionAccountsService) ConnectionAccountsDelete(ctx context.Context, id string) ApiConnectionAccountsDeleteRequest {
-	return ApiConnectionAccountsDeleteRequest{
+func (a *ConnectionAccountsService) DeleteConnectionAccount(ctx context.Context, id string) ApiDeleteConnectionAccountRequest {
+	return ApiDeleteConnectionAccountRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -313,7 +78,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsDelete(ctx context.Context
 
 // Execute executes the request
 //  @return ConnectionAccountsDeleteOutcome
-func (a *ConnectionAccountsService) ConnectionAccountsDeleteExecute(r ApiConnectionAccountsDeleteRequest) (*ConnectionAccountsDeleteOutcome, *http.Response, error) {
+func (a *ConnectionAccountsService) DeleteConnectionAccountExecute(r ApiDeleteConnectionAccountRequest) (*ConnectionAccountsDeleteOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodDelete
 		localVarPostBody     interface{}
@@ -321,7 +86,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsDeleteExecute(r ApiConnect
 		localVarReturnValue  *ConnectionAccountsDeleteOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsDelete")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.DeleteConnectionAccount")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -509,7 +274,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsDeleteExecute(r ApiConnect
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsDeleteManyRequest struct {
+type ApiDeleteConnectionAccountsRequest struct {
 	ctx context.Context
 	ApiService *ConnectionAccountsService
 	connectionAccountsInput *ConnectionAccountsInput
@@ -517,29 +282,29 @@ type ApiConnectionAccountsDeleteManyRequest struct {
 	dryRun *bool
 }
 
-func (r ApiConnectionAccountsDeleteManyRequest) ConnectionAccountsInput(connectionAccountsInput ConnectionAccountsInput) ApiConnectionAccountsDeleteManyRequest {
+func (r ApiDeleteConnectionAccountsRequest) ConnectionAccountsInput(connectionAccountsInput ConnectionAccountsInput) ApiDeleteConnectionAccountsRequest {
 	r.connectionAccountsInput = &connectionAccountsInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionAccountsDeleteManyRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsDeleteManyRequest {
+func (r ApiDeleteConnectionAccountsRequest) IdempotencyKey(idempotencyKey string) ApiDeleteConnectionAccountsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsDeleteManyRequest) DryRun(dryRun bool) ApiConnectionAccountsDeleteManyRequest {
+func (r ApiDeleteConnectionAccountsRequest) DryRun(dryRun bool) ApiDeleteConnectionAccountsRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsDeleteManyRequest) Execute() (*ConnectionAccountsDeleteManyOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsDeleteManyExecute(r)
+func (r ApiDeleteConnectionAccountsRequest) Execute() (*ConnectionAccountsDeleteManyOutcome, *http.Response, error) {
+	return r.ApiService.DeleteConnectionAccountsExecute(r)
 }
 
 /*
-ConnectionAccountsDeleteMany Delete several connection accounts
+DeleteConnectionAccounts Delete several connection accounts
 
 Deletes up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. The accounts that are not on the account are listed in `not_found`; if any has an entry lock, none is deleted; when none is on the account the call is a 404. The answer lists the ids deleted in `succeeded` and the ids that are not on the account in `not_found`. Deleting one mode of an account whose connection record still holds both modes (a legacy record) deletes the whole record, so the account of the other mode goes too, so it needs the trading write scope of every mode the record holds. It needs `write:config` and the trading write scope (`write:trading:paper`, `write:trading:live`) of each side it would stop, as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.
 
@@ -548,10 +313,10 @@ Needs the `write:config` scope.
 Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiConnectionAccountsDeleteManyRequest
+ @return ApiDeleteConnectionAccountsRequest
 */
-func (a *ConnectionAccountsService) ConnectionAccountsDeleteMany(ctx context.Context) ApiConnectionAccountsDeleteManyRequest {
-	return ApiConnectionAccountsDeleteManyRequest{
+func (a *ConnectionAccountsService) DeleteConnectionAccounts(ctx context.Context) ApiDeleteConnectionAccountsRequest {
+	return ApiDeleteConnectionAccountsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -559,7 +324,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsDeleteMany(ctx context.Con
 
 // Execute executes the request
 //  @return ConnectionAccountsDeleteManyOutcome
-func (a *ConnectionAccountsService) ConnectionAccountsDeleteManyExecute(r ApiConnectionAccountsDeleteManyRequest) (*ConnectionAccountsDeleteManyOutcome, *http.Response, error) {
+func (a *ConnectionAccountsService) DeleteConnectionAccountsExecute(r ApiDeleteConnectionAccountsRequest) (*ConnectionAccountsDeleteManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -567,7 +332,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsDeleteManyExecute(r ApiCon
 		localVarReturnValue  *ConnectionAccountsDeleteManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsDeleteMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.DeleteConnectionAccounts")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -778,7 +543,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsDeleteManyExecute(r ApiCon
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsDisableRequest struct {
+type ApiDisableConnectionAccountRequest struct {
 	ctx context.Context
 	ApiService *ConnectionAccountsService
 	id string
@@ -788,28 +553,28 @@ type ApiConnectionAccountsDisableRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionAccountsDisableRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsDisableRequest {
+func (r ApiDisableConnectionAccountRequest) IdempotencyKey(idempotencyKey string) ApiDisableConnectionAccountRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsDisableRequest) DryRun(dryRun bool) ApiConnectionAccountsDisableRequest {
+func (r ApiDisableConnectionAccountRequest) DryRun(dryRun bool) ApiDisableConnectionAccountRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsDisableRequest) ConnectionAccountModeBodyInput(connectionAccountModeBodyInput ConnectionAccountModeBodyInput) ApiConnectionAccountsDisableRequest {
+func (r ApiDisableConnectionAccountRequest) ConnectionAccountModeBodyInput(connectionAccountModeBodyInput ConnectionAccountModeBodyInput) ApiDisableConnectionAccountRequest {
 	r.connectionAccountModeBodyInput = &connectionAccountModeBodyInput
 	return r
 }
 
-func (r ApiConnectionAccountsDisableRequest) Execute() (*ConnectionAccountsDisableOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsDisableExecute(r)
+func (r ApiDisableConnectionAccountRequest) Execute() (*ConnectionAccountsDisableOutcome, *http.Response, error) {
+	return r.ApiService.DisableConnectionAccountExecute(r)
 }
 
 /*
-ConnectionAccountsDisable Disable a connection account
+DisableConnectionAccount Disable a connection account
 
 Turns the account off for its mode. Send `mode` (paper or live) only for an id of a legacy connection that has both. Needs `write:config` and the trading write scope of its mode (`write:trading:paper` or `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.
 
@@ -819,10 +584,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsDisableRequest
+ @return ApiDisableConnectionAccountRequest
 */
-func (a *ConnectionAccountsService) ConnectionAccountsDisable(ctx context.Context, id string) ApiConnectionAccountsDisableRequest {
-	return ApiConnectionAccountsDisableRequest{
+func (a *ConnectionAccountsService) DisableConnectionAccount(ctx context.Context, id string) ApiDisableConnectionAccountRequest {
+	return ApiDisableConnectionAccountRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -831,7 +596,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsDisable(ctx context.Contex
 
 // Execute executes the request
 //  @return ConnectionAccountsDisableOutcome
-func (a *ConnectionAccountsService) ConnectionAccountsDisableExecute(r ApiConnectionAccountsDisableRequest) (*ConnectionAccountsDisableOutcome, *http.Response, error) {
+func (a *ConnectionAccountsService) DisableConnectionAccountExecute(r ApiDisableConnectionAccountRequest) (*ConnectionAccountsDisableOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -839,7 +604,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsDisableExecute(r ApiConnec
 		localVarReturnValue  *ConnectionAccountsDisableOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsDisable")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.DisableConnectionAccount")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1048,7 +813,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsDisableExecute(r ApiConnec
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsDisableManyRequest struct {
+type ApiDisableConnectionAccountsRequest struct {
 	ctx context.Context
 	ApiService *ConnectionAccountsService
 	connectionAccountsInput *ConnectionAccountsInput
@@ -1056,29 +821,29 @@ type ApiConnectionAccountsDisableManyRequest struct {
 	dryRun *bool
 }
 
-func (r ApiConnectionAccountsDisableManyRequest) ConnectionAccountsInput(connectionAccountsInput ConnectionAccountsInput) ApiConnectionAccountsDisableManyRequest {
+func (r ApiDisableConnectionAccountsRequest) ConnectionAccountsInput(connectionAccountsInput ConnectionAccountsInput) ApiDisableConnectionAccountsRequest {
 	r.connectionAccountsInput = &connectionAccountsInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionAccountsDisableManyRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsDisableManyRequest {
+func (r ApiDisableConnectionAccountsRequest) IdempotencyKey(idempotencyKey string) ApiDisableConnectionAccountsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsDisableManyRequest) DryRun(dryRun bool) ApiConnectionAccountsDisableManyRequest {
+func (r ApiDisableConnectionAccountsRequest) DryRun(dryRun bool) ApiDisableConnectionAccountsRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsDisableManyRequest) Execute() (*ConnectionAccountsDisableManyOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsDisableManyExecute(r)
+func (r ApiDisableConnectionAccountsRequest) Execute() (*ConnectionAccountsDisableManyOutcome, *http.Response, error) {
+	return r.ApiService.DisableConnectionAccountsExecute(r)
 }
 
 /*
-ConnectionAccountsDisableMany Disable several connection accounts
+DisableConnectionAccounts Disable several connection accounts
 
 Turns off up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. The accounts that are not on the account are listed in `not_found` and the others are changed; when none is on the account the call is a 404. Each account is named by its `id` and `mode` in the result. Needs `write:config` and the trading write scope of each mode the accounts are in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.
 
@@ -1087,10 +852,10 @@ Needs the `write:config` scope.
 Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiConnectionAccountsDisableManyRequest
+ @return ApiDisableConnectionAccountsRequest
 */
-func (a *ConnectionAccountsService) ConnectionAccountsDisableMany(ctx context.Context) ApiConnectionAccountsDisableManyRequest {
-	return ApiConnectionAccountsDisableManyRequest{
+func (a *ConnectionAccountsService) DisableConnectionAccounts(ctx context.Context) ApiDisableConnectionAccountsRequest {
+	return ApiDisableConnectionAccountsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -1098,7 +863,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsDisableMany(ctx context.Co
 
 // Execute executes the request
 //  @return ConnectionAccountsDisableManyOutcome
-func (a *ConnectionAccountsService) ConnectionAccountsDisableManyExecute(r ApiConnectionAccountsDisableManyRequest) (*ConnectionAccountsDisableManyOutcome, *http.Response, error) {
+func (a *ConnectionAccountsService) DisableConnectionAccountsExecute(r ApiDisableConnectionAccountsRequest) (*ConnectionAccountsDisableManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1106,7 +871,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsDisableManyExecute(r ApiCo
 		localVarReturnValue  *ConnectionAccountsDisableManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsDisableMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.DisableConnectionAccounts")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1317,7 +1082,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsDisableManyExecute(r ApiCo
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsEnableRequest struct {
+type ApiEnableConnectionAccountRequest struct {
 	ctx context.Context
 	ApiService *ConnectionAccountsService
 	id string
@@ -1327,28 +1092,28 @@ type ApiConnectionAccountsEnableRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionAccountsEnableRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsEnableRequest {
+func (r ApiEnableConnectionAccountRequest) IdempotencyKey(idempotencyKey string) ApiEnableConnectionAccountRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsEnableRequest) DryRun(dryRun bool) ApiConnectionAccountsEnableRequest {
+func (r ApiEnableConnectionAccountRequest) DryRun(dryRun bool) ApiEnableConnectionAccountRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsEnableRequest) ConnectionAccountModeBodyInput(connectionAccountModeBodyInput ConnectionAccountModeBodyInput) ApiConnectionAccountsEnableRequest {
+func (r ApiEnableConnectionAccountRequest) ConnectionAccountModeBodyInput(connectionAccountModeBodyInput ConnectionAccountModeBodyInput) ApiEnableConnectionAccountRequest {
 	r.connectionAccountModeBodyInput = &connectionAccountModeBodyInput
 	return r
 }
 
-func (r ApiConnectionAccountsEnableRequest) Execute() (*ConnectionAccountsEnableOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsEnableExecute(r)
+func (r ApiEnableConnectionAccountRequest) Execute() (*ConnectionAccountsEnableOutcome, *http.Response, error) {
+	return r.ApiService.EnableConnectionAccountExecute(r)
 }
 
 /*
-ConnectionAccountsEnable Enable a connection account
+EnableConnectionAccount Enable a connection account
 
 Turns the account on for its mode. Send `mode` (paper or live) only for an id of a legacy connection that has both; otherwise it is the one the connection trades in. Needs the write scope of that mode, and the account's plan must allow another enabled broker account.
 
@@ -1358,10 +1123,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsEnableRequest
+ @return ApiEnableConnectionAccountRequest
 */
-func (a *ConnectionAccountsService) ConnectionAccountsEnable(ctx context.Context, id string) ApiConnectionAccountsEnableRequest {
-	return ApiConnectionAccountsEnableRequest{
+func (a *ConnectionAccountsService) EnableConnectionAccount(ctx context.Context, id string) ApiEnableConnectionAccountRequest {
+	return ApiEnableConnectionAccountRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -1370,7 +1135,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsEnable(ctx context.Context
 
 // Execute executes the request
 //  @return ConnectionAccountsEnableOutcome
-func (a *ConnectionAccountsService) ConnectionAccountsEnableExecute(r ApiConnectionAccountsEnableRequest) (*ConnectionAccountsEnableOutcome, *http.Response, error) {
+func (a *ConnectionAccountsService) EnableConnectionAccountExecute(r ApiEnableConnectionAccountRequest) (*ConnectionAccountsEnableOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1378,7 +1143,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsEnableExecute(r ApiConnect
 		localVarReturnValue  *ConnectionAccountsEnableOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsEnable")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.EnableConnectionAccount")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1587,7 +1352,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsEnableExecute(r ApiConnect
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsEnableManyRequest struct {
+type ApiEnableConnectionAccountsRequest struct {
 	ctx context.Context
 	ApiService *ConnectionAccountsService
 	connectionAccountsInput *ConnectionAccountsInput
@@ -1595,29 +1360,29 @@ type ApiConnectionAccountsEnableManyRequest struct {
 	dryRun *bool
 }
 
-func (r ApiConnectionAccountsEnableManyRequest) ConnectionAccountsInput(connectionAccountsInput ConnectionAccountsInput) ApiConnectionAccountsEnableManyRequest {
+func (r ApiEnableConnectionAccountsRequest) ConnectionAccountsInput(connectionAccountsInput ConnectionAccountsInput) ApiEnableConnectionAccountsRequest {
 	r.connectionAccountsInput = &connectionAccountsInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionAccountsEnableManyRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsEnableManyRequest {
+func (r ApiEnableConnectionAccountsRequest) IdempotencyKey(idempotencyKey string) ApiEnableConnectionAccountsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsEnableManyRequest) DryRun(dryRun bool) ApiConnectionAccountsEnableManyRequest {
+func (r ApiEnableConnectionAccountsRequest) DryRun(dryRun bool) ApiEnableConnectionAccountsRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsEnableManyRequest) Execute() (*ConnectionAccountsEnableManyOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsEnableManyExecute(r)
+func (r ApiEnableConnectionAccountsRequest) Execute() (*ConnectionAccountsEnableManyOutcome, *http.Response, error) {
+	return r.ApiService.EnableConnectionAccountsExecute(r)
 }
 
 /*
-ConnectionAccountsEnableMany Enable several connection accounts
+EnableConnectionAccounts Enable several connection accounts
 
 Turns on up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. Needs the write scope of each mode they switch on. The accounts that are not on the account are listed in `not_found` and the others are changed; when none is on the account the call is a 404. Each account is named by its `id` and `mode` in the result.
 
@@ -1626,10 +1391,10 @@ Needs the `write:config` scope.
 Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiConnectionAccountsEnableManyRequest
+ @return ApiEnableConnectionAccountsRequest
 */
-func (a *ConnectionAccountsService) ConnectionAccountsEnableMany(ctx context.Context) ApiConnectionAccountsEnableManyRequest {
-	return ApiConnectionAccountsEnableManyRequest{
+func (a *ConnectionAccountsService) EnableConnectionAccounts(ctx context.Context) ApiEnableConnectionAccountsRequest {
+	return ApiEnableConnectionAccountsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -1637,7 +1402,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsEnableMany(ctx context.Con
 
 // Execute executes the request
 //  @return ConnectionAccountsEnableManyOutcome
-func (a *ConnectionAccountsService) ConnectionAccountsEnableManyExecute(r ApiConnectionAccountsEnableManyRequest) (*ConnectionAccountsEnableManyOutcome, *http.Response, error) {
+func (a *ConnectionAccountsService) EnableConnectionAccountsExecute(r ApiEnableConnectionAccountsRequest) (*ConnectionAccountsEnableManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1645,7 +1410,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsEnableManyExecute(r ApiCon
 		localVarReturnValue  *ConnectionAccountsEnableManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsEnableMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.EnableConnectionAccounts")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1856,7 +1621,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsEnableManyExecute(r ApiCon
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsGetRequest struct {
+type ApiGetConnectionAccountRequest struct {
 	ctx context.Context
 	ApiService *ConnectionAccountsService
 	id string
@@ -1864,17 +1629,17 @@ type ApiConnectionAccountsGetRequest struct {
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsGetRequest) Mode(mode TradingMode) ApiConnectionAccountsGetRequest {
+func (r ApiGetConnectionAccountRequest) Mode(mode TradingMode) ApiGetConnectionAccountRequest {
 	r.mode = &mode
 	return r
 }
 
-func (r ApiConnectionAccountsGetRequest) Execute() (*ConnectionAccount, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsGetExecute(r)
+func (r ApiGetConnectionAccountRequest) Execute() (*ConnectionAccount, *http.Response, error) {
+	return r.ApiService.GetConnectionAccountExecute(r)
 }
 
 /*
-ConnectionAccountsGet Get a connection account
+GetConnectionAccount Get a connection account
 
 One broker account of the account, enabled or not. Send `mode` (paper or live) only for an id of a legacy connection that has both.
 
@@ -1882,10 +1647,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsGetRequest
+ @return ApiGetConnectionAccountRequest
 */
-func (a *ConnectionAccountsService) ConnectionAccountsGet(ctx context.Context, id string) ApiConnectionAccountsGetRequest {
-	return ApiConnectionAccountsGetRequest{
+func (a *ConnectionAccountsService) GetConnectionAccount(ctx context.Context, id string) ApiGetConnectionAccountRequest {
+	return ApiGetConnectionAccountRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -1894,7 +1659,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsGet(ctx context.Context, i
 
 // Execute executes the request
 //  @return ConnectionAccount
-func (a *ConnectionAccountsService) ConnectionAccountsGetExecute(r ApiConnectionAccountsGetRequest) (*ConnectionAccount, *http.Response, error) {
+func (a *ConnectionAccountsService) GetConnectionAccountExecute(r ApiGetConnectionAccountRequest) (*ConnectionAccount, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -1902,7 +1667,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsGetExecute(r ApiConnection
 		localVarReturnValue  *ConnectionAccount
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.GetConnectionAccount")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2058,7 +1823,242 @@ func (a *ConnectionAccountsService) ConnectionAccountsGetExecute(r ApiConnection
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsListRequest struct {
+type ApiGetConnectionAccountBrokerAccountRequest struct {
+	ctx context.Context
+	ApiService *ConnectionAccountsService
+	id string
+	mode *TradingMode
+}
+
+// Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
+func (r ApiGetConnectionAccountBrokerAccountRequest) Mode(mode TradingMode) ApiGetConnectionAccountBrokerAccountRequest {
+	r.mode = &mode
+	return r
+}
+
+func (r ApiGetConnectionAccountBrokerAccountRequest) Execute() (*BrokerAccount, *http.Response, error) {
+	return r.ApiService.GetConnectionAccountBrokerAccountExecute(r)
+}
+
+/*
+GetConnectionAccountBrokerAccount Get the broker account
+
+The broker's own live view of the account of a connection account: its type, cash, equity, buying power and the balance per currency, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Every amount is a decimal string in US dollars. A figure the broker does not report is null, never a zero that reads as an empty account: `cash` for a broker that does not report cash, `buying_power` for one that does not report buying power. A broker that reports neither is a 422.
+
+Needs the `read:trading` scope.
+
+ @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
+ @param id The id of the connection account.
+ @return ApiGetConnectionAccountBrokerAccountRequest
+*/
+func (a *ConnectionAccountsService) GetConnectionAccountBrokerAccount(ctx context.Context, id string) ApiGetConnectionAccountBrokerAccountRequest {
+	return ApiGetConnectionAccountBrokerAccountRequest{
+		ApiService: a,
+		ctx: ctx,
+		id: id,
+	}
+}
+
+// Execute executes the request
+//  @return BrokerAccount
+func (a *ConnectionAccountsService) GetConnectionAccountBrokerAccountExecute(r ApiGetConnectionAccountBrokerAccountRequest) (*BrokerAccount, *http.Response, error) {
+	var (
+		localVarHTTPMethod   = http.MethodGet
+		localVarPostBody     interface{}
+		formFiles            []formFile
+		localVarReturnValue  *BrokerAccount
+	)
+
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.GetConnectionAccountBrokerAccount")
+	if err != nil {
+		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
+	}
+
+	localVarPath := localBasePath + "/v1/connection-accounts/{id}/broker-account"
+	localVarPath = strings.Replace(localVarPath, "{"+"id"+"}", url.PathEscape(parameterValueToString(r.id, "id")), -1)
+
+	localVarHeaderParams := make(map[string]string)
+	localVarQueryParams := url.Values{}
+	localVarFormParams := url.Values{}
+
+	if r.mode != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "mode", r.mode, "form", "")
+	}
+	// to determine the Content-Type header
+	localVarHTTPContentTypes := []string{}
+
+	// set Content-Type header
+	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
+	if localVarHTTPContentType != "" {
+		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
+	}
+
+	// to determine the Accept header
+	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
+
+	// set Accept header
+	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
+	if localVarHTTPHeaderAccept != "" {
+		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
+	}
+	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
+	if err != nil {
+		return localVarReturnValue, nil, err
+	}
+
+	localVarHTTPResponse, err := a.client.callAPI(req)
+	if err != nil || localVarHTTPResponse == nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
+	localVarHTTPResponse.Body.Close()
+	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
+	if err != nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	if localVarHTTPResponse.StatusCode >= 300 {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: localVarHTTPResponse.Status,
+		}
+		if localVarHTTPResponse.StatusCode == 401 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 402 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 403 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 404 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 409 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 422 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 429 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 500 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 502 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 503 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 504 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+	if err != nil {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: err.Error(),
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	return localVarReturnValue, localVarHTTPResponse, nil
+}
+
+type ApiListConnectionAccountsRequest struct {
 	ctx context.Context
 	ApiService *ConnectionAccountsService
 	connectionId *string
@@ -2070,57 +2070,57 @@ type ApiConnectionAccountsListRequest struct {
 }
 
 // Only the accounts of this connection.
-func (r ApiConnectionAccountsListRequest) ConnectionId(connectionId string) ApiConnectionAccountsListRequest {
+func (r ApiListConnectionAccountsRequest) ConnectionId(connectionId string) ApiListConnectionAccountsRequest {
 	r.connectionId = &connectionId
 	return r
 }
 
 // Only the accounts that trade in this mode (paper or live), enabled or not. Left out, every account the list shows.
-func (r ApiConnectionAccountsListRequest) Mode(mode TradingMode) ApiConnectionAccountsListRequest {
+func (r ApiListConnectionAccountsRequest) Mode(mode TradingMode) ApiListConnectionAccountsRequest {
 	r.mode = &mode
 	return r
 }
 
 // Only connection accounts whose name contains this, whatever the case.
-func (r ApiConnectionAccountsListRequest) Name(name string) ApiConnectionAccountsListRequest {
+func (r ApiListConnectionAccountsRequest) Name(name string) ApiListConnectionAccountsRequest {
 	r.name = &name
 	return r
 }
 
 // Only the accounts of this broker, by its slug from &#x60;GET /v1/brokers&#x60;.
-func (r ApiConnectionAccountsListRequest) Broker(broker string) ApiConnectionAccountsListRequest {
+func (r ApiListConnectionAccountsRequest) Broker(broker string) ApiListConnectionAccountsRequest {
 	r.broker = &broker
 	return r
 }
 
 // How many items one page holds.
-func (r ApiConnectionAccountsListRequest) Limit(limit int32) ApiConnectionAccountsListRequest {
+func (r ApiListConnectionAccountsRequest) Limit(limit int32) ApiListConnectionAccountsRequest {
 	r.limit = &limit
 	return r
 }
 
 // The cursor a previous page returned as &#x60;next_cursor&#x60;.
-func (r ApiConnectionAccountsListRequest) Cursor(cursor string) ApiConnectionAccountsListRequest {
+func (r ApiListConnectionAccountsRequest) Cursor(cursor string) ApiListConnectionAccountsRequest {
 	r.cursor = &cursor
 	return r
 }
 
-func (r ApiConnectionAccountsListRequest) Execute() (*ConnectionAccountList, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsListExecute(r)
+func (r ApiListConnectionAccountsRequest) Execute() (*ConnectionAccountList, *http.Response, error) {
+	return r.ApiService.ListConnectionAccountsExecute(r)
 }
 
 /*
-ConnectionAccountsList List connection accounts
+ListConnectionAccounts List connection accounts
 
 The broker accounts of the account you can select for trading, enabled or not. An account is addressed by its `id` and a `mode` (`connection_id` is the connection, the broker login, it belongs to): a legacy connection that trades both a paper and a live account is two accounts with the same `id` and different `mode`. Narrow them with `connection_id`, `mode`, `name` and `broker` (a slug from `GET /v1/brokers`) (the filters are applied before the page is cut, so a page holds exactly `limit` accounts until the last). No credential or token of a connection is ever part of an account.
 
 Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiConnectionAccountsListRequest
+ @return ApiListConnectionAccountsRequest
 */
-func (a *ConnectionAccountsService) ConnectionAccountsList(ctx context.Context) ApiConnectionAccountsListRequest {
-	return ApiConnectionAccountsListRequest{
+func (a *ConnectionAccountsService) ListConnectionAccounts(ctx context.Context) ApiListConnectionAccountsRequest {
+	return ApiListConnectionAccountsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -2128,7 +2128,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsList(ctx context.Context) 
 
 // Execute executes the request
 //  @return ConnectionAccountList
-func (a *ConnectionAccountsService) ConnectionAccountsListExecute(r ApiConnectionAccountsListRequest) (*ConnectionAccountList, *http.Response, error) {
+func (a *ConnectionAccountsService) ListConnectionAccountsExecute(r ApiListConnectionAccountsRequest) (*ConnectionAccountList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -2136,7 +2136,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsListExecute(r ApiConnectio
 		localVarReturnValue  *ConnectionAccountList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ListConnectionAccounts")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2321,7 +2321,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsListExecute(r ApiConnectio
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsLockRequest struct {
+type ApiLockConnectionAccountRequest struct {
 	ctx context.Context
 	ApiService *ConnectionAccountsService
 	id string
@@ -2331,28 +2331,28 @@ type ApiConnectionAccountsLockRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionAccountsLockRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsLockRequest {
+func (r ApiLockConnectionAccountRequest) IdempotencyKey(idempotencyKey string) ApiLockConnectionAccountRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsLockRequest) DryRun(dryRun bool) ApiConnectionAccountsLockRequest {
+func (r ApiLockConnectionAccountRequest) DryRun(dryRun bool) ApiLockConnectionAccountRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsLockRequest) LockConnectionInput(lockConnectionInput LockConnectionInput) ApiConnectionAccountsLockRequest {
+func (r ApiLockConnectionAccountRequest) LockConnectionInput(lockConnectionInput LockConnectionInput) ApiLockConnectionAccountRequest {
 	r.lockConnectionInput = &lockConnectionInput
 	return r
 }
 
-func (r ApiConnectionAccountsLockRequest) Execute() (*ConnectionAccountsLockOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsLockExecute(r)
+func (r ApiLockConnectionAccountRequest) Execute() (*ConnectionAccountsLockOutcome, *http.Response, error) {
+	return r.ApiService.LockConnectionAccountExecute(r)
 }
 
 /*
-ConnectionAccountsLock Lock the entries of a connection account
+LockConnectionAccount Lock the entries of a connection account
 
 Sets an entry lock on one connection account until the time the lock ends. The id is the id of the account as `GET /v1/connection-accounts` shows it: the id of a connection record locks the whole connection, the id of one account of a connection that holds several locks only that account and leaves its siblings open (the answer says so). No mode is needed. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connection accounts trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.
 
@@ -2360,10 +2360,10 @@ Needs, by what the call acts on, one of: `write:config` and `write:trading:paper
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsLockRequest
+ @return ApiLockConnectionAccountRequest
 */
-func (a *ConnectionAccountsService) ConnectionAccountsLock(ctx context.Context, id string) ApiConnectionAccountsLockRequest {
-	return ApiConnectionAccountsLockRequest{
+func (a *ConnectionAccountsService) LockConnectionAccount(ctx context.Context, id string) ApiLockConnectionAccountRequest {
+	return ApiLockConnectionAccountRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -2372,7 +2372,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsLock(ctx context.Context, 
 
 // Execute executes the request
 //  @return ConnectionAccountsLockOutcome
-func (a *ConnectionAccountsService) ConnectionAccountsLockExecute(r ApiConnectionAccountsLockRequest) (*ConnectionAccountsLockOutcome, *http.Response, error) {
+func (a *ConnectionAccountsService) LockConnectionAccountExecute(r ApiLockConnectionAccountRequest) (*ConnectionAccountsLockOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -2380,7 +2380,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsLockExecute(r ApiConnectio
 		localVarReturnValue  *ConnectionAccountsLockOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsLock")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.LockConnectionAccount")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2589,7 +2589,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsLockExecute(r ApiConnectio
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsLockManyRequest struct {
+type ApiLockConnectionAccountsRequest struct {
 	ctx context.Context
 	ApiService *ConnectionAccountsService
 	lockConnectionsInput *LockConnectionsInput
@@ -2597,39 +2597,39 @@ type ApiConnectionAccountsLockManyRequest struct {
 	dryRun *bool
 }
 
-func (r ApiConnectionAccountsLockManyRequest) LockConnectionsInput(lockConnectionsInput LockConnectionsInput) ApiConnectionAccountsLockManyRequest {
+func (r ApiLockConnectionAccountsRequest) LockConnectionsInput(lockConnectionsInput LockConnectionsInput) ApiLockConnectionAccountsRequest {
 	r.lockConnectionsInput = &lockConnectionsInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionAccountsLockManyRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsLockManyRequest {
+func (r ApiLockConnectionAccountsRequest) IdempotencyKey(idempotencyKey string) ApiLockConnectionAccountsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsLockManyRequest) DryRun(dryRun bool) ApiConnectionAccountsLockManyRequest {
+func (r ApiLockConnectionAccountsRequest) DryRun(dryRun bool) ApiLockConnectionAccountsRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsLockManyRequest) Execute() (*ConnectionAccountsLockManyOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsLockManyExecute(r)
+func (r ApiLockConnectionAccountsRequest) Execute() (*ConnectionAccountsLockManyOutcome, *http.Response, error) {
+	return r.ApiService.LockConnectionAccountsExecute(r)
 }
 
 /*
-ConnectionAccountsLockMany Lock the entries of several connection accounts
+LockConnectionAccounts Lock the entries of several connection accounts
 
 Sets an entry lock on up to 100 connection accounts until the time the lock ends. An id of a connection record locks the whole connection, the id of one account of a connection that holds several locks only that account. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connection accounts trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.
 
 Needs, by what the call acts on, one of: `write:config` and `write:trading:paper`; `write:config` and `write:trading:live`; `write:config` and `write:trading:paper` and `write:trading:live`.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiConnectionAccountsLockManyRequest
+ @return ApiLockConnectionAccountsRequest
 */
-func (a *ConnectionAccountsService) ConnectionAccountsLockMany(ctx context.Context) ApiConnectionAccountsLockManyRequest {
-	return ApiConnectionAccountsLockManyRequest{
+func (a *ConnectionAccountsService) LockConnectionAccounts(ctx context.Context) ApiLockConnectionAccountsRequest {
+	return ApiLockConnectionAccountsRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -2637,7 +2637,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsLockMany(ctx context.Conte
 
 // Execute executes the request
 //  @return ConnectionAccountsLockManyOutcome
-func (a *ConnectionAccountsService) ConnectionAccountsLockManyExecute(r ApiConnectionAccountsLockManyRequest) (*ConnectionAccountsLockManyOutcome, *http.Response, error) {
+func (a *ConnectionAccountsService) LockConnectionAccountsExecute(r ApiLockConnectionAccountsRequest) (*ConnectionAccountsLockManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -2645,7 +2645,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsLockManyExecute(r ApiConne
 		localVarReturnValue  *ConnectionAccountsLockManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsLockMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.LockConnectionAccounts")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2856,7 +2856,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsLockManyExecute(r ApiConne
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsResetRequest struct {
+type ApiResetConnectionAccountRequest struct {
 	ctx context.Context
 	ApiService *ConnectionAccountsService
 	id string
@@ -2865,29 +2865,29 @@ type ApiConnectionAccountsResetRequest struct {
 	dryRun *bool
 }
 
-func (r ApiConnectionAccountsResetRequest) ResetConnectionAccountInput(resetConnectionAccountInput ResetConnectionAccountInput) ApiConnectionAccountsResetRequest {
+func (r ApiResetConnectionAccountRequest) ResetConnectionAccountInput(resetConnectionAccountInput ResetConnectionAccountInput) ApiResetConnectionAccountRequest {
 	r.resetConnectionAccountInput = &resetConnectionAccountInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionAccountsResetRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsResetRequest {
+func (r ApiResetConnectionAccountRequest) IdempotencyKey(idempotencyKey string) ApiResetConnectionAccountRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsResetRequest) DryRun(dryRun bool) ApiConnectionAccountsResetRequest {
+func (r ApiResetConnectionAccountRequest) DryRun(dryRun bool) ApiResetConnectionAccountRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsResetRequest) Execute() (*ConnectionAccountsResetOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsResetExecute(r)
+func (r ApiResetConnectionAccountRequest) Execute() (*ConnectionAccountsResetOutcome, *http.Response, error) {
+	return r.ApiService.ResetConnectionAccountExecute(r)
 }
 
 /*
-ConnectionAccountsReset Reset a TradersPost paper account
+ResetConnectionAccount Reset a TradersPost paper account
 
 Resets the balance of a TradersPost paper account to `reset_amount`, and with `reset_positions` and `reset_orders` also deletes its open positions and its order history. **It cannot be undone.** Only a TradersPost paper account can be reset: the account of any other broker is a 422 `not_traderspost_paper`. With `dry_run=true` it shows what would be reset, with the amount the account is worth now as `suggested_reset_amount`, and changes nothing. It needs the `write:config` scope, because it changes a paper account and never reaches a broker.
 
@@ -2895,10 +2895,10 @@ Needs the `write:config` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsResetRequest
+ @return ApiResetConnectionAccountRequest
 */
-func (a *ConnectionAccountsService) ConnectionAccountsReset(ctx context.Context, id string) ApiConnectionAccountsResetRequest {
-	return ApiConnectionAccountsResetRequest{
+func (a *ConnectionAccountsService) ResetConnectionAccount(ctx context.Context, id string) ApiResetConnectionAccountRequest {
+	return ApiResetConnectionAccountRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -2907,7 +2907,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsReset(ctx context.Context,
 
 // Execute executes the request
 //  @return ConnectionAccountsResetOutcome
-func (a *ConnectionAccountsService) ConnectionAccountsResetExecute(r ApiConnectionAccountsResetRequest) (*ConnectionAccountsResetOutcome, *http.Response, error) {
+func (a *ConnectionAccountsService) ResetConnectionAccountExecute(r ApiResetConnectionAccountRequest) (*ConnectionAccountsResetOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -2915,7 +2915,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsResetExecute(r ApiConnecti
 		localVarReturnValue  *ConnectionAccountsResetOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsReset")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ResetConnectionAccount")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -3127,7 +3127,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsResetExecute(r ApiConnecti
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsVerifyRequest struct {
+type ApiVerifyConnectionAccountRequest struct {
 	ctx context.Context
 	ApiService *ConnectionAccountsService
 	id string
@@ -3136,23 +3136,23 @@ type ApiConnectionAccountsVerifyRequest struct {
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsVerifyRequest) Mode(mode TradingMode) ApiConnectionAccountsVerifyRequest {
+func (r ApiVerifyConnectionAccountRequest) Mode(mode TradingMode) ApiVerifyConnectionAccountRequest {
 	r.mode = &mode
 	return r
 }
 
 // True (the default) opens a session at the broker and reads the account, which counts against the broker read rate limit. False only reports the saved health of the connection.
-func (r ApiConnectionAccountsVerifyRequest) Probe(probe bool) ApiConnectionAccountsVerifyRequest {
+func (r ApiVerifyConnectionAccountRequest) Probe(probe bool) ApiVerifyConnectionAccountRequest {
 	r.probe = &probe
 	return r
 }
 
-func (r ApiConnectionAccountsVerifyRequest) Execute() (*ConnectionVerification, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsVerifyExecute(r)
+func (r ApiVerifyConnectionAccountRequest) Execute() (*ConnectionVerification, *http.Response, error) {
+	return r.ApiService.VerifyConnectionAccountExecute(r)
 }
 
 /*
-ConnectionAccountsVerify Verify a connection account
+VerifyConnectionAccount Verify a connection account
 
 Checks the account: the saved health of its connection, and, unless `probe=false`, what opening a session at the broker and reading the account finds (which counts against the broker read rate limit). A broker that cannot be reached is a finding, not an error: `probe.reachable` is false and `probe.error` says why, with secrets filtered out. `permissions.account` is what the broker said about the account (the account number is masked) and is null when the broker was not probed or could not be reached; `permissions.connection_asset_classes` is what the connection saved for the mode. `next_steps` are codes: `reconnect`, `resolve_trading_block` and `check_buying_power`.
 
@@ -3160,10 +3160,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsVerifyRequest
+ @return ApiVerifyConnectionAccountRequest
 */
-func (a *ConnectionAccountsService) ConnectionAccountsVerify(ctx context.Context, id string) ApiConnectionAccountsVerifyRequest {
-	return ApiConnectionAccountsVerifyRequest{
+func (a *ConnectionAccountsService) VerifyConnectionAccount(ctx context.Context, id string) ApiVerifyConnectionAccountRequest {
+	return ApiVerifyConnectionAccountRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -3172,7 +3172,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsVerify(ctx context.Context
 
 // Execute executes the request
 //  @return ConnectionVerification
-func (a *ConnectionAccountsService) ConnectionAccountsVerifyExecute(r ApiConnectionAccountsVerifyRequest) (*ConnectionVerification, *http.Response, error) {
+func (a *ConnectionAccountsService) VerifyConnectionAccountExecute(r ApiVerifyConnectionAccountRequest) (*ConnectionVerification, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -3180,7 +3180,7 @@ func (a *ConnectionAccountsService) ConnectionAccountsVerifyExecute(r ApiConnect
 		localVarReturnValue  *ConnectionVerification
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.ConnectionAccountsVerify")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "ConnectionAccountsService.VerifyConnectionAccount")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

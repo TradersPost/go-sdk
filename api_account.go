@@ -23,27 +23,27 @@ import (
 // AccountService Account service
 type AccountService service
 
-type ApiAccountGetRequest struct {
+type ApiGetAccountRequest struct {
 	ctx context.Context
 	ApiService *AccountService
 }
 
-func (r ApiAccountGetRequest) Execute() (*AccountDetails, *http.Response, error) {
-	return r.ApiService.AccountGetExecute(r)
+func (r ApiGetAccountRequest) Execute() (*AccountDetails, *http.Response, error) {
+	return r.ApiService.GetAccountExecute(r)
 }
 
 /*
-AccountGet Get the account
+GetAccount Get the account
 
 The account the credential was granted for.
 
 Needs the `read:account` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiAccountGetRequest
+ @return ApiGetAccountRequest
 */
-func (a *AccountService) AccountGet(ctx context.Context) ApiAccountGetRequest {
-	return ApiAccountGetRequest{
+func (a *AccountService) GetAccount(ctx context.Context) ApiGetAccountRequest {
+	return ApiGetAccountRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -51,7 +51,7 @@ func (a *AccountService) AccountGet(ctx context.Context) ApiAccountGetRequest {
 
 // Execute executes the request
 //  @return AccountDetails
-func (a *AccountService) AccountGetExecute(r ApiAccountGetRequest) (*AccountDetails, *http.Response, error) {
+func (a *AccountService) GetAccountExecute(r ApiGetAccountRequest) (*AccountDetails, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -59,7 +59,7 @@ func (a *AccountService) AccountGetExecute(r ApiAccountGetRequest) (*AccountDeta
 		localVarReturnValue  *AccountDetails
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "AccountService.AccountGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "AccountService.GetAccount")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

@@ -24,291 +24,7 @@ import (
 // PositionsService Positions service
 type PositionsService service
 
-type ApiConnectionAccountsPositionsCloseRequest struct {
-	ctx context.Context
-	ApiService *PositionsService
-	id string
-	symbol string
-	mode *TradingMode
-	assetClass *AssetClass
-	idempotencyKey *string
-	dryRun *bool
-}
-
-// Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsPositionsCloseRequest) Mode(mode TradingMode) ApiConnectionAccountsPositionsCloseRequest {
-	r.mode = &mode
-	return r
-}
-
-// Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol.
-func (r ApiConnectionAccountsPositionsCloseRequest) AssetClass(assetClass AssetClass) ApiConnectionAccountsPositionsCloseRequest {
-	r.assetClass = &assetClass
-	return r
-}
-
-// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure of this call, whatever it says, keeps the key, and the same key is then refused with 409: the call may have reached the broker. Read the state, and only then send the change again with a new key.
-func (r ApiConnectionAccountsPositionsCloseRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsPositionsCloseRequest {
-	r.idempotencyKey = &idempotencyKey
-	return r
-}
-
-// When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsPositionsCloseRequest) DryRun(dryRun bool) ApiConnectionAccountsPositionsCloseRequest {
-	r.dryRun = &dryRun
-	return r
-}
-
-func (r ApiConnectionAccountsPositionsCloseRequest) Execute() (*ConnectionAccountsPositionsCloseOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsPositionsCloseExecute(r)
-}
-
-/*
-ConnectionAccountsPositionsClose Close a position of a connection account
-
-Closes the open position of the account in one symbol by sending the exit order to the broker, and answers with the position and the order as the `result`. An exit order the broker accepted is always a 200, never an error. The exit order is not read back, so its `status` is `submitted` and its fills are empty until you read the order: do not close again. It needs the write scope of the side the account trades in (`write:trading:paper` or `write:trading:live`). The Idempotency-Key is optional: send one when you may retry. **It is never retried.** Whatever the failure was after the request started, the key stays used, and the same key is then refused with 409: read the orders and positions first, and only if the position is still open send it again with a new key. A refusal before anything was sent (an account, mode or position that is not there, a broker that could not be read) says so and still keeps the key. A close of a position that another request is closing at the same moment (with another key or none) sends nothing and answers 409 `position_close_in_progress`; the other close may still place its exit order, so read the orders and positions first. A close that already finished does not stop a second one: a position whose exit order is still open (sent outside the market hours) is still open, and closing it again sends another exit order. With `dry_run=true` it finds the position a close would act on and sends nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit. The symbol is written in any form a signal ticker takes (`BTCUSD`, `BTC-USD` and `BTC%2FUSD` are the same crypto pair); a path that is no symbol is a 422 `invalid_symbol`. Send `asset_class` when the symbol alone is ambiguous (ES is a stock and a futures root): the position is then read in that class only.
-
-Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
-
- @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @param id The id of the connection account.
- @param symbol The symbol of the position, in any form a signal ticker accepts.
- @return ApiConnectionAccountsPositionsCloseRequest
-*/
-func (a *PositionsService) ConnectionAccountsPositionsClose(ctx context.Context, id string, symbol string) ApiConnectionAccountsPositionsCloseRequest {
-	return ApiConnectionAccountsPositionsCloseRequest{
-		ApiService: a,
-		ctx: ctx,
-		id: id,
-		symbol: symbol,
-	}
-}
-
-// Execute executes the request
-//  @return ConnectionAccountsPositionsCloseOutcome
-func (a *PositionsService) ConnectionAccountsPositionsCloseExecute(r ApiConnectionAccountsPositionsCloseRequest) (*ConnectionAccountsPositionsCloseOutcome, *http.Response, error) {
-	var (
-		localVarHTTPMethod   = http.MethodDelete
-		localVarPostBody     interface{}
-		formFiles            []formFile
-		localVarReturnValue  *ConnectionAccountsPositionsCloseOutcome
-	)
-
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsService.ConnectionAccountsPositionsClose")
-	if err != nil {
-		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
-	}
-
-	localVarPath := localBasePath + "/v1/connection-accounts/{id}/positions/{symbol}"
-	localVarPath = strings.Replace(localVarPath, "{"+"id"+"}", url.PathEscape(parameterValueToString(r.id, "id")), -1)
-	localVarPath = strings.Replace(localVarPath, "{"+"symbol"+"}", url.PathEscape(parameterValueToString(r.symbol, "symbol")), -1)
-
-	localVarHeaderParams := make(map[string]string)
-	localVarQueryParams := url.Values{}
-	localVarFormParams := url.Values{}
-
-	if r.mode != nil {
-		parameterAddToHeaderOrQuery(localVarQueryParams, "mode", r.mode, "form", "")
-	}
-	if r.assetClass != nil {
-		parameterAddToHeaderOrQuery(localVarQueryParams, "asset_class", r.assetClass, "form", "")
-	}
-	if r.dryRun != nil {
-		parameterAddToHeaderOrQuery(localVarQueryParams, "dry_run", r.dryRun, "form", "")
-	} else {
-		var defaultValue bool = false
-		parameterAddToHeaderOrQuery(localVarQueryParams, "dry_run", defaultValue, "form", "")
-		r.dryRun = &defaultValue
-	}
-	// to determine the Content-Type header
-	localVarHTTPContentTypes := []string{}
-
-	// set Content-Type header
-	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
-	if localVarHTTPContentType != "" {
-		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
-	}
-
-	// to determine the Accept header
-	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
-
-	// set Accept header
-	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
-	if localVarHTTPHeaderAccept != "" {
-		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
-	}
-	if r.idempotencyKey != nil {
-		parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
-	}
-	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
-	if err != nil {
-		return localVarReturnValue, nil, err
-	}
-
-	localVarHTTPResponse, err := a.client.callAPI(req)
-	if err != nil || localVarHTTPResponse == nil {
-		return localVarReturnValue, localVarHTTPResponse, err
-	}
-
-	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
-	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
-	if err != nil {
-		return localVarReturnValue, localVarHTTPResponse, err
-	}
-
-	if localVarHTTPResponse.StatusCode >= 300 {
-		newErr := &GenericOpenAPIError{
-			body:  localVarBody,
-			error: localVarHTTPResponse.Status,
-		}
-		if localVarHTTPResponse.StatusCode == 400 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 401 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 402 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 403 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 404 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 409 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 422 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 429 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 500 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 502 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 503 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 504 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-		}
-		return localVarReturnValue, localVarHTTPResponse, newErr
-	}
-
-	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-	if err != nil {
-		newErr := &GenericOpenAPIError{
-			body:  localVarBody,
-			error: err.Error(),
-		}
-		return localVarReturnValue, localVarHTTPResponse, newErr
-	}
-
-	return localVarReturnValue, localVarHTTPResponse, nil
-}
-
-type ApiConnectionAccountsPositionsCloseAllRequest struct {
+type ApiCloseAllConnectionAccountPositionsRequest struct {
 	ctx context.Context
 	ApiService *PositionsService
 	id string
@@ -320,41 +36,41 @@ type ApiConnectionAccountsPositionsCloseAllRequest struct {
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsPositionsCloseAllRequest) Mode(mode TradingMode) ApiConnectionAccountsPositionsCloseAllRequest {
+func (r ApiCloseAllConnectionAccountPositionsRequest) Mode(mode TradingMode) ApiCloseAllConnectionAccountPositionsRequest {
 	r.mode = &mode
 	return r
 }
 
 // Only the open positions in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them.
-func (r ApiConnectionAccountsPositionsCloseAllRequest) Symbols(symbols string) ApiConnectionAccountsPositionsCloseAllRequest {
+func (r ApiCloseAllConnectionAccountPositionsRequest) Symbols(symbols string) ApiCloseAllConnectionAccountPositionsRequest {
 	r.symbols = &symbols
 	return r
 }
 
 // Only the open positions of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them.
-func (r ApiConnectionAccountsPositionsCloseAllRequest) AssetClasses(assetClasses string) ApiConnectionAccountsPositionsCloseAllRequest {
+func (r ApiCloseAllConnectionAccountPositionsRequest) AssetClasses(assetClasses string) ApiCloseAllConnectionAccountPositionsRequest {
 	r.assetClasses = &assetClasses
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure of this call, whatever it says, keeps the key, and the same key is then refused with 409: the call may have reached the broker. Read the state, and only then send the change again with a new key.
-func (r ApiConnectionAccountsPositionsCloseAllRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsPositionsCloseAllRequest {
+func (r ApiCloseAllConnectionAccountPositionsRequest) IdempotencyKey(idempotencyKey string) ApiCloseAllConnectionAccountPositionsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsPositionsCloseAllRequest) DryRun(dryRun bool) ApiConnectionAccountsPositionsCloseAllRequest {
+func (r ApiCloseAllConnectionAccountPositionsRequest) DryRun(dryRun bool) ApiCloseAllConnectionAccountPositionsRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsPositionsCloseAllRequest) Execute() (*ConnectionAccountsPositionsCloseAllOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsPositionsCloseAllExecute(r)
+func (r ApiCloseAllConnectionAccountPositionsRequest) Execute() (*ConnectionAccountsPositionsCloseAllOutcome, *http.Response, error) {
+	return r.ApiService.CloseAllConnectionAccountPositionsExecute(r)
 }
 
 /*
-ConnectionAccountsPositionsCloseAll Close every position of a connection account
+CloseAllConnectionAccountPositions Close every position of a connection account
 
 Closes every open position of the account, or only the positions in the `symbols` and `asset_classes` you name (both given: a position must match both; a list that is sent but empty is a 422, never read as every position; a filter that matches no open position closes nothing and answers `applied`), by sending a market exit order to the broker for each, as the close-all of the positions page does. A broker with one call that closes everything gets that one call when no filter is sent, whatever the number of positions. Any other broker is sent one request per position, all started together before any answer is read, and more than 5 matching positions is a 422 `too_many_positions` with nothing sent: send `symbols` to close fewer at a time (a dry run is refused the same way). A close-everything call at a broker with the one call is a 409 `position_close_in_progress`, with nothing sent, when another request is closing one of the positions at the moment. It answers with the exit orders sent in `closed` and the positions that got none in `failed`; a position the broker refuses, or a request that fails, does not stop the rest. It needs the write scope of the side the account trades in (`write:trading:paper` or `write:trading:live`). The Idempotency-Key is optional: send one when you may retry. **It is never retried.** Whatever the failure was after the requests started, the key stays used, and the same key is then refused with 409: read the orders and positions first. A position in `failed` with `may_have_been_sent` false got no exit order and is still open; with `may_have_been_sent` true the request failed and its exit order may still have been placed, so read the orders before closing it again with `DELETE /v1/connection-accounts/{id}/positions/{symbol}`. A position that another request is closing at the same moment gets no exit order from this one and is listed in `failed` with `may_have_been_sent` true, as the other close may place one. If an error stops the close half way the answer is still 200 with `stopped` true: `closed` holds the exit orders sent, `unknown_symbols` the symbols whose exit order may have been placed and `not_attempted_symbols` those never tried; the key stays used. An exit order the broker accepted is not a fill: read the orders and positions to confirm. With `dry_run=true` it lists the positions a close would act on and sends nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.
 
@@ -362,10 +78,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsPositionsCloseAllRequest
+ @return ApiCloseAllConnectionAccountPositionsRequest
 */
-func (a *PositionsService) ConnectionAccountsPositionsCloseAll(ctx context.Context, id string) ApiConnectionAccountsPositionsCloseAllRequest {
-	return ApiConnectionAccountsPositionsCloseAllRequest{
+func (a *PositionsService) CloseAllConnectionAccountPositions(ctx context.Context, id string) ApiCloseAllConnectionAccountPositionsRequest {
+	return ApiCloseAllConnectionAccountPositionsRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -374,7 +90,7 @@ func (a *PositionsService) ConnectionAccountsPositionsCloseAll(ctx context.Conte
 
 // Execute executes the request
 //  @return ConnectionAccountsPositionsCloseAllOutcome
-func (a *PositionsService) ConnectionAccountsPositionsCloseAllExecute(r ApiConnectionAccountsPositionsCloseAllRequest) (*ConnectionAccountsPositionsCloseAllOutcome, *http.Response, error) {
+func (a *PositionsService) CloseAllConnectionAccountPositionsExecute(r ApiCloseAllConnectionAccountPositionsRequest) (*ConnectionAccountsPositionsCloseAllOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodDelete
 		localVarPostBody     interface{}
@@ -382,7 +98,7 @@ func (a *PositionsService) ConnectionAccountsPositionsCloseAllExecute(r ApiConne
 		localVarReturnValue  *ConnectionAccountsPositionsCloseAllOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsService.ConnectionAccountsPositionsCloseAll")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsService.CloseAllConnectionAccountPositions")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -598,7 +314,291 @@ func (a *PositionsService) ConnectionAccountsPositionsCloseAllExecute(r ApiConne
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsPositionsGetRequest struct {
+type ApiCloseConnectionAccountPositionRequest struct {
+	ctx context.Context
+	ApiService *PositionsService
+	id string
+	symbol string
+	mode *TradingMode
+	assetClass *AssetClass
+	idempotencyKey *string
+	dryRun *bool
+}
+
+// Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
+func (r ApiCloseConnectionAccountPositionRequest) Mode(mode TradingMode) ApiCloseConnectionAccountPositionRequest {
+	r.mode = &mode
+	return r
+}
+
+// Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol.
+func (r ApiCloseConnectionAccountPositionRequest) AssetClass(assetClass AssetClass) ApiCloseConnectionAccountPositionRequest {
+	r.assetClass = &assetClass
+	return r
+}
+
+// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure of this call, whatever it says, keeps the key, and the same key is then refused with 409: the call may have reached the broker. Read the state, and only then send the change again with a new key.
+func (r ApiCloseConnectionAccountPositionRequest) IdempotencyKey(idempotencyKey string) ApiCloseConnectionAccountPositionRequest {
+	r.idempotencyKey = &idempotencyKey
+	return r
+}
+
+// When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+func (r ApiCloseConnectionAccountPositionRequest) DryRun(dryRun bool) ApiCloseConnectionAccountPositionRequest {
+	r.dryRun = &dryRun
+	return r
+}
+
+func (r ApiCloseConnectionAccountPositionRequest) Execute() (*ConnectionAccountsPositionsCloseOutcome, *http.Response, error) {
+	return r.ApiService.CloseConnectionAccountPositionExecute(r)
+}
+
+/*
+CloseConnectionAccountPosition Close a position of a connection account
+
+Closes the open position of the account in one symbol by sending the exit order to the broker, and answers with the position and the order as the `result`. An exit order the broker accepted is always a 200, never an error. The exit order is not read back, so its `status` is `submitted` and its fills are empty until you read the order: do not close again. It needs the write scope of the side the account trades in (`write:trading:paper` or `write:trading:live`). The Idempotency-Key is optional: send one when you may retry. **It is never retried.** Whatever the failure was after the request started, the key stays used, and the same key is then refused with 409: read the orders and positions first, and only if the position is still open send it again with a new key. A refusal before anything was sent (an account, mode or position that is not there, a broker that could not be read) says so and still keeps the key. A close of a position that another request is closing at the same moment (with another key or none) sends nothing and answers 409 `position_close_in_progress`; the other close may still place its exit order, so read the orders and positions first. A close that already finished does not stop a second one: a position whose exit order is still open (sent outside the market hours) is still open, and closing it again sends another exit order. With `dry_run=true` it finds the position a close would act on and sends nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit. The symbol is written in any form a signal ticker takes (`BTCUSD`, `BTC-USD` and `BTC%2FUSD` are the same crypto pair); a path that is no symbol is a 422 `invalid_symbol`. Send `asset_class` when the symbol alone is ambiguous (ES is a stock and a futures root): the position is then read in that class only.
+
+Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
+
+ @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
+ @param id The id of the connection account.
+ @param symbol The symbol of the position, in any form a signal ticker accepts.
+ @return ApiCloseConnectionAccountPositionRequest
+*/
+func (a *PositionsService) CloseConnectionAccountPosition(ctx context.Context, id string, symbol string) ApiCloseConnectionAccountPositionRequest {
+	return ApiCloseConnectionAccountPositionRequest{
+		ApiService: a,
+		ctx: ctx,
+		id: id,
+		symbol: symbol,
+	}
+}
+
+// Execute executes the request
+//  @return ConnectionAccountsPositionsCloseOutcome
+func (a *PositionsService) CloseConnectionAccountPositionExecute(r ApiCloseConnectionAccountPositionRequest) (*ConnectionAccountsPositionsCloseOutcome, *http.Response, error) {
+	var (
+		localVarHTTPMethod   = http.MethodDelete
+		localVarPostBody     interface{}
+		formFiles            []formFile
+		localVarReturnValue  *ConnectionAccountsPositionsCloseOutcome
+	)
+
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsService.CloseConnectionAccountPosition")
+	if err != nil {
+		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
+	}
+
+	localVarPath := localBasePath + "/v1/connection-accounts/{id}/positions/{symbol}"
+	localVarPath = strings.Replace(localVarPath, "{"+"id"+"}", url.PathEscape(parameterValueToString(r.id, "id")), -1)
+	localVarPath = strings.Replace(localVarPath, "{"+"symbol"+"}", url.PathEscape(parameterValueToString(r.symbol, "symbol")), -1)
+
+	localVarHeaderParams := make(map[string]string)
+	localVarQueryParams := url.Values{}
+	localVarFormParams := url.Values{}
+
+	if r.mode != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "mode", r.mode, "form", "")
+	}
+	if r.assetClass != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "asset_class", r.assetClass, "form", "")
+	}
+	if r.dryRun != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "dry_run", r.dryRun, "form", "")
+	} else {
+		var defaultValue bool = false
+		parameterAddToHeaderOrQuery(localVarQueryParams, "dry_run", defaultValue, "form", "")
+		r.dryRun = &defaultValue
+	}
+	// to determine the Content-Type header
+	localVarHTTPContentTypes := []string{}
+
+	// set Content-Type header
+	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
+	if localVarHTTPContentType != "" {
+		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
+	}
+
+	// to determine the Accept header
+	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
+
+	// set Accept header
+	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
+	if localVarHTTPHeaderAccept != "" {
+		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
+	}
+	if r.idempotencyKey != nil {
+		parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
+	}
+	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
+	if err != nil {
+		return localVarReturnValue, nil, err
+	}
+
+	localVarHTTPResponse, err := a.client.callAPI(req)
+	if err != nil || localVarHTTPResponse == nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
+	localVarHTTPResponse.Body.Close()
+	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
+	if err != nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	if localVarHTTPResponse.StatusCode >= 300 {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: localVarHTTPResponse.Status,
+		}
+		if localVarHTTPResponse.StatusCode == 400 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 401 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 402 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 403 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 404 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 409 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 422 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 429 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 500 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 502 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 503 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 504 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+	if err != nil {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: err.Error(),
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	return localVarReturnValue, localVarHTTPResponse, nil
+}
+
+type ApiGetConnectionAccountPositionRequest struct {
 	ctx context.Context
 	ApiService *PositionsService
 	id string
@@ -608,23 +608,23 @@ type ApiConnectionAccountsPositionsGetRequest struct {
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsPositionsGetRequest) Mode(mode TradingMode) ApiConnectionAccountsPositionsGetRequest {
+func (r ApiGetConnectionAccountPositionRequest) Mode(mode TradingMode) ApiGetConnectionAccountPositionRequest {
 	r.mode = &mode
 	return r
 }
 
 // Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol.
-func (r ApiConnectionAccountsPositionsGetRequest) AssetClass(assetClass AssetClass) ApiConnectionAccountsPositionsGetRequest {
+func (r ApiGetConnectionAccountPositionRequest) AssetClass(assetClass AssetClass) ApiGetConnectionAccountPositionRequest {
 	r.assetClass = &assetClass
 	return r
 }
 
-func (r ApiConnectionAccountsPositionsGetRequest) Execute() (*Position, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsPositionsGetExecute(r)
+func (r ApiGetConnectionAccountPositionRequest) Execute() (*Position, *http.Response, error) {
+	return r.ApiService.GetConnectionAccountPositionExecute(r)
 }
 
 /*
-ConnectionAccountsPositionsGet Get the position of a connection account in a symbol
+GetConnectionAccountPosition Get the position of a connection account in a symbol
 
 The open position of the account in one symbol, read from the broker now (so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). The symbol is the one of the position as `GET /v1/connection-accounts/{id}/positions` shows it, written in any form a signal ticker takes (`BTCUSD`, `BTC-USD` and `BTC%2FUSD` are the same crypto pair, an option with its space URL encoded); the answer always has the canonical symbol. A path that is no symbol is a 422 `invalid_symbol`. Send `asset_class` when the symbol alone is ambiguous (ES is a stock and a futures root): the position is then read in that class only, and a position of another class is a 404 `position_not_found`. An account with no open position in the symbol is a 404 `position_not_found`.
 
@@ -633,10 +633,10 @@ Needs the `read:trading` scope.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
  @param symbol The symbol of the position, in any form a signal ticker accepts.
- @return ApiConnectionAccountsPositionsGetRequest
+ @return ApiGetConnectionAccountPositionRequest
 */
-func (a *PositionsService) ConnectionAccountsPositionsGet(ctx context.Context, id string, symbol string) ApiConnectionAccountsPositionsGetRequest {
-	return ApiConnectionAccountsPositionsGetRequest{
+func (a *PositionsService) GetConnectionAccountPosition(ctx context.Context, id string, symbol string) ApiGetConnectionAccountPositionRequest {
+	return ApiGetConnectionAccountPositionRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -646,7 +646,7 @@ func (a *PositionsService) ConnectionAccountsPositionsGet(ctx context.Context, i
 
 // Execute executes the request
 //  @return Position
-func (a *PositionsService) ConnectionAccountsPositionsGetExecute(r ApiConnectionAccountsPositionsGetRequest) (*Position, *http.Response, error) {
+func (a *PositionsService) GetConnectionAccountPositionExecute(r ApiGetConnectionAccountPositionRequest) (*Position, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -654,7 +654,7 @@ func (a *PositionsService) ConnectionAccountsPositionsGetExecute(r ApiConnection
 		localVarReturnValue  *Position
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsService.ConnectionAccountsPositionsGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsService.GetConnectionAccountPosition")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -847,7 +847,7 @@ func (a *PositionsService) ConnectionAccountsPositionsGetExecute(r ApiConnection
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsPositionsListRequest struct {
+type ApiListConnectionAccountPositionsRequest struct {
 	ctx context.Context
 	ApiService *PositionsService
 	id string
@@ -860,47 +860,47 @@ type ApiConnectionAccountsPositionsListRequest struct {
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsPositionsListRequest) Mode(mode TradingMode) ApiConnectionAccountsPositionsListRequest {
+func (r ApiListConnectionAccountPositionsRequest) Mode(mode TradingMode) ApiListConnectionAccountPositionsRequest {
 	r.mode = &mode
 	return r
 }
 
 // Only the positions in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them.
-func (r ApiConnectionAccountsPositionsListRequest) Symbols(symbols string) ApiConnectionAccountsPositionsListRequest {
+func (r ApiListConnectionAccountPositionsRequest) Symbols(symbols string) ApiListConnectionAccountPositionsRequest {
 	r.symbols = &symbols
 	return r
 }
 
 // Only the positions of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them.
-func (r ApiConnectionAccountsPositionsListRequest) AssetClasses(assetClasses string) ApiConnectionAccountsPositionsListRequest {
+func (r ApiListConnectionAccountPositionsRequest) AssetClasses(assetClasses string) ApiListConnectionAccountPositionsRequest {
 	r.assetClasses = &assetClasses
 	return r
 }
 
 // Quote currency for position values: DAI, EUR, GBP, USD, USDC, USDT, BTC, ETH, XBT, CAD, JPY, AUD, SGD, CHF, BRZ, DOT, XRP, AED, PYUSD, USD4, BUSD, UST, BNB, TUSD, TRX, TRY, ZAR, IDRT, UAH, BRL, DOGE, PLN, RON, ARS, FDUSD, AEUR, MXN, CZK, COP, USC, CRO, SOL. Left out, the broker default.
-func (r ApiConnectionAccountsPositionsListRequest) QuoteCurrency(quoteCurrency string) ApiConnectionAccountsPositionsListRequest {
+func (r ApiListConnectionAccountPositionsRequest) QuoteCurrency(quoteCurrency string) ApiListConnectionAccountPositionsRequest {
 	r.quoteCurrency = &quoteCurrency
 	return r
 }
 
 // How many items one page holds.
-func (r ApiConnectionAccountsPositionsListRequest) Limit(limit int32) ApiConnectionAccountsPositionsListRequest {
+func (r ApiListConnectionAccountPositionsRequest) Limit(limit int32) ApiListConnectionAccountPositionsRequest {
 	r.limit = &limit
 	return r
 }
 
 // The cursor a previous page returned as &#x60;next_cursor&#x60;.
-func (r ApiConnectionAccountsPositionsListRequest) Cursor(cursor string) ApiConnectionAccountsPositionsListRequest {
+func (r ApiListConnectionAccountPositionsRequest) Cursor(cursor string) ApiListConnectionAccountPositionsRequest {
 	r.cursor = &cursor
 	return r
 }
 
-func (r ApiConnectionAccountsPositionsListRequest) Execute() (*PositionList, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsPositionsListExecute(r)
+func (r ApiListConnectionAccountPositionsRequest) Execute() (*PositionList, *http.Response, error) {
+	return r.ApiService.ListConnectionAccountPositionsExecute(r)
 }
 
 /*
-ConnectionAccountsPositionsList List the positions of a connection account
+ListConnectionAccountPositions List the positions of a connection account
 
 The open positions the broker reports for the account, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). The broker answers with one list, which is cut into pages: a page read later is cut from a fresh list, so positions that changed in between can move between pages. Quantities and amounts are decimal strings.
 
@@ -908,10 +908,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsPositionsListRequest
+ @return ApiListConnectionAccountPositionsRequest
 */
-func (a *PositionsService) ConnectionAccountsPositionsList(ctx context.Context, id string) ApiConnectionAccountsPositionsListRequest {
-	return ApiConnectionAccountsPositionsListRequest{
+func (a *PositionsService) ListConnectionAccountPositions(ctx context.Context, id string) ApiListConnectionAccountPositionsRequest {
+	return ApiListConnectionAccountPositionsRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -920,7 +920,7 @@ func (a *PositionsService) ConnectionAccountsPositionsList(ctx context.Context, 
 
 // Execute executes the request
 //  @return PositionList
-func (a *PositionsService) ConnectionAccountsPositionsListExecute(r ApiConnectionAccountsPositionsListRequest) (*PositionList, *http.Response, error) {
+func (a *PositionsService) ListConnectionAccountPositionsExecute(r ApiListConnectionAccountPositionsRequest) (*PositionList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -928,7 +928,7 @@ func (a *PositionsService) ConnectionAccountsPositionsListExecute(r ApiConnectio
 		localVarReturnValue  *PositionList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsService.ConnectionAccountsPositionsList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsService.ListConnectionAccountPositions")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

@@ -24,281 +24,7 @@ import (
 // OrdersService Orders service
 type OrdersService service
 
-type ApiConnectionAccountsOrdersCancelRequest struct {
-	ctx context.Context
-	ApiService *OrdersService
-	id string
-	orderId string
-	mode *TradingMode
-	idempotencyKey *string
-	dryRun *bool
-}
-
-// Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsOrdersCancelRequest) Mode(mode TradingMode) ApiConnectionAccountsOrdersCancelRequest {
-	r.mode = &mode
-	return r
-}
-
-// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionAccountsOrdersCancelRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsOrdersCancelRequest {
-	r.idempotencyKey = &idempotencyKey
-	return r
-}
-
-// When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsOrdersCancelRequest) DryRun(dryRun bool) ApiConnectionAccountsOrdersCancelRequest {
-	r.dryRun = &dryRun
-	return r
-}
-
-func (r ApiConnectionAccountsOrdersCancelRequest) Execute() (*ConnectionAccountsOrdersCancelOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsOrdersCancelExecute(r)
-}
-
-/*
-ConnectionAccountsOrdersCancel Cancel an order of a connection account
-
-Asks the broker to cancel one open order of the account, by the id the broker gave it. It needs the write scope of the side the account trades in. The Idempotency-Key is optional: send one when you may retry. The broker is asked to cancel by id without reading the order first, so the answer is the id the cancel was accepted for, with the status `submitted`: read the order to see it. An order that is already filled, canceled or unknown is refused by the broker, a 422 `order_cancel_failed`, which does not use the key up. A cancel is harmless to repeat, so no failure uses the key up (the same key runs again) except a lost connection to our database, whose answer says the key is kept. With `dry_run=true` it finds the open order a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.
-
-Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
-
- @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @param id The id of the connection account.
- @param orderId The id of the order.
- @return ApiConnectionAccountsOrdersCancelRequest
-*/
-func (a *OrdersService) ConnectionAccountsOrdersCancel(ctx context.Context, id string, orderId string) ApiConnectionAccountsOrdersCancelRequest {
-	return ApiConnectionAccountsOrdersCancelRequest{
-		ApiService: a,
-		ctx: ctx,
-		id: id,
-		orderId: orderId,
-	}
-}
-
-// Execute executes the request
-//  @return ConnectionAccountsOrdersCancelOutcome
-func (a *OrdersService) ConnectionAccountsOrdersCancelExecute(r ApiConnectionAccountsOrdersCancelRequest) (*ConnectionAccountsOrdersCancelOutcome, *http.Response, error) {
-	var (
-		localVarHTTPMethod   = http.MethodDelete
-		localVarPostBody     interface{}
-		formFiles            []formFile
-		localVarReturnValue  *ConnectionAccountsOrdersCancelOutcome
-	)
-
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ConnectionAccountsOrdersCancel")
-	if err != nil {
-		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
-	}
-
-	localVarPath := localBasePath + "/v1/connection-accounts/{id}/orders/{order_id}"
-	localVarPath = strings.Replace(localVarPath, "{"+"id"+"}", url.PathEscape(parameterValueToString(r.id, "id")), -1)
-	localVarPath = strings.Replace(localVarPath, "{"+"order_id"+"}", url.PathEscape(parameterValueToString(r.orderId, "orderId")), -1)
-
-	localVarHeaderParams := make(map[string]string)
-	localVarQueryParams := url.Values{}
-	localVarFormParams := url.Values{}
-
-	if r.mode != nil {
-		parameterAddToHeaderOrQuery(localVarQueryParams, "mode", r.mode, "form", "")
-	}
-	if r.dryRun != nil {
-		parameterAddToHeaderOrQuery(localVarQueryParams, "dry_run", r.dryRun, "form", "")
-	} else {
-		var defaultValue bool = false
-		parameterAddToHeaderOrQuery(localVarQueryParams, "dry_run", defaultValue, "form", "")
-		r.dryRun = &defaultValue
-	}
-	// to determine the Content-Type header
-	localVarHTTPContentTypes := []string{}
-
-	// set Content-Type header
-	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
-	if localVarHTTPContentType != "" {
-		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
-	}
-
-	// to determine the Accept header
-	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
-
-	// set Accept header
-	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
-	if localVarHTTPHeaderAccept != "" {
-		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
-	}
-	if r.idempotencyKey != nil {
-		parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
-	}
-	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
-	if err != nil {
-		return localVarReturnValue, nil, err
-	}
-
-	localVarHTTPResponse, err := a.client.callAPI(req)
-	if err != nil || localVarHTTPResponse == nil {
-		return localVarReturnValue, localVarHTTPResponse, err
-	}
-
-	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
-	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
-	if err != nil {
-		return localVarReturnValue, localVarHTTPResponse, err
-	}
-
-	if localVarHTTPResponse.StatusCode >= 300 {
-		newErr := &GenericOpenAPIError{
-			body:  localVarBody,
-			error: localVarHTTPResponse.Status,
-		}
-		if localVarHTTPResponse.StatusCode == 400 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 401 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 402 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 403 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 404 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 409 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 422 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 429 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 500 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 502 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 503 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-			return localVarReturnValue, localVarHTTPResponse, newErr
-		}
-		if localVarHTTPResponse.StatusCode == 504 {
-			var v Problem
-			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-			if err != nil {
-				newErr.error = err.Error()
-				return localVarReturnValue, localVarHTTPResponse, newErr
-			}
-					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
-					newErr.model = v
-		}
-		return localVarReturnValue, localVarHTTPResponse, newErr
-	}
-
-	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
-	if err != nil {
-		newErr := &GenericOpenAPIError{
-			body:  localVarBody,
-			error: err.Error(),
-		}
-		return localVarReturnValue, localVarHTTPResponse, newErr
-	}
-
-	return localVarReturnValue, localVarHTTPResponse, nil
-}
-
-type ApiConnectionAccountsOrdersCancelAllRequest struct {
+type ApiCancelAllConnectionAccountOrdersRequest struct {
 	ctx context.Context
 	ApiService *OrdersService
 	id string
@@ -310,41 +36,41 @@ type ApiConnectionAccountsOrdersCancelAllRequest struct {
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsOrdersCancelAllRequest) Mode(mode TradingMode) ApiConnectionAccountsOrdersCancelAllRequest {
+func (r ApiCancelAllConnectionAccountOrdersRequest) Mode(mode TradingMode) ApiCancelAllConnectionAccountOrdersRequest {
 	r.mode = &mode
 	return r
 }
 
 // Only the open orders in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them.
-func (r ApiConnectionAccountsOrdersCancelAllRequest) Symbols(symbols string) ApiConnectionAccountsOrdersCancelAllRequest {
+func (r ApiCancelAllConnectionAccountOrdersRequest) Symbols(symbols string) ApiCancelAllConnectionAccountOrdersRequest {
 	r.symbols = &symbols
 	return r
 }
 
 // Only the open orders of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them.
-func (r ApiConnectionAccountsOrdersCancelAllRequest) AssetClasses(assetClasses string) ApiConnectionAccountsOrdersCancelAllRequest {
+func (r ApiCancelAllConnectionAccountOrdersRequest) AssetClasses(assetClasses string) ApiCancelAllConnectionAccountOrdersRequest {
 	r.assetClasses = &assetClasses
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-func (r ApiConnectionAccountsOrdersCancelAllRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsOrdersCancelAllRequest {
+func (r ApiCancelAllConnectionAccountOrdersRequest) IdempotencyKey(idempotencyKey string) ApiCancelAllConnectionAccountOrdersRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsOrdersCancelAllRequest) DryRun(dryRun bool) ApiConnectionAccountsOrdersCancelAllRequest {
+func (r ApiCancelAllConnectionAccountOrdersRequest) DryRun(dryRun bool) ApiCancelAllConnectionAccountOrdersRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsOrdersCancelAllRequest) Execute() (*ConnectionAccountsOrdersCancelAllOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsOrdersCancelAllExecute(r)
+func (r ApiCancelAllConnectionAccountOrdersRequest) Execute() (*ConnectionAccountsOrdersCancelAllOutcome, *http.Response, error) {
+	return r.ApiService.CancelAllConnectionAccountOrdersExecute(r)
 }
 
 /*
-ConnectionAccountsOrdersCancelAll Cancel the open orders of a connection account
+CancelAllConnectionAccountOrders Cancel the open orders of a connection account
 
 Asks the broker to cancel every open order of the account (a broker with one cancel-everything call gets that one call when no filter is sent, whatever the number of orders; any other broker is sent one request per order, all started together before any answer is read, and more than 5 matching orders is a 422 `too_many_orders` with nothing sent: send `symbols` to cancel fewer at a time, and a dry run is refused the same way), or only the open orders in the `symbols` and `asset_classes` you name (both given: an order must match both, so `symbols=AAPL&asset_classes=crypto` matches nothing, as AAPL is a stock). A list that is sent but empty (`symbols=`) is a 422, never read as every order. A filter that matches no open order cancels nothing and answers `applied`. It needs the write scope of the side the account trades in (`write:trading:paper` or `write:trading:live`). The Idempotency-Key is optional: send one when you may retry. A cancel the broker accepted is not the same as an order that is gone: read the open orders to confirm, and an order in `failed` may still be working at the broker. A cancel is harmless to repeat, so a call that fails does not use its key up (the same key runs again, and cancels only what is still open) except after a lost connection to our database, whose answer says the key is kept. If an error stops the cancel half way the answer is still 200 with `stopped` true: the orders in `canceled_order_ids` were accepted, those in `unknown_order_ids` may have been canceled, those in `not_attempted_order_ids` were not sent, and, as for any 200, the same key replays that answer. Read the open orders, then cancel what remains with a new key. With `dry_run=true` it lists the open orders a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.
 
@@ -352,10 +78,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsOrdersCancelAllRequest
+ @return ApiCancelAllConnectionAccountOrdersRequest
 */
-func (a *OrdersService) ConnectionAccountsOrdersCancelAll(ctx context.Context, id string) ApiConnectionAccountsOrdersCancelAllRequest {
-	return ApiConnectionAccountsOrdersCancelAllRequest{
+func (a *OrdersService) CancelAllConnectionAccountOrders(ctx context.Context, id string) ApiCancelAllConnectionAccountOrdersRequest {
+	return ApiCancelAllConnectionAccountOrdersRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -364,7 +90,7 @@ func (a *OrdersService) ConnectionAccountsOrdersCancelAll(ctx context.Context, i
 
 // Execute executes the request
 //  @return ConnectionAccountsOrdersCancelAllOutcome
-func (a *OrdersService) ConnectionAccountsOrdersCancelAllExecute(r ApiConnectionAccountsOrdersCancelAllRequest) (*ConnectionAccountsOrdersCancelAllOutcome, *http.Response, error) {
+func (a *OrdersService) CancelAllConnectionAccountOrdersExecute(r ApiCancelAllConnectionAccountOrdersRequest) (*ConnectionAccountsOrdersCancelAllOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodDelete
 		localVarPostBody     interface{}
@@ -372,7 +98,7 @@ func (a *OrdersService) ConnectionAccountsOrdersCancelAllExecute(r ApiConnection
 		localVarReturnValue  *ConnectionAccountsOrdersCancelAllOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ConnectionAccountsOrdersCancelAll")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.CancelAllConnectionAccountOrders")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -588,7 +314,281 @@ func (a *OrdersService) ConnectionAccountsOrdersCancelAllExecute(r ApiConnection
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsOrdersCreateRequest struct {
+type ApiCancelConnectionAccountOrderRequest struct {
+	ctx context.Context
+	ApiService *OrdersService
+	id string
+	orderId string
+	mode *TradingMode
+	idempotencyKey *string
+	dryRun *bool
+}
+
+// Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
+func (r ApiCancelConnectionAccountOrderRequest) Mode(mode TradingMode) ApiCancelConnectionAccountOrderRequest {
+	r.mode = &mode
+	return r
+}
+
+// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+func (r ApiCancelConnectionAccountOrderRequest) IdempotencyKey(idempotencyKey string) ApiCancelConnectionAccountOrderRequest {
+	r.idempotencyKey = &idempotencyKey
+	return r
+}
+
+// When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+func (r ApiCancelConnectionAccountOrderRequest) DryRun(dryRun bool) ApiCancelConnectionAccountOrderRequest {
+	r.dryRun = &dryRun
+	return r
+}
+
+func (r ApiCancelConnectionAccountOrderRequest) Execute() (*ConnectionAccountsOrdersCancelOutcome, *http.Response, error) {
+	return r.ApiService.CancelConnectionAccountOrderExecute(r)
+}
+
+/*
+CancelConnectionAccountOrder Cancel an order of a connection account
+
+Asks the broker to cancel one open order of the account, by the id the broker gave it. It needs the write scope of the side the account trades in. The Idempotency-Key is optional: send one when you may retry. The broker is asked to cancel by id without reading the order first, so the answer is the id the cancel was accepted for, with the status `submitted`: read the order to see it. An order that is already filled, canceled or unknown is refused by the broker, a 422 `order_cancel_failed`, which does not use the key up. A cancel is harmless to repeat, so no failure uses the key up (the same key runs again) except a lost connection to our database, whose answer says the key is kept. With `dry_run=true` it finds the open order a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.
+
+Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
+
+ @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
+ @param id The id of the connection account.
+ @param orderId The id of the order.
+ @return ApiCancelConnectionAccountOrderRequest
+*/
+func (a *OrdersService) CancelConnectionAccountOrder(ctx context.Context, id string, orderId string) ApiCancelConnectionAccountOrderRequest {
+	return ApiCancelConnectionAccountOrderRequest{
+		ApiService: a,
+		ctx: ctx,
+		id: id,
+		orderId: orderId,
+	}
+}
+
+// Execute executes the request
+//  @return ConnectionAccountsOrdersCancelOutcome
+func (a *OrdersService) CancelConnectionAccountOrderExecute(r ApiCancelConnectionAccountOrderRequest) (*ConnectionAccountsOrdersCancelOutcome, *http.Response, error) {
+	var (
+		localVarHTTPMethod   = http.MethodDelete
+		localVarPostBody     interface{}
+		formFiles            []formFile
+		localVarReturnValue  *ConnectionAccountsOrdersCancelOutcome
+	)
+
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.CancelConnectionAccountOrder")
+	if err != nil {
+		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
+	}
+
+	localVarPath := localBasePath + "/v1/connection-accounts/{id}/orders/{order_id}"
+	localVarPath = strings.Replace(localVarPath, "{"+"id"+"}", url.PathEscape(parameterValueToString(r.id, "id")), -1)
+	localVarPath = strings.Replace(localVarPath, "{"+"order_id"+"}", url.PathEscape(parameterValueToString(r.orderId, "orderId")), -1)
+
+	localVarHeaderParams := make(map[string]string)
+	localVarQueryParams := url.Values{}
+	localVarFormParams := url.Values{}
+
+	if r.mode != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "mode", r.mode, "form", "")
+	}
+	if r.dryRun != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "dry_run", r.dryRun, "form", "")
+	} else {
+		var defaultValue bool = false
+		parameterAddToHeaderOrQuery(localVarQueryParams, "dry_run", defaultValue, "form", "")
+		r.dryRun = &defaultValue
+	}
+	// to determine the Content-Type header
+	localVarHTTPContentTypes := []string{}
+
+	// set Content-Type header
+	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
+	if localVarHTTPContentType != "" {
+		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
+	}
+
+	// to determine the Accept header
+	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
+
+	// set Accept header
+	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
+	if localVarHTTPHeaderAccept != "" {
+		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
+	}
+	if r.idempotencyKey != nil {
+		parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
+	}
+	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
+	if err != nil {
+		return localVarReturnValue, nil, err
+	}
+
+	localVarHTTPResponse, err := a.client.callAPI(req)
+	if err != nil || localVarHTTPResponse == nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
+	localVarHTTPResponse.Body.Close()
+	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
+	if err != nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	if localVarHTTPResponse.StatusCode >= 300 {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: localVarHTTPResponse.Status,
+		}
+		if localVarHTTPResponse.StatusCode == 400 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 401 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 402 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 403 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 404 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 409 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 422 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 429 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 500 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 502 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 503 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 504 {
+			var v Problem
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+	if err != nil {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: err.Error(),
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	return localVarReturnValue, localVarHTTPResponse, nil
+}
+
+type ApiCreateConnectionAccountOrderRequest struct {
 	ctx context.Context
 	ApiService *OrdersService
 	id string
@@ -597,29 +597,29 @@ type ApiConnectionAccountsOrdersCreateRequest struct {
 	dryRun *bool
 }
 
-func (r ApiConnectionAccountsOrdersCreateRequest) CreateOrderInput(createOrderInput CreateOrderInput) ApiConnectionAccountsOrdersCreateRequest {
+func (r ApiCreateConnectionAccountOrderRequest) CreateOrderInput(createOrderInput CreateOrderInput) ApiCreateConnectionAccountOrderRequest {
 	r.createOrderInput = &createOrderInput
 	return r
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure of this call, whatever it says, keeps the key, and the same key is then refused with 409: the call may have reached the broker. Read the state, and only then send the change again with a new key.
-func (r ApiConnectionAccountsOrdersCreateRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsOrdersCreateRequest {
+func (r ApiCreateConnectionAccountOrderRequest) IdempotencyKey(idempotencyKey string) ApiCreateConnectionAccountOrderRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsOrdersCreateRequest) DryRun(dryRun bool) ApiConnectionAccountsOrdersCreateRequest {
+func (r ApiCreateConnectionAccountOrderRequest) DryRun(dryRun bool) ApiCreateConnectionAccountOrderRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsOrdersCreateRequest) Execute() (*ConnectionAccountsOrdersCreatePreviewed, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsOrdersCreateExecute(r)
+func (r ApiCreateConnectionAccountOrderRequest) Execute() (*ConnectionAccountsOrdersCreatePreviewed, *http.Response, error) {
+	return r.ApiService.CreateConnectionAccountOrderExecute(r)
 }
 
 /*
-ConnectionAccountsOrdersCreate Create an order
+CreateConnectionAccountOrder Create an order
 
 Sends one new order to the broker of the connection account, paper or live, and only to it: the order is never copied onto another account. It takes the same checks as the manual order ticket (an active TradersPost account, no new entry while the account is entry-locked, the ticker quantity limits, and only what the broker supports; see `GET /v1/brokers/{id}/capabilities`) and plans again from the broker's current state, so preview it first with `dry_run=true`. It needs the write scope of the side the order goes to: `write:trading:paper` for a paper account and `write:trading:live` for a live one. The `result` of the answer is `{ order, warnings }`: `order` is the order as the broker returned it, the same object as `GET .../orders/{order_id}`, and `warnings` the warnings the planner produced (a reduced quantity, a side swap, a delayed quote), the same words as in the dry run plan, empty when there are none. A broker that rejects the order is a 422 `order_rejected` with its reasons, never a 2xx. An order the broker accepted is always a 201, never an error. The order is not read back: `order` is the order as it was sent, with the id the broker gave it, `status` is `submitted` and its fill fields are empty until you read it; do not send it again. With `dry_run=true` it sends nothing and reserves no key: it answers 200 with the plan as the `preview`, what the order would do with every check of the real one (the order as the broker would receive it with its exit legs, the estimated price, quantity and amount, the `warnings` and `blocked_by`, the reasons it cannot be sent; a blocked order is still a 200). The preview reads the broker (positions and the quote), so it counts against the broker read rate limit, and it needs the same write scope as the real call. **It is never retried.** The Idempotency-Key is optional, and a call with a key that fails after it started, whatever the failure was, keeps its key: the same key is then refused with 409 and the answer says whether anything was sent. Read the orders and positions first, and only if the order was not placed send it again with a new key. TradersPost names the order itself: with a key the `client_order_id` is derived from it, so a broker that refuses a repeated client order id is a second wall behind the key (Tradier, Schwab and Moomoo refuse none).
 
@@ -627,10 +627,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsOrdersCreateRequest
+ @return ApiCreateConnectionAccountOrderRequest
 */
-func (a *OrdersService) ConnectionAccountsOrdersCreate(ctx context.Context, id string) ApiConnectionAccountsOrdersCreateRequest {
-	return ApiConnectionAccountsOrdersCreateRequest{
+func (a *OrdersService) CreateConnectionAccountOrder(ctx context.Context, id string) ApiCreateConnectionAccountOrderRequest {
+	return ApiCreateConnectionAccountOrderRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -639,7 +639,7 @@ func (a *OrdersService) ConnectionAccountsOrdersCreate(ctx context.Context, id s
 
 // Execute executes the request
 //  @return ConnectionAccountsOrdersCreatePreviewed
-func (a *OrdersService) ConnectionAccountsOrdersCreateExecute(r ApiConnectionAccountsOrdersCreateRequest) (*ConnectionAccountsOrdersCreatePreviewed, *http.Response, error) {
+func (a *OrdersService) CreateConnectionAccountOrderExecute(r ApiCreateConnectionAccountOrderRequest) (*ConnectionAccountsOrdersCreatePreviewed, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -647,7 +647,7 @@ func (a *OrdersService) ConnectionAccountsOrdersCreateExecute(r ApiConnectionAcc
 		localVarReturnValue  *ConnectionAccountsOrdersCreatePreviewed
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ConnectionAccountsOrdersCreate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.CreateConnectionAccountOrder")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -881,7 +881,7 @@ func (a *OrdersService) ConnectionAccountsOrdersCreateExecute(r ApiConnectionAcc
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsOrdersGetRequest struct {
+type ApiGetConnectionAccountOrderRequest struct {
 	ctx context.Context
 	ApiService *OrdersService
 	id string
@@ -890,17 +890,17 @@ type ApiConnectionAccountsOrdersGetRequest struct {
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsOrdersGetRequest) Mode(mode TradingMode) ApiConnectionAccountsOrdersGetRequest {
+func (r ApiGetConnectionAccountOrderRequest) Mode(mode TradingMode) ApiGetConnectionAccountOrderRequest {
 	r.mode = &mode
 	return r
 }
 
-func (r ApiConnectionAccountsOrdersGetRequest) Execute() (*Order, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsOrdersGetExecute(r)
+func (r ApiGetConnectionAccountOrderRequest) Execute() (*Order, *http.Response, error) {
+	return r.ApiService.GetConnectionAccountOrderExecute(r)
 }
 
 /*
-ConnectionAccountsOrdersGet Get an order of a connection account
+GetConnectionAccountOrder Get an order of a connection account
 
 One order of the account, open or not, by the id the broker gave it, read from the broker now (so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). An order the broker does not know is a 404 `order_not_found`.
 
@@ -909,10 +909,10 @@ Needs the `read:trading` scope.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
  @param orderId The id of the order.
- @return ApiConnectionAccountsOrdersGetRequest
+ @return ApiGetConnectionAccountOrderRequest
 */
-func (a *OrdersService) ConnectionAccountsOrdersGet(ctx context.Context, id string, orderId string) ApiConnectionAccountsOrdersGetRequest {
-	return ApiConnectionAccountsOrdersGetRequest{
+func (a *OrdersService) GetConnectionAccountOrder(ctx context.Context, id string, orderId string) ApiGetConnectionAccountOrderRequest {
+	return ApiGetConnectionAccountOrderRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -922,7 +922,7 @@ func (a *OrdersService) ConnectionAccountsOrdersGet(ctx context.Context, id stri
 
 // Execute executes the request
 //  @return Order
-func (a *OrdersService) ConnectionAccountsOrdersGetExecute(r ApiConnectionAccountsOrdersGetRequest) (*Order, *http.Response, error) {
+func (a *OrdersService) GetConnectionAccountOrderExecute(r ApiGetConnectionAccountOrderRequest) (*Order, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -930,7 +930,7 @@ func (a *OrdersService) ConnectionAccountsOrdersGetExecute(r ApiConnectionAccoun
 		localVarReturnValue  *Order
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ConnectionAccountsOrdersGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.GetConnectionAccountOrder")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1120,7 +1120,7 @@ func (a *OrdersService) ConnectionAccountsOrdersGetExecute(r ApiConnectionAccoun
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsOrdersListRequest struct {
+type ApiListConnectionAccountOrdersRequest struct {
 	ctx context.Context
 	ApiService *OrdersService
 	id string
@@ -1133,47 +1133,47 @@ type ApiConnectionAccountsOrdersListRequest struct {
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsOrdersListRequest) Mode(mode TradingMode) ApiConnectionAccountsOrdersListRequest {
+func (r ApiListConnectionAccountOrdersRequest) Mode(mode TradingMode) ApiListConnectionAccountOrdersRequest {
 	r.mode = &mode
 	return r
 }
 
 // &#x60;open&#x60; (the default) lists the orders the broker still works. &#x60;closed&#x60; lists the orders that are filled, canceled, rejected or expired. &#x60;all&#x60; lists both.
-func (r ApiConnectionAccountsOrdersListRequest) Status(status OrderStatusFilter) ApiConnectionAccountsOrdersListRequest {
+func (r ApiListConnectionAccountOrdersRequest) Status(status OrderStatusFilter) ApiListConnectionAccountOrdersRequest {
 	r.status = &status
 	return r
 }
 
 // Only the orders in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them.
-func (r ApiConnectionAccountsOrdersListRequest) Symbols(symbols string) ApiConnectionAccountsOrdersListRequest {
+func (r ApiListConnectionAccountOrdersRequest) Symbols(symbols string) ApiListConnectionAccountOrdersRequest {
 	r.symbols = &symbols
 	return r
 }
 
 // Only the orders of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them.
-func (r ApiConnectionAccountsOrdersListRequest) AssetClasses(assetClasses string) ApiConnectionAccountsOrdersListRequest {
+func (r ApiListConnectionAccountOrdersRequest) AssetClasses(assetClasses string) ApiListConnectionAccountOrdersRequest {
 	r.assetClasses = &assetClasses
 	return r
 }
 
 // How many items one page holds.
-func (r ApiConnectionAccountsOrdersListRequest) Limit(limit int32) ApiConnectionAccountsOrdersListRequest {
+func (r ApiListConnectionAccountOrdersRequest) Limit(limit int32) ApiListConnectionAccountOrdersRequest {
 	r.limit = &limit
 	return r
 }
 
 // The cursor a previous page returned as &#x60;next_cursor&#x60;.
-func (r ApiConnectionAccountsOrdersListRequest) Cursor(cursor string) ApiConnectionAccountsOrdersListRequest {
+func (r ApiListConnectionAccountOrdersRequest) Cursor(cursor string) ApiListConnectionAccountOrdersRequest {
 	r.cursor = &cursor
 	return r
 }
 
-func (r ApiConnectionAccountsOrdersListRequest) Execute() (*OrderList, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsOrdersListExecute(r)
+func (r ApiListConnectionAccountOrdersRequest) Execute() (*OrderList, *http.Response, error) {
+	return r.ApiService.ListConnectionAccountOrdersExecute(r)
 }
 
 /*
-ConnectionAccountsOrdersList List the orders of a connection account
+ListConnectionAccountOrders List the orders of a connection account
 
 The orders the broker reports for the account, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Choose with `status`: `open` (the default) the orders the broker still works, `closed` the orders that are filled, canceled, rejected or expired, or `all` both. `symbols` and `asset_classes` narrow the list (both given: an order must match both) before it is cut into pages, so the pages are those of the narrowed list. The broker answers with one list, which is cut into pages: `next_cursor` goes to the next cut of that list, so a page read later is cut from a fresh list and orders that changed in between can move between pages. Quantities and prices are decimal strings.
 
@@ -1181,10 +1181,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsOrdersListRequest
+ @return ApiListConnectionAccountOrdersRequest
 */
-func (a *OrdersService) ConnectionAccountsOrdersList(ctx context.Context, id string) ApiConnectionAccountsOrdersListRequest {
-	return ApiConnectionAccountsOrdersListRequest{
+func (a *OrdersService) ListConnectionAccountOrders(ctx context.Context, id string) ApiListConnectionAccountOrdersRequest {
+	return ApiListConnectionAccountOrdersRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -1193,7 +1193,7 @@ func (a *OrdersService) ConnectionAccountsOrdersList(ctx context.Context, id str
 
 // Execute executes the request
 //  @return OrderList
-func (a *OrdersService) ConnectionAccountsOrdersListExecute(r ApiConnectionAccountsOrdersListRequest) (*OrderList, *http.Response, error) {
+func (a *OrdersService) ListConnectionAccountOrdersExecute(r ApiListConnectionAccountOrdersRequest) (*OrderList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -1201,7 +1201,7 @@ func (a *OrdersService) ConnectionAccountsOrdersListExecute(r ApiConnectionAccou
 		localVarReturnValue  *OrderList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ConnectionAccountsOrdersList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ListConnectionAccountOrders")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1420,7 +1420,7 @@ func (a *OrdersService) ConnectionAccountsOrdersListExecute(r ApiConnectionAccou
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsOrdersModifyRequest struct {
+type ApiModifyConnectionAccountOrderRequest struct {
 	ctx context.Context
 	ApiService *OrdersService
 	id string
@@ -1431,28 +1431,28 @@ type ApiConnectionAccountsOrdersModifyRequest struct {
 }
 
 // Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure of this call, whatever it says, keeps the key, and the same key is then refused with 409: the call may have reached the broker. Read the state, and only then send the change again with a new key.
-func (r ApiConnectionAccountsOrdersModifyRequest) IdempotencyKey(idempotencyKey string) ApiConnectionAccountsOrdersModifyRequest {
+func (r ApiModifyConnectionAccountOrderRequest) IdempotencyKey(idempotencyKey string) ApiModifyConnectionAccountOrderRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
 // When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-func (r ApiConnectionAccountsOrdersModifyRequest) DryRun(dryRun bool) ApiConnectionAccountsOrdersModifyRequest {
+func (r ApiModifyConnectionAccountOrderRequest) DryRun(dryRun bool) ApiModifyConnectionAccountOrderRequest {
 	r.dryRun = &dryRun
 	return r
 }
 
-func (r ApiConnectionAccountsOrdersModifyRequest) ModifyOrderInput(modifyOrderInput ModifyOrderInput) ApiConnectionAccountsOrdersModifyRequest {
+func (r ApiModifyConnectionAccountOrderRequest) ModifyOrderInput(modifyOrderInput ModifyOrderInput) ApiModifyConnectionAccountOrderRequest {
 	r.modifyOrderInput = &modifyOrderInput
 	return r
 }
 
-func (r ApiConnectionAccountsOrdersModifyRequest) Execute() (*ConnectionAccountsOrdersModifyOutcome, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsOrdersModifyExecute(r)
+func (r ApiModifyConnectionAccountOrderRequest) Execute() (*ConnectionAccountsOrdersModifyOutcome, *http.Response, error) {
+	return r.ApiService.ModifyConnectionAccountOrderExecute(r)
 }
 
 /*
-ConnectionAccountsOrdersModify Modify an open order
+ModifyConnectionAccountOrder Modify an open order
 
 Changes one open order of the connection account at its broker, by the id the broker gave it. Send only the fields to change (`quantity`, `limit_price`, `stop_price`, `trail_amount`, `trail_percent` and `time_in_force`); an omitted field stays as it is. A field the broker does not support is a 422 `unsupported_modify_field` (see `supported_modify_fields` of `GET /v1/brokers/{id}/capabilities`), and so is a field that does not belong on the order type: a limit price only on a limit order, a stop price only on a stop order, a trail only on a trailing stop. An order that is closed, a draft or not modifiable is a 409 `order_not_modifiable`, and an id that is not an open order is a 404 `order_not_found`. It needs the write scope of the side the account trades in: `write:trading:paper` or `write:trading:live`. The `result` is `{ previous_order_id, order_id, has_new_order_id, order, warnings }`: a broker that answers a modify with a new order id (`modify_returns_new_order_id` of its capabilities) makes `order_id` differ from `previous_order_id`, and later reads and cancels use the new one; a broker that keeps the id answers the order as it was sent, not the values from before the change. With `dry_run=true` it sends nothing: it answers 200 with the order as it would be sent as the `preview`, and reads the broker, so it counts against the broker read rate limit. **It is never retried.** The Idempotency-Key is optional, and a call with a key that fails after it started keeps its key: the same key is then refused with 409 and the answer says whether anything was sent. Read the order first, and only if it was not changed send the change again with a new key.
 
@@ -1461,10 +1461,10 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
  @param orderId The id of the order.
- @return ApiConnectionAccountsOrdersModifyRequest
+ @return ApiModifyConnectionAccountOrderRequest
 */
-func (a *OrdersService) ConnectionAccountsOrdersModify(ctx context.Context, id string, orderId string) ApiConnectionAccountsOrdersModifyRequest {
-	return ApiConnectionAccountsOrdersModifyRequest{
+func (a *OrdersService) ModifyConnectionAccountOrder(ctx context.Context, id string, orderId string) ApiModifyConnectionAccountOrderRequest {
+	return ApiModifyConnectionAccountOrderRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -1474,7 +1474,7 @@ func (a *OrdersService) ConnectionAccountsOrdersModify(ctx context.Context, id s
 
 // Execute executes the request
 //  @return ConnectionAccountsOrdersModifyOutcome
-func (a *OrdersService) ConnectionAccountsOrdersModifyExecute(r ApiConnectionAccountsOrdersModifyRequest) (*ConnectionAccountsOrdersModifyOutcome, *http.Response, error) {
+func (a *OrdersService) ModifyConnectionAccountOrderExecute(r ApiModifyConnectionAccountOrderRequest) (*ConnectionAccountsOrdersModifyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPatch
 		localVarPostBody     interface{}
@@ -1482,7 +1482,7 @@ func (a *OrdersService) ConnectionAccountsOrdersModifyExecute(r ApiConnectionAcc
 		localVarReturnValue  *ConnectionAccountsOrdersModifyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ConnectionAccountsOrdersModify")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ModifyConnectionAccountOrder")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

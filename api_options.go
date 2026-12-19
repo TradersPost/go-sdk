@@ -24,7 +24,7 @@ import (
 // OptionsService Options service
 type OptionsService service
 
-type ApiConnectionAccountsOptionsExpirationsListRequest struct {
+type ApiListConnectionAccountOptionExpirationsRequest struct {
 	ctx context.Context
 	ApiService *OptionsService
 	id string
@@ -34,29 +34,29 @@ type ApiConnectionAccountsOptionsExpirationsListRequest struct {
 }
 
 // The underlying whose option chain to read: a stock or ETF ticker (SPY) or an index (SPX). A futures, crypto or forex symbol has no option chain here. Write it as the ticker is named (&#x60;AAPL&#x60;, &#x60;SPX&#x60;): &#x60;GET /v1/tickers&#x60; lists the names TradersPost knows, and you only need it to look one up.
-func (r ApiConnectionAccountsOptionsExpirationsListRequest) Symbol(symbol string) ApiConnectionAccountsOptionsExpirationsListRequest {
+func (r ApiListConnectionAccountOptionExpirationsRequest) Symbol(symbol string) ApiListConnectionAccountOptionExpirationsRequest {
 	r.symbol = &symbol
 	return r
 }
 
 // Only expirations of this type, judged by calendar: zero_dte expires today; daily is Monday to Thursday; weekly is a Friday that is not the monthly; monthly is the third Friday of the month; end_of_month is the last trading day of a month that does not end a quarter; quarterly is the last trading day of March, June, September or December; leaps expires a year or more from today. Left out, every type (zero_dte, daily, weekly, monthly, end_of_month, quarterly, leaps). A broker that cannot narrow by type returns every date.
-func (r ApiConnectionAccountsOptionsExpirationsListRequest) ExpirationType(expirationType ExpirationType) ApiConnectionAccountsOptionsExpirationsListRequest {
+func (r ApiListConnectionAccountOptionExpirationsRequest) ExpirationType(expirationType ExpirationType) ApiListConnectionAccountOptionExpirationsRequest {
 	r.expirationType = &expirationType
 	return r
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsOptionsExpirationsListRequest) Mode(mode TradingMode) ApiConnectionAccountsOptionsExpirationsListRequest {
+func (r ApiListConnectionAccountOptionExpirationsRequest) Mode(mode TradingMode) ApiListConnectionAccountOptionExpirationsRequest {
 	r.mode = &mode
 	return r
 }
 
-func (r ApiConnectionAccountsOptionsExpirationsListRequest) Execute() (*OptionExpirations, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsOptionsExpirationsListExecute(r)
+func (r ApiListConnectionAccountOptionExpirationsRequest) Execute() (*OptionExpirations, *http.Response, error) {
+	return r.ApiService.ListConnectionAccountOptionExpirationsExecute(r)
 }
 
 /*
-ConnectionAccountsOptionsExpirationsList List the option expirations of an underlying
+ListConnectionAccountOptionExpirations List the option expirations of an underlying
 
 The expiration dates the broker of the connection account lists for a stock, an ETF or an index, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account), by ascending date. `type` is the calendar kind of the date and `roots` the option roots listed on it. The answer is one bounded list, not a page: at most 500 dates, with `total` the number the broker listed and `truncated` true when some are left out, in which case narrow with `expiration_type`. A broker without options support, or a symbol with no option chain, is a 422.
 
@@ -64,10 +64,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsOptionsExpirationsListRequest
+ @return ApiListConnectionAccountOptionExpirationsRequest
 */
-func (a *OptionsService) ConnectionAccountsOptionsExpirationsList(ctx context.Context, id string) ApiConnectionAccountsOptionsExpirationsListRequest {
-	return ApiConnectionAccountsOptionsExpirationsListRequest{
+func (a *OptionsService) ListConnectionAccountOptionExpirations(ctx context.Context, id string) ApiListConnectionAccountOptionExpirationsRequest {
+	return ApiListConnectionAccountOptionExpirationsRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -76,7 +76,7 @@ func (a *OptionsService) ConnectionAccountsOptionsExpirationsList(ctx context.Co
 
 // Execute executes the request
 //  @return OptionExpirations
-func (a *OptionsService) ConnectionAccountsOptionsExpirationsListExecute(r ApiConnectionAccountsOptionsExpirationsListRequest) (*OptionExpirations, *http.Response, error) {
+func (a *OptionsService) ListConnectionAccountOptionExpirationsExecute(r ApiListConnectionAccountOptionExpirationsRequest) (*OptionExpirations, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -84,7 +84,7 @@ func (a *OptionsService) ConnectionAccountsOptionsExpirationsListExecute(r ApiCo
 		localVarReturnValue  *OptionExpirations
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OptionsService.ConnectionAccountsOptionsExpirationsList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OptionsService.ListConnectionAccountOptionExpirations")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -283,7 +283,7 @@ func (a *OptionsService) ConnectionAccountsOptionsExpirationsListExecute(r ApiCo
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsOptionsStrikesListRequest struct {
+type ApiListConnectionAccountOptionStrikesRequest struct {
 	ctx context.Context
 	ApiService *OptionsService
 	id string
@@ -296,47 +296,47 @@ type ApiConnectionAccountsOptionsStrikesListRequest struct {
 }
 
 // The underlying whose option chain to read: a stock or ETF ticker (SPY) or an index (SPX). A futures, crypto or forex symbol has no option chain here. Write it as the ticker is named (&#x60;AAPL&#x60;, &#x60;SPX&#x60;): &#x60;GET /v1/tickers&#x60; lists the names TradersPost knows, and you only need it to look one up.
-func (r ApiConnectionAccountsOptionsStrikesListRequest) Symbol(symbol string) ApiConnectionAccountsOptionsStrikesListRequest {
+func (r ApiListConnectionAccountOptionStrikesRequest) Symbol(symbol string) ApiListConnectionAccountOptionStrikesRequest {
 	r.symbol = &symbol
 	return r
 }
 
 // The expiration to list strikes for, as YYYY-MM-DD, one of the dates of &#x60;GET /v1/connection-accounts/{id}/options/expirations&#x60;.
-func (r ApiConnectionAccountsOptionsStrikesListRequest) ExpirationDate(expirationDate string) ApiConnectionAccountsOptionsStrikesListRequest {
+func (r ApiListConnectionAccountOptionStrikesRequest) ExpirationDate(expirationDate string) ApiListConnectionAccountOptionStrikesRequest {
 	r.expirationDate = &expirationDate
 	return r
 }
 
 // call or put: list the strikes of that side and add the option contract symbol of each. Left out, the strikes alone.
-func (r ApiConnectionAccountsOptionsStrikesListRequest) OptionType(optionType OptionType) ApiConnectionAccountsOptionsStrikesListRequest {
+func (r ApiListConnectionAccountOptionStrikesRequest) OptionType(optionType OptionType) ApiListConnectionAccountOptionStrikesRequest {
 	r.optionType = &optionType
 	return r
 }
 
 // How many strikes to return: the rows nearest the current price of the underlying, both sides, listed by price (a call and a put list the same strikes; an index can list a price under two roots, each is a row). Defaults to 12 rows (not 6 prices a side), at most 200.
-func (r ApiConnectionAccountsOptionsStrikesListRequest) StrikeCount(strikeCount int32) ApiConnectionAccountsOptionsStrikesListRequest {
+func (r ApiListConnectionAccountOptionStrikesRequest) StrikeCount(strikeCount int32) ApiListConnectionAccountOptionStrikesRequest {
 	r.strikeCount = &strikeCount
 	return r
 }
 
 // Only expirations of this type, judged by calendar: zero_dte expires today; daily is Monday to Thursday; weekly is a Friday that is not the monthly; monthly is the third Friday of the month; end_of_month is the last trading day of a month that does not end a quarter; quarterly is the last trading day of March, June, September or December; leaps expires a year or more from today. Left out, every type (zero_dte, daily, weekly, monthly, end_of_month, quarterly, leaps). A broker that cannot narrow by type returns every date.
-func (r ApiConnectionAccountsOptionsStrikesListRequest) ExpirationType(expirationType ExpirationType) ApiConnectionAccountsOptionsStrikesListRequest {
+func (r ApiListConnectionAccountOptionStrikesRequest) ExpirationType(expirationType ExpirationType) ApiListConnectionAccountOptionStrikesRequest {
 	r.expirationType = &expirationType
 	return r
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsOptionsStrikesListRequest) Mode(mode TradingMode) ApiConnectionAccountsOptionsStrikesListRequest {
+func (r ApiListConnectionAccountOptionStrikesRequest) Mode(mode TradingMode) ApiListConnectionAccountOptionStrikesRequest {
 	r.mode = &mode
 	return r
 }
 
-func (r ApiConnectionAccountsOptionsStrikesListRequest) Execute() (*OptionStrikes, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsOptionsStrikesListExecute(r)
+func (r ApiListConnectionAccountOptionStrikesRequest) Execute() (*OptionStrikes, *http.Response, error) {
+	return r.ApiService.ListConnectionAccountOptionStrikesExecute(r)
 }
 
 /*
-ConnectionAccountsOptionsStrikesList List the option strikes of an expiration
+ListConnectionAccountOptionStrikes List the option strikes of an expiration
 
 The strikes the broker of the connection account lists for one expiration, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). At most `strike_count` rows come back, the ones nearest the current price of the underlying (the middle of the list when there is no quote), by ascending price; an index can list one price under two roots (SPX and SPXW), each is a row. With `option_type`, each row also carries the TradersPost option symbol of that contract, the form a signal accepts as its ticker. The answer is one bounded list, not a page: `total` is how many rows the broker listed and `truncated` is true when `strike_count` left some out. `price` is a decimal string.
 
@@ -344,10 +344,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsOptionsStrikesListRequest
+ @return ApiListConnectionAccountOptionStrikesRequest
 */
-func (a *OptionsService) ConnectionAccountsOptionsStrikesList(ctx context.Context, id string) ApiConnectionAccountsOptionsStrikesListRequest {
-	return ApiConnectionAccountsOptionsStrikesListRequest{
+func (a *OptionsService) ListConnectionAccountOptionStrikes(ctx context.Context, id string) ApiListConnectionAccountOptionStrikesRequest {
+	return ApiListConnectionAccountOptionStrikesRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -356,7 +356,7 @@ func (a *OptionsService) ConnectionAccountsOptionsStrikesList(ctx context.Contex
 
 // Execute executes the request
 //  @return OptionStrikes
-func (a *OptionsService) ConnectionAccountsOptionsStrikesListExecute(r ApiConnectionAccountsOptionsStrikesListRequest) (*OptionStrikes, *http.Response, error) {
+func (a *OptionsService) ListConnectionAccountOptionStrikesExecute(r ApiListConnectionAccountOptionStrikesRequest) (*OptionStrikes, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -364,7 +364,7 @@ func (a *OptionsService) ConnectionAccountsOptionsStrikesListExecute(r ApiConnec
 		localVarReturnValue  *OptionStrikes
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OptionsService.ConnectionAccountsOptionsStrikesList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OptionsService.ListConnectionAccountOptionStrikes")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

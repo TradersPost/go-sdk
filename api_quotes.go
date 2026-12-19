@@ -24,7 +24,7 @@ import (
 // QuotesService Quotes service
 type QuotesService service
 
-type ApiConnectionAccountsQuotesGetRequest struct {
+type ApiGetConnectionAccountQuoteRequest struct {
 	ctx context.Context
 	ApiService *QuotesService
 	id string
@@ -34,29 +34,29 @@ type ApiConnectionAccountsQuotesGetRequest struct {
 }
 
 // The symbol, in the formats a signal ticker accepts: a stock or ETF (AAPL), an OCC option contract (TSLA260831C00340000 or TSLA 260831C00340000), a futures root or dated contract (ES, ESZ2026), a crypto pair (BTC-USD) or a forex pair. Names come from &#x60;GET /v1/tickers&#x60;.
-func (r ApiConnectionAccountsQuotesGetRequest) Symbol(symbol string) ApiConnectionAccountsQuotesGetRequest {
+func (r ApiGetConnectionAccountQuoteRequest) Symbol(symbol string) ApiGetConnectionAccountQuoteRequest {
 	r.symbol = &symbol
 	return r
 }
 
 // Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index (the index itself, such as SPX), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol.
-func (r ApiConnectionAccountsQuotesGetRequest) AssetClass(assetClass TickerAssetClass) ApiConnectionAccountsQuotesGetRequest {
+func (r ApiGetConnectionAccountQuoteRequest) AssetClass(assetClass TickerAssetClass) ApiGetConnectionAccountQuoteRequest {
 	r.assetClass = &assetClass
 	return r
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsQuotesGetRequest) Mode(mode TradingMode) ApiConnectionAccountsQuotesGetRequest {
+func (r ApiGetConnectionAccountQuoteRequest) Mode(mode TradingMode) ApiGetConnectionAccountQuoteRequest {
 	r.mode = &mode
 	return r
 }
 
-func (r ApiConnectionAccountsQuotesGetRequest) Execute() (*Quote, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsQuotesGetExecute(r)
+func (r ApiGetConnectionAccountQuoteRequest) Execute() (*Quote, *http.Response, error) {
+	return r.ApiService.GetConnectionAccountQuoteExecute(r)
 }
 
 /*
-ConnectionAccountsQuotesGet Get a quote
+GetConnectionAccountQuote Get a quote
 
 The broker's own current quote of one symbol, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). `symbol` is a query parameter, so a space, a slash or a `!` in it is allowed once the URL is encoded. It works for stocks, OCC options, index options, futures and crypto. `bid`, `ask`, `last` and `mark` are decimal strings, null when the broker sent none; a broker that reports only a last price repeats it as bid and ask. `time` is when the broker says the quote was made and `status` says whether it is `realtime` or `delayed` (`unknown` when the broker does not say): compare `time` with the clock to judge how fresh it is. A broker without a quote API is a 422 and a symbol it has no quote for a 404, never a guessed price.
 
@@ -64,10 +64,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsQuotesGetRequest
+ @return ApiGetConnectionAccountQuoteRequest
 */
-func (a *QuotesService) ConnectionAccountsQuotesGet(ctx context.Context, id string) ApiConnectionAccountsQuotesGetRequest {
-	return ApiConnectionAccountsQuotesGetRequest{
+func (a *QuotesService) GetConnectionAccountQuote(ctx context.Context, id string) ApiGetConnectionAccountQuoteRequest {
+	return ApiGetConnectionAccountQuoteRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -76,7 +76,7 @@ func (a *QuotesService) ConnectionAccountsQuotesGet(ctx context.Context, id stri
 
 // Execute executes the request
 //  @return Quote
-func (a *QuotesService) ConnectionAccountsQuotesGetExecute(r ApiConnectionAccountsQuotesGetRequest) (*Quote, *http.Response, error) {
+func (a *QuotesService) GetConnectionAccountQuoteExecute(r ApiGetConnectionAccountQuoteRequest) (*Quote, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -84,7 +84,7 @@ func (a *QuotesService) ConnectionAccountsQuotesGetExecute(r ApiConnectionAccoun
 		localVarReturnValue  *Quote
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "QuotesService.ConnectionAccountsQuotesGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "QuotesService.GetConnectionAccountQuote")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -283,7 +283,7 @@ func (a *QuotesService) ConnectionAccountsQuotesGetExecute(r ApiConnectionAccoun
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiConnectionAccountsQuotesListRequest struct {
+type ApiListConnectionAccountQuotesRequest struct {
 	ctx context.Context
 	ApiService *QuotesService
 	id string
@@ -293,29 +293,29 @@ type ApiConnectionAccountsQuotesListRequest struct {
 }
 
 // The symbols to quote: a comma separated list of at most 25, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 25, is a 422 on &#x60;symbols&#x60;.
-func (r ApiConnectionAccountsQuotesListRequest) Symbols(symbols string) ApiConnectionAccountsQuotesListRequest {
+func (r ApiListConnectionAccountQuotesRequest) Symbols(symbols string) ApiListConnectionAccountQuotesRequest {
 	r.symbols = &symbols
 	return r
 }
 
 // Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index (the index itself, such as SPX), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol.
-func (r ApiConnectionAccountsQuotesListRequest) AssetClass(assetClass TickerAssetClass) ApiConnectionAccountsQuotesListRequest {
+func (r ApiListConnectionAccountQuotesRequest) AssetClass(assetClass TickerAssetClass) ApiListConnectionAccountQuotesRequest {
 	r.assetClass = &assetClass
 	return r
 }
 
 // Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-func (r ApiConnectionAccountsQuotesListRequest) Mode(mode TradingMode) ApiConnectionAccountsQuotesListRequest {
+func (r ApiListConnectionAccountQuotesRequest) Mode(mode TradingMode) ApiListConnectionAccountQuotesRequest {
 	r.mode = &mode
 	return r
 }
 
-func (r ApiConnectionAccountsQuotesListRequest) Execute() (*QuoteList, *http.Response, error) {
-	return r.ApiService.ConnectionAccountsQuotesListExecute(r)
+func (r ApiListConnectionAccountQuotesRequest) Execute() (*QuoteList, *http.Response, error) {
+	return r.ApiService.ListConnectionAccountQuotesExecute(r)
 }
 
 /*
-ConnectionAccountsQuotesList Get quotes
+ListConnectionAccountQuotes Get quotes
 
 The broker's own current quotes of up to 25 symbols in one read, read from the broker now (never cached, so it counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Each quote is the same object as `GET .../quote`. A symbol the broker has no quote for is not an error: it is listed in `missing`, and the quotes it did return still come back, in the order asked. A symbol asked twice is quoted once. A broker without a quote API is a 422, and a symbol that cannot be read, or more than 25, a 422 on `symbols`.
 
@@ -323,10 +323,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the connection account.
- @return ApiConnectionAccountsQuotesListRequest
+ @return ApiListConnectionAccountQuotesRequest
 */
-func (a *QuotesService) ConnectionAccountsQuotesList(ctx context.Context, id string) ApiConnectionAccountsQuotesListRequest {
-	return ApiConnectionAccountsQuotesListRequest{
+func (a *QuotesService) ListConnectionAccountQuotes(ctx context.Context, id string) ApiListConnectionAccountQuotesRequest {
+	return ApiListConnectionAccountQuotesRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -335,7 +335,7 @@ func (a *QuotesService) ConnectionAccountsQuotesList(ctx context.Context, id str
 
 // Execute executes the request
 //  @return QuoteList
-func (a *QuotesService) ConnectionAccountsQuotesListExecute(r ApiConnectionAccountsQuotesListRequest) (*QuoteList, *http.Response, error) {
+func (a *QuotesService) ListConnectionAccountQuotesExecute(r ApiListConnectionAccountQuotesRequest) (*QuoteList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -343,7 +343,7 @@ func (a *QuotesService) ConnectionAccountsQuotesListExecute(r ApiConnectionAccou
 		localVarReturnValue  *QuoteList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "QuotesService.ConnectionAccountsQuotesList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "QuotesService.ListConnectionAccountQuotes")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

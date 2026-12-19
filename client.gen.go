@@ -87,8 +87,8 @@ type AccountResource struct {
 }
 
 // Get: Get the account
-func (r *AccountResource) Get(ctx context.Context) ApiAccountGetRequest {
-	return r.api.AccountGet(withToken(ctx, r.token))
+func (r *AccountResource) Get(ctx context.Context) ApiGetAccountRequest {
+	return r.api.GetAccount(withToken(ctx, r.token))
 }
 
 // BrokersResource is the operations of the "Brokers" group.
@@ -98,18 +98,18 @@ type BrokersResource struct {
 }
 
 // Get: Get a broker
-func (r *BrokersResource) Get(ctx context.Context, id string) ApiBrokersGetRequest {
-	return r.api.BrokersGet(withToken(ctx, r.token), id)
+func (r *BrokersResource) Get(ctx context.Context, id string) ApiGetBrokerRequest {
+	return r.api.GetBroker(withToken(ctx, r.token), id)
 }
 
 // GetCapabilities: Get what a broker supports
-func (r *BrokersResource) GetCapabilities(ctx context.Context, id string) ApiBrokersCapabilitiesGetRequest {
-	return r.api.BrokersCapabilitiesGet(withToken(ctx, r.token), id)
+func (r *BrokersResource) GetCapabilities(ctx context.Context, id string) ApiGetBrokerCapabilitiesRequest {
+	return r.api.GetBrokerCapabilities(withToken(ctx, r.token), id)
 }
 
 // List: List brokers
-func (r *BrokersResource) List(ctx context.Context) ApiBrokersListRequest {
-	return r.api.BrokersList(withToken(ctx, r.token))
+func (r *BrokersResource) List(ctx context.Context) ApiListBrokersRequest {
+	return r.api.ListBrokers(withToken(ctx, r.token))
 }
 
 // ConnectionAccountsResource is the operations of the "Connection accounts" group.
@@ -119,68 +119,68 @@ type ConnectionAccountsResource struct {
 }
 
 // Delete: Delete a connection account
-func (r *ConnectionAccountsResource) Delete(ctx context.Context, id string) ApiConnectionAccountsDeleteRequest {
-	return r.api.ConnectionAccountsDelete(withToken(ctx, r.token), id)
+func (r *ConnectionAccountsResource) Delete(ctx context.Context, id string) ApiDeleteConnectionAccountRequest {
+	return r.api.DeleteConnectionAccount(withToken(ctx, r.token), id)
 }
 
 // DeleteMany: Delete several connection accounts
-func (r *ConnectionAccountsResource) DeleteMany(ctx context.Context) ApiConnectionAccountsDeleteManyRequest {
-	return r.api.ConnectionAccountsDeleteMany(withToken(ctx, r.token))
+func (r *ConnectionAccountsResource) DeleteMany(ctx context.Context) ApiDeleteConnectionAccountsRequest {
+	return r.api.DeleteConnectionAccounts(withToken(ctx, r.token))
 }
 
 // Disable: Disable a connection account
-func (r *ConnectionAccountsResource) Disable(ctx context.Context, id string) ApiConnectionAccountsDisableRequest {
-	return r.api.ConnectionAccountsDisable(withToken(ctx, r.token), id)
+func (r *ConnectionAccountsResource) Disable(ctx context.Context, id string) ApiDisableConnectionAccountRequest {
+	return r.api.DisableConnectionAccount(withToken(ctx, r.token), id)
 }
 
 // DisableMany: Disable several connection accounts
-func (r *ConnectionAccountsResource) DisableMany(ctx context.Context) ApiConnectionAccountsDisableManyRequest {
-	return r.api.ConnectionAccountsDisableMany(withToken(ctx, r.token))
+func (r *ConnectionAccountsResource) DisableMany(ctx context.Context) ApiDisableConnectionAccountsRequest {
+	return r.api.DisableConnectionAccounts(withToken(ctx, r.token))
 }
 
 // Enable: Enable a connection account
-func (r *ConnectionAccountsResource) Enable(ctx context.Context, id string) ApiConnectionAccountsEnableRequest {
-	return r.api.ConnectionAccountsEnable(withToken(ctx, r.token), id)
+func (r *ConnectionAccountsResource) Enable(ctx context.Context, id string) ApiEnableConnectionAccountRequest {
+	return r.api.EnableConnectionAccount(withToken(ctx, r.token), id)
 }
 
 // EnableMany: Enable several connection accounts
-func (r *ConnectionAccountsResource) EnableMany(ctx context.Context) ApiConnectionAccountsEnableManyRequest {
-	return r.api.ConnectionAccountsEnableMany(withToken(ctx, r.token))
+func (r *ConnectionAccountsResource) EnableMany(ctx context.Context) ApiEnableConnectionAccountsRequest {
+	return r.api.EnableConnectionAccounts(withToken(ctx, r.token))
 }
 
 // Get: Get a connection account
-func (r *ConnectionAccountsResource) Get(ctx context.Context, id string) ApiConnectionAccountsGetRequest {
-	return r.api.ConnectionAccountsGet(withToken(ctx, r.token), id)
+func (r *ConnectionAccountsResource) Get(ctx context.Context, id string) ApiGetConnectionAccountRequest {
+	return r.api.GetConnectionAccount(withToken(ctx, r.token), id)
 }
 
 // GetBrokerAccount: Get the broker account
-func (r *ConnectionAccountsResource) GetBrokerAccount(ctx context.Context, id string) ApiConnectionAccountsBrokerAccountGetRequest {
-	return r.api.ConnectionAccountsBrokerAccountGet(withToken(ctx, r.token), id)
+func (r *ConnectionAccountsResource) GetBrokerAccount(ctx context.Context, id string) ApiGetConnectionAccountBrokerAccountRequest {
+	return r.api.GetConnectionAccountBrokerAccount(withToken(ctx, r.token), id)
 }
 
 // List: List connection accounts
-func (r *ConnectionAccountsResource) List(ctx context.Context) ApiConnectionAccountsListRequest {
-	return r.api.ConnectionAccountsList(withToken(ctx, r.token))
+func (r *ConnectionAccountsResource) List(ctx context.Context) ApiListConnectionAccountsRequest {
+	return r.api.ListConnectionAccounts(withToken(ctx, r.token))
 }
 
 // Lock: Lock the entries of a connection account
-func (r *ConnectionAccountsResource) Lock(ctx context.Context, id string) ApiConnectionAccountsLockRequest {
-	return r.api.ConnectionAccountsLock(withToken(ctx, r.token), id)
+func (r *ConnectionAccountsResource) Lock(ctx context.Context, id string) ApiLockConnectionAccountRequest {
+	return r.api.LockConnectionAccount(withToken(ctx, r.token), id)
 }
 
 // LockMany: Lock the entries of several connection accounts
-func (r *ConnectionAccountsResource) LockMany(ctx context.Context) ApiConnectionAccountsLockManyRequest {
-	return r.api.ConnectionAccountsLockMany(withToken(ctx, r.token))
+func (r *ConnectionAccountsResource) LockMany(ctx context.Context) ApiLockConnectionAccountsRequest {
+	return r.api.LockConnectionAccounts(withToken(ctx, r.token))
 }
 
 // Reset: Reset a TradersPost paper account
-func (r *ConnectionAccountsResource) Reset(ctx context.Context, id string) ApiConnectionAccountsResetRequest {
-	return r.api.ConnectionAccountsReset(withToken(ctx, r.token), id)
+func (r *ConnectionAccountsResource) Reset(ctx context.Context, id string) ApiResetConnectionAccountRequest {
+	return r.api.ResetConnectionAccount(withToken(ctx, r.token), id)
 }
 
 // Verify: Verify a connection account
-func (r *ConnectionAccountsResource) Verify(ctx context.Context, id string) ApiConnectionAccountsVerifyRequest {
-	return r.api.ConnectionAccountsVerify(withToken(ctx, r.token), id)
+func (r *ConnectionAccountsResource) Verify(ctx context.Context, id string) ApiVerifyConnectionAccountRequest {
+	return r.api.VerifyConnectionAccount(withToken(ctx, r.token), id)
 }
 
 // ConnectionsResource is the operations of the "Connections" group.
@@ -190,58 +190,58 @@ type ConnectionsResource struct {
 }
 
 // Create: Create a connection
-func (r *ConnectionsResource) Create(ctx context.Context) ApiConnectionsCreateRequest {
-	return r.api.ConnectionsCreate(withToken(ctx, r.token))
+func (r *ConnectionsResource) Create(ctx context.Context) ApiCreateConnectionRequest {
+	return r.api.CreateConnection(withToken(ctx, r.token))
 }
 
 // Delete: Delete a broker connection
-func (r *ConnectionsResource) Delete(ctx context.Context, id string) ApiConnectionsDeleteRequest {
-	return r.api.ConnectionsDelete(withToken(ctx, r.token), id)
+func (r *ConnectionsResource) Delete(ctx context.Context, id string) ApiDeleteConnectionRequest {
+	return r.api.DeleteConnection(withToken(ctx, r.token), id)
 }
 
 // DeleteMany: Delete several broker connections
-func (r *ConnectionsResource) DeleteMany(ctx context.Context) ApiConnectionsDeleteManyRequest {
-	return r.api.ConnectionsDeleteMany(withToken(ctx, r.token))
+func (r *ConnectionsResource) DeleteMany(ctx context.Context) ApiDeleteConnectionsRequest {
+	return r.api.DeleteConnections(withToken(ctx, r.token))
 }
 
 // Disable: Disable a broker connection
-func (r *ConnectionsResource) Disable(ctx context.Context, id string) ApiConnectionsDisableRequest {
-	return r.api.ConnectionsDisable(withToken(ctx, r.token), id)
+func (r *ConnectionsResource) Disable(ctx context.Context, id string) ApiDisableConnectionRequest {
+	return r.api.DisableConnection(withToken(ctx, r.token), id)
 }
 
 // DisableMany: Disable several broker connections
-func (r *ConnectionsResource) DisableMany(ctx context.Context) ApiConnectionsDisableManyRequest {
-	return r.api.ConnectionsDisableMany(withToken(ctx, r.token))
+func (r *ConnectionsResource) DisableMany(ctx context.Context) ApiDisableConnectionsRequest {
+	return r.api.DisableConnections(withToken(ctx, r.token))
 }
 
 // Enable: Enable a broker connection
-func (r *ConnectionsResource) Enable(ctx context.Context, id string) ApiConnectionsEnableRequest {
-	return r.api.ConnectionsEnable(withToken(ctx, r.token), id)
+func (r *ConnectionsResource) Enable(ctx context.Context, id string) ApiEnableConnectionRequest {
+	return r.api.EnableConnection(withToken(ctx, r.token), id)
 }
 
 // EnableMany: Enable several broker connections
-func (r *ConnectionsResource) EnableMany(ctx context.Context) ApiConnectionsEnableManyRequest {
-	return r.api.ConnectionsEnableMany(withToken(ctx, r.token))
+func (r *ConnectionsResource) EnableMany(ctx context.Context) ApiEnableConnectionsRequest {
+	return r.api.EnableConnections(withToken(ctx, r.token))
 }
 
 // Get: Get a connection
-func (r *ConnectionsResource) Get(ctx context.Context, id string) ApiConnectionsGetRequest {
-	return r.api.ConnectionsGet(withToken(ctx, r.token), id)
+func (r *ConnectionsResource) Get(ctx context.Context, id string) ApiGetConnectionRequest {
+	return r.api.GetConnection(withToken(ctx, r.token), id)
 }
 
 // List: List connections
-func (r *ConnectionsResource) List(ctx context.Context) ApiConnectionsListRequest {
-	return r.api.ConnectionsList(withToken(ctx, r.token))
+func (r *ConnectionsResource) List(ctx context.Context) ApiListConnectionsRequest {
+	return r.api.ListConnections(withToken(ctx, r.token))
 }
 
 // Lock: Lock the entries of a connection
-func (r *ConnectionsResource) Lock(ctx context.Context, id string) ApiConnectionsLockRequest {
-	return r.api.ConnectionsLock(withToken(ctx, r.token), id)
+func (r *ConnectionsResource) Lock(ctx context.Context, id string) ApiLockConnectionRequest {
+	return r.api.LockConnection(withToken(ctx, r.token), id)
 }
 
 // LockMany: Lock the entries of several connections
-func (r *ConnectionsResource) LockMany(ctx context.Context) ApiConnectionsLockManyRequest {
-	return r.api.ConnectionsLockMany(withToken(ctx, r.token))
+func (r *ConnectionsResource) LockMany(ctx context.Context) ApiLockConnectionsRequest {
+	return r.api.LockConnections(withToken(ctx, r.token))
 }
 
 // OptionsResource is the operations of the "Options" group.
@@ -251,13 +251,13 @@ type OptionsResource struct {
 }
 
 // ListExpirations: List the option expirations of an underlying
-func (r *OptionsResource) ListExpirations(ctx context.Context, id string) ApiConnectionAccountsOptionsExpirationsListRequest {
-	return r.api.ConnectionAccountsOptionsExpirationsList(withToken(ctx, r.token), id)
+func (r *OptionsResource) ListExpirations(ctx context.Context, id string) ApiListConnectionAccountOptionExpirationsRequest {
+	return r.api.ListConnectionAccountOptionExpirations(withToken(ctx, r.token), id)
 }
 
 // ListStrikes: List the option strikes of an expiration
-func (r *OptionsResource) ListStrikes(ctx context.Context, id string) ApiConnectionAccountsOptionsStrikesListRequest {
-	return r.api.ConnectionAccountsOptionsStrikesList(withToken(ctx, r.token), id)
+func (r *OptionsResource) ListStrikes(ctx context.Context, id string) ApiListConnectionAccountOptionStrikesRequest {
+	return r.api.ListConnectionAccountOptionStrikes(withToken(ctx, r.token), id)
 }
 
 // OrdersResource is the operations of the "Orders" group.
@@ -267,33 +267,33 @@ type OrdersResource struct {
 }
 
 // Cancel: Cancel an order of a connection account
-func (r *OrdersResource) Cancel(ctx context.Context, id string, orderId string) ApiConnectionAccountsOrdersCancelRequest {
-	return r.api.ConnectionAccountsOrdersCancel(withToken(ctx, r.token), id, orderId)
+func (r *OrdersResource) Cancel(ctx context.Context, id string, orderId string) ApiCancelConnectionAccountOrderRequest {
+	return r.api.CancelConnectionAccountOrder(withToken(ctx, r.token), id, orderId)
 }
 
 // CancelAll: Cancel the open orders of a connection account
-func (r *OrdersResource) CancelAll(ctx context.Context, id string) ApiConnectionAccountsOrdersCancelAllRequest {
-	return r.api.ConnectionAccountsOrdersCancelAll(withToken(ctx, r.token), id)
+func (r *OrdersResource) CancelAll(ctx context.Context, id string) ApiCancelAllConnectionAccountOrdersRequest {
+	return r.api.CancelAllConnectionAccountOrders(withToken(ctx, r.token), id)
 }
 
 // Create: Create an order
-func (r *OrdersResource) Create(ctx context.Context, id string) ApiConnectionAccountsOrdersCreateRequest {
-	return r.api.ConnectionAccountsOrdersCreate(withToken(ctx, r.token), id)
+func (r *OrdersResource) Create(ctx context.Context, id string) ApiCreateConnectionAccountOrderRequest {
+	return r.api.CreateConnectionAccountOrder(withToken(ctx, r.token), id)
 }
 
 // Get: Get an order of a connection account
-func (r *OrdersResource) Get(ctx context.Context, id string, orderId string) ApiConnectionAccountsOrdersGetRequest {
-	return r.api.ConnectionAccountsOrdersGet(withToken(ctx, r.token), id, orderId)
+func (r *OrdersResource) Get(ctx context.Context, id string, orderId string) ApiGetConnectionAccountOrderRequest {
+	return r.api.GetConnectionAccountOrder(withToken(ctx, r.token), id, orderId)
 }
 
 // List: List the orders of a connection account
-func (r *OrdersResource) List(ctx context.Context, id string) ApiConnectionAccountsOrdersListRequest {
-	return r.api.ConnectionAccountsOrdersList(withToken(ctx, r.token), id)
+func (r *OrdersResource) List(ctx context.Context, id string) ApiListConnectionAccountOrdersRequest {
+	return r.api.ListConnectionAccountOrders(withToken(ctx, r.token), id)
 }
 
 // Modify: Modify an open order
-func (r *OrdersResource) Modify(ctx context.Context, id string, orderId string) ApiConnectionAccountsOrdersModifyRequest {
-	return r.api.ConnectionAccountsOrdersModify(withToken(ctx, r.token), id, orderId)
+func (r *OrdersResource) Modify(ctx context.Context, id string, orderId string) ApiModifyConnectionAccountOrderRequest {
+	return r.api.ModifyConnectionAccountOrder(withToken(ctx, r.token), id, orderId)
 }
 
 // PositionsResource is the operations of the "Positions" group.
@@ -303,23 +303,23 @@ type PositionsResource struct {
 }
 
 // Close: Close a position of a connection account
-func (r *PositionsResource) Close(ctx context.Context, id string, symbol string) ApiConnectionAccountsPositionsCloseRequest {
-	return r.api.ConnectionAccountsPositionsClose(withToken(ctx, r.token), id, symbol)
+func (r *PositionsResource) Close(ctx context.Context, id string, symbol string) ApiCloseConnectionAccountPositionRequest {
+	return r.api.CloseConnectionAccountPosition(withToken(ctx, r.token), id, symbol)
 }
 
 // CloseAll: Close every position of a connection account
-func (r *PositionsResource) CloseAll(ctx context.Context, id string) ApiConnectionAccountsPositionsCloseAllRequest {
-	return r.api.ConnectionAccountsPositionsCloseAll(withToken(ctx, r.token), id)
+func (r *PositionsResource) CloseAll(ctx context.Context, id string) ApiCloseAllConnectionAccountPositionsRequest {
+	return r.api.CloseAllConnectionAccountPositions(withToken(ctx, r.token), id)
 }
 
 // Get: Get the position of a connection account in a symbol
-func (r *PositionsResource) Get(ctx context.Context, id string, symbol string) ApiConnectionAccountsPositionsGetRequest {
-	return r.api.ConnectionAccountsPositionsGet(withToken(ctx, r.token), id, symbol)
+func (r *PositionsResource) Get(ctx context.Context, id string, symbol string) ApiGetConnectionAccountPositionRequest {
+	return r.api.GetConnectionAccountPosition(withToken(ctx, r.token), id, symbol)
 }
 
 // List: List the positions of a connection account
-func (r *PositionsResource) List(ctx context.Context, id string) ApiConnectionAccountsPositionsListRequest {
-	return r.api.ConnectionAccountsPositionsList(withToken(ctx, r.token), id)
+func (r *PositionsResource) List(ctx context.Context, id string) ApiListConnectionAccountPositionsRequest {
+	return r.api.ListConnectionAccountPositions(withToken(ctx, r.token), id)
 }
 
 // QuotesResource is the operations of the "Quotes" group.
@@ -329,13 +329,13 @@ type QuotesResource struct {
 }
 
 // Get: Get a quote
-func (r *QuotesResource) Get(ctx context.Context, id string) ApiConnectionAccountsQuotesGetRequest {
-	return r.api.ConnectionAccountsQuotesGet(withToken(ctx, r.token), id)
+func (r *QuotesResource) Get(ctx context.Context, id string) ApiGetConnectionAccountQuoteRequest {
+	return r.api.GetConnectionAccountQuote(withToken(ctx, r.token), id)
 }
 
 // List: Get quotes
-func (r *QuotesResource) List(ctx context.Context, id string) ApiConnectionAccountsQuotesListRequest {
-	return r.api.ConnectionAccountsQuotesList(withToken(ctx, r.token), id)
+func (r *QuotesResource) List(ctx context.Context, id string) ApiListConnectionAccountQuotesRequest {
+	return r.api.ListConnectionAccountQuotes(withToken(ctx, r.token), id)
 }
 
 // SignalsResource is the operations of the "Signals" group.
@@ -345,23 +345,23 @@ type SignalsResource struct {
 }
 
 // Build: Build a signal alert
-func (r *SignalsResource) Build(ctx context.Context) ApiSignalsBuildRequest {
-	return r.api.SignalsBuild(withToken(ctx, r.token))
+func (r *SignalsResource) Build(ctx context.Context) ApiBuildSignalRequest {
+	return r.api.BuildSignal(withToken(ctx, r.token))
 }
 
 // Get: Get a signal
-func (r *SignalsResource) Get(ctx context.Context, id string) ApiSignalsGetRequest {
-	return r.api.SignalsGet(withToken(ctx, r.token), id)
+func (r *SignalsResource) Get(ctx context.Context, id string) ApiGetSignalRequest {
+	return r.api.GetSignal(withToken(ctx, r.token), id)
 }
 
 // List: List signals
-func (r *SignalsResource) List(ctx context.Context) ApiSignalsListRequest {
-	return r.api.SignalsList(withToken(ctx, r.token))
+func (r *SignalsResource) List(ctx context.Context) ApiListSignalsRequest {
+	return r.api.ListSignals(withToken(ctx, r.token))
 }
 
 // Submit: Submit a signal
-func (r *SignalsResource) Submit(ctx context.Context) ApiSignalsSubmitRequest {
-	return r.api.SignalsSubmit(withToken(ctx, r.token))
+func (r *SignalsResource) Submit(ctx context.Context) ApiSubmitSignalRequest {
+	return r.api.SubmitSignal(withToken(ctx, r.token))
 }
 
 // StrategiesResource is the operations of the "Strategies" group.
@@ -371,78 +371,78 @@ type StrategiesResource struct {
 }
 
 // Create: Create a strategy
-func (r *StrategiesResource) Create(ctx context.Context) ApiStrategiesCreateRequest {
-	return r.api.StrategiesCreate(withToken(ctx, r.token))
+func (r *StrategiesResource) Create(ctx context.Context) ApiCreateStrategyRequest {
+	return r.api.CreateStrategy(withToken(ctx, r.token))
 }
 
 // Delete: Delete a strategy
-func (r *StrategiesResource) Delete(ctx context.Context, id string) ApiStrategiesDeleteRequest {
-	return r.api.StrategiesDelete(withToken(ctx, r.token), id)
+func (r *StrategiesResource) Delete(ctx context.Context, id string) ApiDeleteStrategyRequest {
+	return r.api.DeleteStrategy(withToken(ctx, r.token), id)
 }
 
 // DeleteAccessMany: Remove access to a strategy
-func (r *StrategiesResource) DeleteAccessMany(ctx context.Context, id string) ApiStrategiesAccessDeleteManyRequest {
-	return r.api.StrategiesAccessDeleteMany(withToken(ctx, r.token), id)
+func (r *StrategiesResource) DeleteAccessMany(ctx context.Context, id string) ApiDeleteStrategyAccessesRequest {
+	return r.api.DeleteStrategyAccesses(withToken(ctx, r.token), id)
 }
 
 // DeleteMany: Delete several strategies
-func (r *StrategiesResource) DeleteMany(ctx context.Context) ApiStrategiesDeleteManyRequest {
-	return r.api.StrategiesDeleteMany(withToken(ctx, r.token))
+func (r *StrategiesResource) DeleteMany(ctx context.Context) ApiDeleteStrategiesRequest {
+	return r.api.DeleteStrategies(withToken(ctx, r.token))
 }
 
 // Disable: Disable a strategy
-func (r *StrategiesResource) Disable(ctx context.Context, id string) ApiStrategiesDisableRequest {
-	return r.api.StrategiesDisable(withToken(ctx, r.token), id)
+func (r *StrategiesResource) Disable(ctx context.Context, id string) ApiDisableStrategyRequest {
+	return r.api.DisableStrategy(withToken(ctx, r.token), id)
 }
 
 // DisableMany: Disable several strategies
-func (r *StrategiesResource) DisableMany(ctx context.Context) ApiStrategiesDisableManyRequest {
-	return r.api.StrategiesDisableMany(withToken(ctx, r.token))
+func (r *StrategiesResource) DisableMany(ctx context.Context) ApiDisableStrategiesRequest {
+	return r.api.DisableStrategies(withToken(ctx, r.token))
 }
 
 // Enable: Enable a strategy
-func (r *StrategiesResource) Enable(ctx context.Context, id string) ApiStrategiesEnableRequest {
-	return r.api.StrategiesEnable(withToken(ctx, r.token), id)
+func (r *StrategiesResource) Enable(ctx context.Context, id string) ApiEnableStrategyRequest {
+	return r.api.EnableStrategy(withToken(ctx, r.token), id)
 }
 
 // EnableMany: Enable several strategies
-func (r *StrategiesResource) EnableMany(ctx context.Context) ApiStrategiesEnableManyRequest {
-	return r.api.StrategiesEnableMany(withToken(ctx, r.token))
+func (r *StrategiesResource) EnableMany(ctx context.Context) ApiEnableStrategiesRequest {
+	return r.api.EnableStrategies(withToken(ctx, r.token))
 }
 
 // Get: Get a strategy
-func (r *StrategiesResource) Get(ctx context.Context, id string) ApiStrategiesGetRequest {
-	return r.api.StrategiesGet(withToken(ctx, r.token), id)
+func (r *StrategiesResource) Get(ctx context.Context, id string) ApiGetStrategyRequest {
+	return r.api.GetStrategy(withToken(ctx, r.token), id)
 }
 
 // GetWebhook: Get a strategy webhook address
-func (r *StrategiesResource) GetWebhook(ctx context.Context, id string) ApiStrategiesWebhookGetRequest {
-	return r.api.StrategiesWebhookGet(withToken(ctx, r.token), id)
+func (r *StrategiesResource) GetWebhook(ctx context.Context, id string) ApiGetStrategyWebhookRequest {
+	return r.api.GetStrategyWebhook(withToken(ctx, r.token), id)
 }
 
 // GrantAccess: Give accounts access to a strategy
-func (r *StrategiesResource) GrantAccess(ctx context.Context, id string) ApiStrategiesAccessGrantRequest {
-	return r.api.StrategiesAccessGrant(withToken(ctx, r.token), id)
+func (r *StrategiesResource) GrantAccess(ctx context.Context, id string) ApiGrantStrategyAccessRequest {
+	return r.api.GrantStrategyAccess(withToken(ctx, r.token), id)
 }
 
 // List: List strategies
-func (r *StrategiesResource) List(ctx context.Context) ApiStrategiesListRequest {
-	return r.api.StrategiesList(withToken(ctx, r.token))
+func (r *StrategiesResource) List(ctx context.Context) ApiListStrategiesRequest {
+	return r.api.ListStrategies(withToken(ctx, r.token))
 }
 
 // ListAccess: List the accounts that have access to a strategy
-func (r *StrategiesResource) ListAccess(ctx context.Context, id string) ApiStrategiesAccessListRequest {
-	return r.api.StrategiesAccessList(withToken(ctx, r.token), id)
+func (r *StrategiesResource) ListAccess(ctx context.Context, id string) ApiListStrategyAccessRequest {
+	return r.api.ListStrategyAccess(withToken(ctx, r.token), id)
 }
 
 // RotateWebhook: Rotate a strategy webhook address
-func (r *StrategiesResource) RotateWebhook(ctx context.Context, id string) ApiStrategiesWebhookRotateRequest {
-	return r.api.StrategiesWebhookRotate(withToken(ctx, r.token), id)
+func (r *StrategiesResource) RotateWebhook(ctx context.Context, id string) ApiRotateStrategyWebhookRequest {
+	return r.api.RotateStrategyWebhook(withToken(ctx, r.token), id)
 }
 
 // Update: Update a strategy
-func (r *StrategiesResource) Update(ctx context.Context, id string) ApiStrategiesUpdateRequest {
-	return r.api.StrategiesUpdate(withToken(ctx, r.token), id)
+func (r *StrategiesResource) Update(ctx context.Context, id string) ApiUpdateStrategyRequest {
+	return r.api.UpdateStrategy(withToken(ctx, r.token), id)
 }
 
 // StreamingResource is the operations of the "Streaming" group.
@@ -452,8 +452,8 @@ type StreamingResource struct {
 }
 
 // Open: Open a streaming session
-func (r *StreamingResource) Open(ctx context.Context) ApiStreamingSessionsCreateRequest {
-	return r.api.StreamingSessionsCreate(withToken(ctx, r.token))
+func (r *StreamingResource) Open(ctx context.Context) ApiCreateStreamingSessionRequest {
+	return r.api.CreateStreamingSession(withToken(ctx, r.token))
 }
 
 // SubscriptionsResource is the operations of the "Subscriptions" group.
@@ -463,63 +463,63 @@ type SubscriptionsResource struct {
 }
 
 // CheckLiveReadiness: Check a subscription before it goes live
-func (r *SubscriptionsResource) CheckLiveReadiness(ctx context.Context, id string) ApiSubscriptionsLiveReadinessCheckRequest {
-	return r.api.SubscriptionsLiveReadinessCheck(withToken(ctx, r.token), id)
+func (r *SubscriptionsResource) CheckLiveReadiness(ctx context.Context, id string) ApiCheckSubscriptionLiveReadinessRequest {
+	return r.api.CheckSubscriptionLiveReadiness(withToken(ctx, r.token), id)
 }
 
 // CheckTickerRollover: Check the futures contracts of the subscriptions
-func (r *SubscriptionsResource) CheckTickerRollover(ctx context.Context) ApiSubscriptionsTickerRolloverCheckRequest {
-	return r.api.SubscriptionsTickerRolloverCheck(withToken(ctx, r.token))
+func (r *SubscriptionsResource) CheckTickerRollover(ctx context.Context) ApiCheckSubscriptionTickerRolloverRequest {
+	return r.api.CheckSubscriptionTickerRollover(withToken(ctx, r.token))
 }
 
 // Create: Create a subscription
-func (r *SubscriptionsResource) Create(ctx context.Context) ApiSubscriptionsCreateRequest {
-	return r.api.SubscriptionsCreate(withToken(ctx, r.token))
+func (r *SubscriptionsResource) Create(ctx context.Context) ApiCreateSubscriptionRequest {
+	return r.api.CreateSubscription(withToken(ctx, r.token))
 }
 
 // Delete: Delete a subscription
-func (r *SubscriptionsResource) Delete(ctx context.Context, id string) ApiSubscriptionsDeleteRequest {
-	return r.api.SubscriptionsDelete(withToken(ctx, r.token), id)
+func (r *SubscriptionsResource) Delete(ctx context.Context, id string) ApiDeleteSubscriptionRequest {
+	return r.api.DeleteSubscription(withToken(ctx, r.token), id)
 }
 
 // DeleteMany: Delete several subscriptions
-func (r *SubscriptionsResource) DeleteMany(ctx context.Context) ApiSubscriptionsDeleteManyRequest {
-	return r.api.SubscriptionsDeleteMany(withToken(ctx, r.token))
+func (r *SubscriptionsResource) DeleteMany(ctx context.Context) ApiDeleteSubscriptionsRequest {
+	return r.api.DeleteSubscriptions(withToken(ctx, r.token))
 }
 
 // Disable: Disable a subscription
-func (r *SubscriptionsResource) Disable(ctx context.Context, id string) ApiSubscriptionsDisableRequest {
-	return r.api.SubscriptionsDisable(withToken(ctx, r.token), id)
+func (r *SubscriptionsResource) Disable(ctx context.Context, id string) ApiDisableSubscriptionRequest {
+	return r.api.DisableSubscription(withToken(ctx, r.token), id)
 }
 
 // DisableMany: Disable several subscriptions
-func (r *SubscriptionsResource) DisableMany(ctx context.Context) ApiSubscriptionsDisableManyRequest {
-	return r.api.SubscriptionsDisableMany(withToken(ctx, r.token))
+func (r *SubscriptionsResource) DisableMany(ctx context.Context) ApiDisableSubscriptionsRequest {
+	return r.api.DisableSubscriptions(withToken(ctx, r.token))
 }
 
 // Enable: Enable a subscription
-func (r *SubscriptionsResource) Enable(ctx context.Context, id string) ApiSubscriptionsEnableRequest {
-	return r.api.SubscriptionsEnable(withToken(ctx, r.token), id)
+func (r *SubscriptionsResource) Enable(ctx context.Context, id string) ApiEnableSubscriptionRequest {
+	return r.api.EnableSubscription(withToken(ctx, r.token), id)
 }
 
 // EnableMany: Enable several subscriptions
-func (r *SubscriptionsResource) EnableMany(ctx context.Context) ApiSubscriptionsEnableManyRequest {
-	return r.api.SubscriptionsEnableMany(withToken(ctx, r.token))
+func (r *SubscriptionsResource) EnableMany(ctx context.Context) ApiEnableSubscriptionsRequest {
+	return r.api.EnableSubscriptions(withToken(ctx, r.token))
 }
 
 // Get: Get a subscription
-func (r *SubscriptionsResource) Get(ctx context.Context, id string) ApiSubscriptionsGetRequest {
-	return r.api.SubscriptionsGet(withToken(ctx, r.token), id)
+func (r *SubscriptionsResource) Get(ctx context.Context, id string) ApiGetSubscriptionRequest {
+	return r.api.GetSubscription(withToken(ctx, r.token), id)
 }
 
 // List: List subscriptions
-func (r *SubscriptionsResource) List(ctx context.Context) ApiSubscriptionsListRequest {
-	return r.api.SubscriptionsList(withToken(ctx, r.token))
+func (r *SubscriptionsResource) List(ctx context.Context) ApiListSubscriptionsRequest {
+	return r.api.ListSubscriptions(withToken(ctx, r.token))
 }
 
 // Update: Update a subscription
-func (r *SubscriptionsResource) Update(ctx context.Context, id string) ApiSubscriptionsUpdateRequest {
-	return r.api.SubscriptionsUpdate(withToken(ctx, r.token), id)
+func (r *SubscriptionsResource) Update(ctx context.Context, id string) ApiUpdateSubscriptionRequest {
+	return r.api.UpdateSubscription(withToken(ctx, r.token), id)
 }
 
 // TickersResource is the operations of the "Tickers" group.
@@ -529,13 +529,13 @@ type TickersResource struct {
 }
 
 // Get: Get a ticker
-func (r *TickersResource) Get(ctx context.Context, id string) ApiTickersGetRequest {
-	return r.api.TickersGet(withToken(ctx, r.token), id)
+func (r *TickersResource) Get(ctx context.Context, id string) ApiGetTickerRequest {
+	return r.api.GetTicker(withToken(ctx, r.token), id)
 }
 
 // List: List tickers
-func (r *TickersResource) List(ctx context.Context) ApiTickersListRequest {
-	return r.api.TickersList(withToken(ctx, r.token))
+func (r *TickersResource) List(ctx context.Context) ApiListTickersRequest {
+	return r.api.ListTickers(withToken(ctx, r.token))
 }
 
 // TradesResource is the operations of the "Trades" group.
@@ -545,41 +545,41 @@ type TradesResource struct {
 }
 
 // Approve: Approve a trade
-func (r *TradesResource) Approve(ctx context.Context, id string) ApiTradesApproveRequest {
-	return r.api.TradesApprove(withToken(ctx, r.token), id)
+func (r *TradesResource) Approve(ctx context.Context, id string) ApiApproveTradeRequest {
+	return r.api.ApproveTrade(withToken(ctx, r.token), id)
 }
 
 // Get: Get a trade
-func (r *TradesResource) Get(ctx context.Context, id string) ApiTradesGetRequest {
-	return r.api.TradesGet(withToken(ctx, r.token), id)
+func (r *TradesResource) Get(ctx context.Context, id string) ApiGetTradeRequest {
+	return r.api.GetTrade(withToken(ctx, r.token), id)
 }
 
 // List: List trades
-func (r *TradesResource) List(ctx context.Context) ApiTradesListRequest {
-	return r.api.TradesList(withToken(ctx, r.token))
+func (r *TradesResource) List(ctx context.Context) ApiListTradesRequest {
+	return r.api.ListTrades(withToken(ctx, r.token))
 }
 
 // MarkRead: Mark a trade as read
-func (r *TradesResource) MarkRead(ctx context.Context, id string) ApiTradesMarkReadRequest {
-	return r.api.TradesMarkRead(withToken(ctx, r.token), id)
+func (r *TradesResource) MarkRead(ctx context.Context, id string) ApiMarkTradeReadRequest {
+	return r.api.MarkTradeRead(withToken(ctx, r.token), id)
 }
 
 // Reject: Reject a trade
-func (r *TradesResource) Reject(ctx context.Context, id string) ApiTradesRejectRequest {
-	return r.api.TradesReject(withToken(ctx, r.token), id)
+func (r *TradesResource) Reject(ctx context.Context, id string) ApiRejectTradeRequest {
+	return r.api.RejectTrade(withToken(ctx, r.token), id)
 }
 
 // Retry: Retry a trade
-func (r *TradesResource) Retry(ctx context.Context, id string) ApiTradesRetryRequest {
-	return r.api.TradesRetry(withToken(ctx, r.token), id)
+func (r *TradesResource) Retry(ctx context.Context, id string) ApiRetryTradeRequest {
+	return r.api.RetryTrade(withToken(ctx, r.token), id)
 }
 
 // Unqueue: Take a trade out of the queue
-func (r *TradesResource) Unqueue(ctx context.Context, id string) ApiTradesUnqueueRequest {
-	return r.api.TradesUnqueue(withToken(ctx, r.token), id)
+func (r *TradesResource) Unqueue(ctx context.Context, id string) ApiUnqueueTradeRequest {
+	return r.api.UnqueueTrade(withToken(ctx, r.token), id)
 }
 
 // Update: Update a trade
-func (r *TradesResource) Update(ctx context.Context, id string) ApiTradesUpdateRequest {
-	return r.api.TradesUpdate(withToken(ctx, r.token), id)
+func (r *TradesResource) Update(ctx context.Context, id string) ApiUpdateTradeRequest {
+	return r.api.UpdateTrade(withToken(ctx, r.token), id)
 }

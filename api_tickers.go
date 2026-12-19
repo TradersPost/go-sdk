@@ -24,18 +24,18 @@ import (
 // TickersService Tickers service
 type TickersService service
 
-type ApiTickersGetRequest struct {
+type ApiGetTickerRequest struct {
 	ctx context.Context
 	ApiService *TickersService
 	id string
 }
 
-func (r ApiTickersGetRequest) Execute() (*Ticker, *http.Response, error) {
-	return r.ApiService.TickersGetExecute(r)
+func (r ApiGetTickerRequest) Execute() (*Ticker, *http.Response, error) {
+	return r.ApiService.GetTickerExecute(r)
 }
 
 /*
-TickersGet Get a ticker
+GetTicker Get a ticker
 
 One ticker, a futures root or a dated futures contract. A futures root carries `current_contract` and `next_contract`; a contract carries its `expiration_date`.
 
@@ -43,10 +43,10 @@ Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @param id The id of the ticker.
- @return ApiTickersGetRequest
+ @return ApiGetTickerRequest
 */
-func (a *TickersService) TickersGet(ctx context.Context, id string) ApiTickersGetRequest {
-	return ApiTickersGetRequest{
+func (a *TickersService) GetTicker(ctx context.Context, id string) ApiGetTickerRequest {
+	return ApiGetTickerRequest{
 		ApiService: a,
 		ctx: ctx,
 		id: id,
@@ -55,7 +55,7 @@ func (a *TickersService) TickersGet(ctx context.Context, id string) ApiTickersGe
 
 // Execute executes the request
 //  @return Ticker
-func (a *TickersService) TickersGetExecute(r ApiTickersGetRequest) (*Ticker, *http.Response, error) {
+func (a *TickersService) GetTickerExecute(r ApiGetTickerRequest) (*Ticker, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -63,7 +63,7 @@ func (a *TickersService) TickersGetExecute(r ApiTickersGetRequest) (*Ticker, *ht
 		localVarReturnValue  *Ticker
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TickersService.TickersGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TickersService.GetTicker")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -205,7 +205,7 @@ func (a *TickersService) TickersGetExecute(r ApiTickersGetRequest) (*Ticker, *ht
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
-type ApiTickersListRequest struct {
+type ApiListTickersRequest struct {
 	ctx context.Context
 	ApiService *TickersService
 	query *string
@@ -219,69 +219,69 @@ type ApiTickersListRequest struct {
 }
 
 // Only tickers whose name starts with this, whatever the case: &#x60;SP&#x60; finds SPY and SPX.
-func (r ApiTickersListRequest) Query(query string) ApiTickersListRequest {
+func (r ApiListTickersRequest) Query(query string) ApiListTickersRequest {
 	r.query = &query
 	return r
 }
 
 // Only tickers of this exchange: AMEX, ARCA, BATS, BELFOX, CBOE, CBOED, CBOEF, CBOT, CDE, CFE, CME, COMEX, COINBASED, CRYPTO, ENDEX, EUREX, FOREX, FTA, FTXU, HKFE, ICE, ICECRYPTO, ICEUS, ICEEU, ICEEUSOFT, IDEM, IPE, KSE, LIFEU, LMEOTC, MATIF, MEFFRV, MGE, MONEP, NASDAQ, NSE, NYBOT, NYMEX, NYSE, NYSELIFFE, OMS, OSE.JPN, OTC, PHLX, SGX, SMALL, SMFE, SNFE.
-func (r ApiTickersListRequest) Exchange(exchange Exchange) ApiTickersListRequest {
+func (r ApiListTickersRequest) Exchange(exchange Exchange) ApiListTickersRequest {
 	r.exchange = &exchange
 	return r
 }
 
 // Only tickers of this asset class: us_equity, option, index, index_options, futures, crypto, crypto_futures, forex.
-func (r ApiTickersListRequest) AssetClass(assetClass TickerAssetClass) ApiTickersListRequest {
+func (r ApiListTickersRequest) AssetClass(assetClass TickerAssetClass) ApiListTickersRequest {
 	r.assetClass = &assetClass
 	return r
 }
 
 // Only the tickers the broker of this connection account can trade, in the mode of the account.
-func (r ApiTickersListRequest) ConnectionAccountId(connectionAccountId string) ApiTickersListRequest {
+func (r ApiListTickersRequest) ConnectionAccountId(connectionAccountId string) ApiListTickersRequest {
 	r.connectionAccountId = &connectionAccountId
 	return r
 }
 
 // Which side of the connection account to read the tradable tickers for: &#x60;paper&#x60; or &#x60;live&#x60;. Only with &#x60;connection_account_id&#x60;, and only needed for a legacy connection that has both a paper and a live account.
-func (r ApiTickersListRequest) Mode(mode TradingMode) ApiTickersListRequest {
+func (r ApiListTickersRequest) Mode(mode TradingMode) ApiListTickersRequest {
 	r.mode = &mode
 	return r
 }
 
 // False (the default) lists a futures ticker as its root (ES), which carries &#x60;current_contract&#x60; and &#x60;next_contract&#x60;. True lists the dated contracts too, each with its own &#x60;expiration_date&#x60;.
-func (r ApiTickersListRequest) IncludeContracts(includeContracts bool) ApiTickersListRequest {
+func (r ApiListTickersRequest) IncludeContracts(includeContracts bool) ApiListTickersRequest {
 	r.includeContracts = &includeContracts
 	return r
 }
 
 // How many items one page holds.
-func (r ApiTickersListRequest) Limit(limit int32) ApiTickersListRequest {
+func (r ApiListTickersRequest) Limit(limit int32) ApiListTickersRequest {
 	r.limit = &limit
 	return r
 }
 
 // The cursor a previous page returned as &#x60;next_cursor&#x60;.
-func (r ApiTickersListRequest) Cursor(cursor string) ApiTickersListRequest {
+func (r ApiListTickersRequest) Cursor(cursor string) ApiListTickersRequest {
 	r.cursor = &cursor
 	return r
 }
 
-func (r ApiTickersListRequest) Execute() (*TickerList, *http.Response, error) {
-	return r.ApiService.TickersListExecute(r)
+func (r ApiListTickersRequest) Execute() (*TickerList, *http.Response, error) {
+	return r.ApiService.ListTickersExecute(r)
 }
 
 /*
-TickersList List tickers
+ListTickers List tickers
 
 The symbols TradersPost knows, the ones a signal can name, by name. Narrow them with `query`, `exchange` and `asset_class`, or with `connection_account_id` to keep only what the broker of that connection account can trade (add `mode` only for a legacy connection that holds both a paper and a live account). A futures ticker is its root (ES) with its current and next contract; send `include_contracts=true` to list the dated contracts too. Option contracts are not tickers: a stock option is its underlying ticker plus an option symbol, listed per connection account by `GET /v1/connection-accounts/{id}/options/strikes`.
 
 Needs the `read:trading` scope.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
- @return ApiTickersListRequest
+ @return ApiListTickersRequest
 */
-func (a *TickersService) TickersList(ctx context.Context) ApiTickersListRequest {
-	return ApiTickersListRequest{
+func (a *TickersService) ListTickers(ctx context.Context) ApiListTickersRequest {
+	return ApiListTickersRequest{
 		ApiService: a,
 		ctx: ctx,
 	}
@@ -289,7 +289,7 @@ func (a *TickersService) TickersList(ctx context.Context) ApiTickersListRequest 
 
 // Execute executes the request
 //  @return TickerList
-func (a *TickersService) TickersListExecute(r ApiTickersListRequest) (*TickerList, *http.Response, error) {
+func (a *TickersService) ListTickersExecute(r ApiListTickersRequest) (*TickerList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -297,7 +297,7 @@ func (a *TickersService) TickersListExecute(r ApiTickersListRequest) (*TickerLis
 		localVarReturnValue  *TickerList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TickersService.TickersList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TickersService.ListTickers")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
