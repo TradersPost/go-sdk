@@ -33,10 +33,8 @@ func baseURL(t *testing.T) string {
 	return url
 }
 
-func client(base string) *traderspost.APIClient {
-	cfg := traderspost.NewConfiguration()
-	cfg.Servers = traderspost.ServerConfigurations{{URL: base}}
-	return traderspost.NewAPIClient(cfg)
+func client(base, token string) *traderspost.Client {
+	return traderspost.NewClient(token, traderspost.WithBaseURL(base))
 }
 
 func mock(t *testing.T, base, path string) []byte {
@@ -55,9 +53,9 @@ func mock(t *testing.T, base, path string) []byte {
 
 func TestAccountGetWithTheRightTokenParsesTheAccount(t *testing.T) {
 	base := baseURL(t)
-	ctx := context.WithValue(context.Background(), traderspost.ContextAccessToken, token)
+	ctx := context.Background()
 
-	account, _, err := client(base).AccountAPI.AccountGet(ctx).Execute()
+	account, _, err := client(base, token).Account.Get(ctx).Execute()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,9 +66,9 @@ func TestAccountGetWithTheRightTokenParsesTheAccount(t *testing.T) {
 
 func TestAccountGetWithAWrongTokenRaisesTheTypedUnauthorizedError(t *testing.T) {
 	base := baseURL(t)
-	ctx := context.WithValue(context.Background(), traderspost.ContextAccessToken, "wrong-token")
+	ctx := context.Background()
 
-	_, response, err := client(base).AccountAPI.AccountGet(ctx).Execute()
+	_, response, err := client(base, "wrong-token").Account.Get(ctx).Execute()
 	var apiErr *traderspost.GenericOpenAPIError
 	if !errors.As(err, &apiErr) {
 		t.Fatalf("want a *GenericOpenAPIError, got %T: %v", err, err)
@@ -90,9 +88,9 @@ func TestAccountGetWithAWrongTokenRaisesTheTypedUnauthorizedError(t *testing.T) 
 func TestStrategiesEnableSendsTheIdempotencyKeyAndParsesTheOutcome(t *testing.T) {
 	base := baseURL(t)
 	mock(t, base, "/__reset")
-	ctx := context.WithValue(context.Background(), traderspost.ContextAccessToken, token)
+	ctx := context.Background()
 
-	outcome, _, err := client(base).StrategiesAPI.StrategiesEnable(ctx, "strat-1").IdempotencyKey("key-123").Execute()
+	outcome, _, err := client(base, token).Strategies.Enable(ctx, "strat-1").IdempotencyKey("key-123").Execute()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,9 +120,9 @@ func TestStrategiesEnableSendsTheIdempotencyKeyAndParsesTheOutcome(t *testing.T)
 func TestStrategiesEnableWithDryRunPicksThePreviewedBranch(t *testing.T) {
 	base := baseURL(t)
 	mock(t, base, "/__reset")
-	ctx := context.WithValue(context.Background(), traderspost.ContextAccessToken, token)
+	ctx := context.Background()
 
-	outcome, _, err := client(base).StrategiesAPI.StrategiesEnable(ctx, "strat-1").DryRun(true).Execute()
+	outcome, _, err := client(base, token).Strategies.Enable(ctx, "strat-1").DryRun(true).Execute()
 	if err != nil {
 		t.Fatal(err)
 	}

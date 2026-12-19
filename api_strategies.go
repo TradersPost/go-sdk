@@ -21,12 +21,12 @@ import (
 )
 
 
-// StrategiesAPIService StrategiesAPI service
-type StrategiesAPIService service
+// StrategiesService Strategies service
+type StrategiesService service
 
 type ApiStrategiesAccessDeleteManyRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	id string
 	idsInput *IdsInput
 	idempotencyKey *string
@@ -65,7 +65,7 @@ Needs the `write:config` scope.
  @param id The id of the strategy.
  @return ApiStrategiesAccessDeleteManyRequest
 */
-func (a *StrategiesAPIService) StrategiesAccessDeleteMany(ctx context.Context, id string) ApiStrategiesAccessDeleteManyRequest {
+func (a *StrategiesService) StrategiesAccessDeleteMany(ctx context.Context, id string) ApiStrategiesAccessDeleteManyRequest {
 	return ApiStrategiesAccessDeleteManyRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -75,7 +75,7 @@ func (a *StrategiesAPIService) StrategiesAccessDeleteMany(ctx context.Context, i
 
 // Execute executes the request
 //  @return StrategiesAccessDeleteManyOutcome
-func (a *StrategiesAPIService) StrategiesAccessDeleteManyExecute(r ApiStrategiesAccessDeleteManyRequest) (*StrategiesAccessDeleteManyOutcome, *http.Response, error) {
+func (a *StrategiesService) StrategiesAccessDeleteManyExecute(r ApiStrategiesAccessDeleteManyRequest) (*StrategiesAccessDeleteManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -83,7 +83,7 @@ func (a *StrategiesAPIService) StrategiesAccessDeleteManyExecute(r ApiStrategies
 		localVarReturnValue  *StrategiesAccessDeleteManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesAccessDeleteMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesAccessDeleteMany")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -297,7 +297,7 @@ func (a *StrategiesAPIService) StrategiesAccessDeleteManyExecute(r ApiStrategies
 
 type ApiStrategiesAccessGrantRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	id string
 	grantStrategyAccessInput *GrantStrategyAccessInput
 	idempotencyKey *string
@@ -336,7 +336,7 @@ Needs the `write:config` scope.
  @param id The id of the strategy.
  @return ApiStrategiesAccessGrantRequest
 */
-func (a *StrategiesAPIService) StrategiesAccessGrant(ctx context.Context, id string) ApiStrategiesAccessGrantRequest {
+func (a *StrategiesService) StrategiesAccessGrant(ctx context.Context, id string) ApiStrategiesAccessGrantRequest {
 	return ApiStrategiesAccessGrantRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -346,7 +346,7 @@ func (a *StrategiesAPIService) StrategiesAccessGrant(ctx context.Context, id str
 
 // Execute executes the request
 //  @return StrategiesAccessGrantOutcome
-func (a *StrategiesAPIService) StrategiesAccessGrantExecute(r ApiStrategiesAccessGrantRequest) (*StrategiesAccessGrantOutcome, *http.Response, error) {
+func (a *StrategiesService) StrategiesAccessGrantExecute(r ApiStrategiesAccessGrantRequest) (*StrategiesAccessGrantOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -354,7 +354,7 @@ func (a *StrategiesAPIService) StrategiesAccessGrantExecute(r ApiStrategiesAcces
 		localVarReturnValue  *StrategiesAccessGrantOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesAccessGrant")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesAccessGrant")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -568,7 +568,7 @@ func (a *StrategiesAPIService) StrategiesAccessGrantExecute(r ApiStrategiesAcces
 
 type ApiStrategiesAccessListRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	id string
 	limit *int32
 	cursor *string
@@ -601,7 +601,7 @@ Needs the `read:trading` scope.
  @param id The id of the strategy.
  @return ApiStrategiesAccessListRequest
 */
-func (a *StrategiesAPIService) StrategiesAccessList(ctx context.Context, id string) ApiStrategiesAccessListRequest {
+func (a *StrategiesService) StrategiesAccessList(ctx context.Context, id string) ApiStrategiesAccessListRequest {
 	return ApiStrategiesAccessListRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -611,7 +611,7 @@ func (a *StrategiesAPIService) StrategiesAccessList(ctx context.Context, id stri
 
 // Execute executes the request
 //  @return StrategyAccessList
-func (a *StrategiesAPIService) StrategiesAccessListExecute(r ApiStrategiesAccessListRequest) (*StrategyAccessList, *http.Response, error) {
+func (a *StrategiesService) StrategiesAccessListExecute(r ApiStrategiesAccessListRequest) (*StrategyAccessList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -619,7 +619,7 @@ func (a *StrategiesAPIService) StrategiesAccessListExecute(r ApiStrategiesAccess
 		localVarReturnValue  *StrategyAccessList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesAccessList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesAccessList")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -795,7 +795,7 @@ func (a *StrategiesAPIService) StrategiesAccessListExecute(r ApiStrategiesAccess
 
 type ApiStrategiesCreateRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	createStrategyInput *CreateStrategyInput
 	idempotencyKey *string
 	dryRun *bool
@@ -834,7 +834,7 @@ Needs, by what the call acts on, one of: nothing more; `write:trading:paper`.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiStrategiesCreateRequest
 */
-func (a *StrategiesAPIService) StrategiesCreate(ctx context.Context) ApiStrategiesCreateRequest {
+func (a *StrategiesService) StrategiesCreate(ctx context.Context) ApiStrategiesCreateRequest {
 	return ApiStrategiesCreateRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -843,7 +843,7 @@ func (a *StrategiesAPIService) StrategiesCreate(ctx context.Context) ApiStrategi
 
 // Execute executes the request
 //  @return StrategiesCreatePreviewed
-func (a *StrategiesAPIService) StrategiesCreateExecute(r ApiStrategiesCreateRequest) (*StrategiesCreatePreviewed, *http.Response, error) {
+func (a *StrategiesService) StrategiesCreateExecute(r ApiStrategiesCreateRequest) (*StrategiesCreatePreviewed, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -851,7 +851,7 @@ func (a *StrategiesAPIService) StrategiesCreateExecute(r ApiStrategiesCreateRequ
 		localVarReturnValue  *StrategiesCreatePreviewed
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesCreate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesCreate")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1053,7 +1053,7 @@ func (a *StrategiesAPIService) StrategiesCreateExecute(r ApiStrategiesCreateRequ
 
 type ApiStrategiesDeleteRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -1088,7 +1088,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the strategy.
  @return ApiStrategiesDeleteRequest
 */
-func (a *StrategiesAPIService) StrategiesDelete(ctx context.Context, id string) ApiStrategiesDeleteRequest {
+func (a *StrategiesService) StrategiesDelete(ctx context.Context, id string) ApiStrategiesDeleteRequest {
 	return ApiStrategiesDeleteRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1098,7 +1098,7 @@ func (a *StrategiesAPIService) StrategiesDelete(ctx context.Context, id string) 
 
 // Execute executes the request
 //  @return StrategiesDeleteOutcome
-func (a *StrategiesAPIService) StrategiesDeleteExecute(r ApiStrategiesDeleteRequest) (*StrategiesDeleteOutcome, *http.Response, error) {
+func (a *StrategiesService) StrategiesDeleteExecute(r ApiStrategiesDeleteRequest) (*StrategiesDeleteOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodDelete
 		localVarPostBody     interface{}
@@ -1106,7 +1106,7 @@ func (a *StrategiesAPIService) StrategiesDeleteExecute(r ApiStrategiesDeleteRequ
 		localVarReturnValue  *StrategiesDeleteOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesDelete")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesDelete")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1293,7 +1293,7 @@ func (a *StrategiesAPIService) StrategiesDeleteExecute(r ApiStrategiesDeleteRequ
 
 type ApiStrategiesDeleteManyRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	idsInput *IdsInput
 	idempotencyKey *string
 	dryRun *bool
@@ -1332,7 +1332,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiStrategiesDeleteManyRequest
 */
-func (a *StrategiesAPIService) StrategiesDeleteMany(ctx context.Context) ApiStrategiesDeleteManyRequest {
+func (a *StrategiesService) StrategiesDeleteMany(ctx context.Context) ApiStrategiesDeleteManyRequest {
 	return ApiStrategiesDeleteManyRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1341,7 +1341,7 @@ func (a *StrategiesAPIService) StrategiesDeleteMany(ctx context.Context) ApiStra
 
 // Execute executes the request
 //  @return StrategiesDeleteManyOutcome
-func (a *StrategiesAPIService) StrategiesDeleteManyExecute(r ApiStrategiesDeleteManyRequest) (*StrategiesDeleteManyOutcome, *http.Response, error) {
+func (a *StrategiesService) StrategiesDeleteManyExecute(r ApiStrategiesDeleteManyRequest) (*StrategiesDeleteManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1349,7 +1349,7 @@ func (a *StrategiesAPIService) StrategiesDeleteManyExecute(r ApiStrategiesDelete
 		localVarReturnValue  *StrategiesDeleteManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesDeleteMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesDeleteMany")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1562,7 +1562,7 @@ func (a *StrategiesAPIService) StrategiesDeleteManyExecute(r ApiStrategiesDelete
 
 type ApiStrategiesDisableRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -1597,7 +1597,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the strategy.
  @return ApiStrategiesDisableRequest
 */
-func (a *StrategiesAPIService) StrategiesDisable(ctx context.Context, id string) ApiStrategiesDisableRequest {
+func (a *StrategiesService) StrategiesDisable(ctx context.Context, id string) ApiStrategiesDisableRequest {
 	return ApiStrategiesDisableRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1607,7 +1607,7 @@ func (a *StrategiesAPIService) StrategiesDisable(ctx context.Context, id string)
 
 // Execute executes the request
 //  @return StrategiesDisableOutcome
-func (a *StrategiesAPIService) StrategiesDisableExecute(r ApiStrategiesDisableRequest) (*StrategiesDisableOutcome, *http.Response, error) {
+func (a *StrategiesService) StrategiesDisableExecute(r ApiStrategiesDisableRequest) (*StrategiesDisableOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1615,7 +1615,7 @@ func (a *StrategiesAPIService) StrategiesDisableExecute(r ApiStrategiesDisableRe
 		localVarReturnValue  *StrategiesDisableOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesDisable")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesDisable")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1802,7 +1802,7 @@ func (a *StrategiesAPIService) StrategiesDisableExecute(r ApiStrategiesDisableRe
 
 type ApiStrategiesDisableManyRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	idsInput *IdsInput
 	idempotencyKey *string
 	dryRun *bool
@@ -1841,7 +1841,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiStrategiesDisableManyRequest
 */
-func (a *StrategiesAPIService) StrategiesDisableMany(ctx context.Context) ApiStrategiesDisableManyRequest {
+func (a *StrategiesService) StrategiesDisableMany(ctx context.Context) ApiStrategiesDisableManyRequest {
 	return ApiStrategiesDisableManyRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1850,7 +1850,7 @@ func (a *StrategiesAPIService) StrategiesDisableMany(ctx context.Context) ApiStr
 
 // Execute executes the request
 //  @return StrategiesDisableManyOutcome
-func (a *StrategiesAPIService) StrategiesDisableManyExecute(r ApiStrategiesDisableManyRequest) (*StrategiesDisableManyOutcome, *http.Response, error) {
+func (a *StrategiesService) StrategiesDisableManyExecute(r ApiStrategiesDisableManyRequest) (*StrategiesDisableManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1858,7 +1858,7 @@ func (a *StrategiesAPIService) StrategiesDisableManyExecute(r ApiStrategiesDisab
 		localVarReturnValue  *StrategiesDisableManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesDisableMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesDisableMany")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2071,7 +2071,7 @@ func (a *StrategiesAPIService) StrategiesDisableManyExecute(r ApiStrategiesDisab
 
 type ApiStrategiesEnableRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -2106,7 +2106,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the strategy.
  @return ApiStrategiesEnableRequest
 */
-func (a *StrategiesAPIService) StrategiesEnable(ctx context.Context, id string) ApiStrategiesEnableRequest {
+func (a *StrategiesService) StrategiesEnable(ctx context.Context, id string) ApiStrategiesEnableRequest {
 	return ApiStrategiesEnableRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -2116,7 +2116,7 @@ func (a *StrategiesAPIService) StrategiesEnable(ctx context.Context, id string) 
 
 // Execute executes the request
 //  @return StrategiesEnableOutcome
-func (a *StrategiesAPIService) StrategiesEnableExecute(r ApiStrategiesEnableRequest) (*StrategiesEnableOutcome, *http.Response, error) {
+func (a *StrategiesService) StrategiesEnableExecute(r ApiStrategiesEnableRequest) (*StrategiesEnableOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -2124,7 +2124,7 @@ func (a *StrategiesAPIService) StrategiesEnableExecute(r ApiStrategiesEnableRequ
 		localVarReturnValue  *StrategiesEnableOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesEnable")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesEnable")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2311,7 +2311,7 @@ func (a *StrategiesAPIService) StrategiesEnableExecute(r ApiStrategiesEnableRequ
 
 type ApiStrategiesEnableManyRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	idsInput *IdsInput
 	idempotencyKey *string
 	dryRun *bool
@@ -2350,7 +2350,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiStrategiesEnableManyRequest
 */
-func (a *StrategiesAPIService) StrategiesEnableMany(ctx context.Context) ApiStrategiesEnableManyRequest {
+func (a *StrategiesService) StrategiesEnableMany(ctx context.Context) ApiStrategiesEnableManyRequest {
 	return ApiStrategiesEnableManyRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -2359,7 +2359,7 @@ func (a *StrategiesAPIService) StrategiesEnableMany(ctx context.Context) ApiStra
 
 // Execute executes the request
 //  @return StrategiesEnableManyOutcome
-func (a *StrategiesAPIService) StrategiesEnableManyExecute(r ApiStrategiesEnableManyRequest) (*StrategiesEnableManyOutcome, *http.Response, error) {
+func (a *StrategiesService) StrategiesEnableManyExecute(r ApiStrategiesEnableManyRequest) (*StrategiesEnableManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -2367,7 +2367,7 @@ func (a *StrategiesAPIService) StrategiesEnableManyExecute(r ApiStrategiesEnable
 		localVarReturnValue  *StrategiesEnableManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesEnableMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesEnableMany")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2580,7 +2580,7 @@ func (a *StrategiesAPIService) StrategiesEnableManyExecute(r ApiStrategiesEnable
 
 type ApiStrategiesGetRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	id string
 }
 
@@ -2599,7 +2599,7 @@ Needs the `read:trading` scope.
  @param id The id of the strategy.
  @return ApiStrategiesGetRequest
 */
-func (a *StrategiesAPIService) StrategiesGet(ctx context.Context, id string) ApiStrategiesGetRequest {
+func (a *StrategiesService) StrategiesGet(ctx context.Context, id string) ApiStrategiesGetRequest {
 	return ApiStrategiesGetRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -2609,7 +2609,7 @@ func (a *StrategiesAPIService) StrategiesGet(ctx context.Context, id string) Api
 
 // Execute executes the request
 //  @return Strategy
-func (a *StrategiesAPIService) StrategiesGetExecute(r ApiStrategiesGetRequest) (*Strategy, *http.Response, error) {
+func (a *StrategiesService) StrategiesGetExecute(r ApiStrategiesGetRequest) (*Strategy, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -2617,7 +2617,7 @@ func (a *StrategiesAPIService) StrategiesGetExecute(r ApiStrategiesGetRequest) (
 		localVarReturnValue  *Strategy
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesGet")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2761,7 +2761,7 @@ func (a *StrategiesAPIService) StrategiesGetExecute(r ApiStrategiesGetRequest) (
 
 type ApiStrategiesListRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	owned *bool
 	name *string
 	symbol *string
@@ -2862,7 +2862,7 @@ Needs the `read:trading` scope.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiStrategiesListRequest
 */
-func (a *StrategiesAPIService) StrategiesList(ctx context.Context) ApiStrategiesListRequest {
+func (a *StrategiesService) StrategiesList(ctx context.Context) ApiStrategiesListRequest {
 	return ApiStrategiesListRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -2871,7 +2871,7 @@ func (a *StrategiesAPIService) StrategiesList(ctx context.Context) ApiStrategies
 
 // Execute executes the request
 //  @return StrategyList
-func (a *StrategiesAPIService) StrategiesListExecute(r ApiStrategiesListRequest) (*StrategyList, *http.Response, error) {
+func (a *StrategiesService) StrategiesListExecute(r ApiStrategiesListRequest) (*StrategyList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -2879,7 +2879,7 @@ func (a *StrategiesAPIService) StrategiesListExecute(r ApiStrategiesListRequest)
 		localVarReturnValue  *StrategyList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesList")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -3084,7 +3084,7 @@ func (a *StrategiesAPIService) StrategiesListExecute(r ApiStrategiesListRequest)
 
 type ApiStrategiesUpdateRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -3125,7 +3125,7 @@ Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `w
  @param id The id of the strategy.
  @return ApiStrategiesUpdateRequest
 */
-func (a *StrategiesAPIService) StrategiesUpdate(ctx context.Context, id string) ApiStrategiesUpdateRequest {
+func (a *StrategiesService) StrategiesUpdate(ctx context.Context, id string) ApiStrategiesUpdateRequest {
 	return ApiStrategiesUpdateRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -3135,7 +3135,7 @@ func (a *StrategiesAPIService) StrategiesUpdate(ctx context.Context, id string) 
 
 // Execute executes the request
 //  @return StrategiesUpdateOutcome
-func (a *StrategiesAPIService) StrategiesUpdateExecute(r ApiStrategiesUpdateRequest) (*StrategiesUpdateOutcome, *http.Response, error) {
+func (a *StrategiesService) StrategiesUpdateExecute(r ApiStrategiesUpdateRequest) (*StrategiesUpdateOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPatch
 		localVarPostBody     interface{}
@@ -3143,7 +3143,7 @@ func (a *StrategiesAPIService) StrategiesUpdateExecute(r ApiStrategiesUpdateRequ
 		localVarReturnValue  *StrategiesUpdateOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesUpdate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesUpdate")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -3354,7 +3354,7 @@ func (a *StrategiesAPIService) StrategiesUpdateExecute(r ApiStrategiesUpdateRequ
 
 type ApiStrategiesWebhookGetRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	id string
 }
 
@@ -3375,7 +3375,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the strategy.
  @return ApiStrategiesWebhookGetRequest
 */
-func (a *StrategiesAPIService) StrategiesWebhookGet(ctx context.Context, id string) ApiStrategiesWebhookGetRequest {
+func (a *StrategiesService) StrategiesWebhookGet(ctx context.Context, id string) ApiStrategiesWebhookGetRequest {
 	return ApiStrategiesWebhookGetRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -3385,7 +3385,7 @@ func (a *StrategiesAPIService) StrategiesWebhookGet(ctx context.Context, id stri
 
 // Execute executes the request
 //  @return WebhookUrl
-func (a *StrategiesAPIService) StrategiesWebhookGetExecute(r ApiStrategiesWebhookGetRequest) (*WebhookUrl, *http.Response, error) {
+func (a *StrategiesService) StrategiesWebhookGetExecute(r ApiStrategiesWebhookGetRequest) (*WebhookUrl, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -3393,7 +3393,7 @@ func (a *StrategiesAPIService) StrategiesWebhookGetExecute(r ApiStrategiesWebhoo
 		localVarReturnValue  *WebhookUrl
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesWebhookGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesWebhookGet")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -3548,7 +3548,7 @@ func (a *StrategiesAPIService) StrategiesWebhookGetExecute(r ApiStrategiesWebhoo
 
 type ApiStrategiesWebhookRotateRequest struct {
 	ctx context.Context
-	ApiService *StrategiesAPIService
+	ApiService *StrategiesService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -3583,7 +3583,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the strategy.
  @return ApiStrategiesWebhookRotateRequest
 */
-func (a *StrategiesAPIService) StrategiesWebhookRotate(ctx context.Context, id string) ApiStrategiesWebhookRotateRequest {
+func (a *StrategiesService) StrategiesWebhookRotate(ctx context.Context, id string) ApiStrategiesWebhookRotateRequest {
 	return ApiStrategiesWebhookRotateRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -3593,7 +3593,7 @@ func (a *StrategiesAPIService) StrategiesWebhookRotate(ctx context.Context, id s
 
 // Execute executes the request
 //  @return StrategiesWebhookRotateOutcome
-func (a *StrategiesAPIService) StrategiesWebhookRotateExecute(r ApiStrategiesWebhookRotateRequest) (*StrategiesWebhookRotateOutcome, *http.Response, error) {
+func (a *StrategiesService) StrategiesWebhookRotateExecute(r ApiStrategiesWebhookRotateRequest) (*StrategiesWebhookRotateOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -3601,7 +3601,7 @@ func (a *StrategiesAPIService) StrategiesWebhookRotateExecute(r ApiStrategiesWeb
 		localVarReturnValue  *StrategiesWebhookRotateOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesAPIService.StrategiesWebhookRotate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StrategiesService.StrategiesWebhookRotate")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

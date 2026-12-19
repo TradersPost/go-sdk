@@ -21,12 +21,12 @@ import (
 )
 
 
-// OptionsAPIService OptionsAPI service
-type OptionsAPIService service
+// OptionsService Options service
+type OptionsService service
 
 type ApiConnectionAccountsOptionsExpirationsListRequest struct {
 	ctx context.Context
-	ApiService *OptionsAPIService
+	ApiService *OptionsService
 	id string
 	symbol *string
 	expirationType *ExpirationType
@@ -66,7 +66,7 @@ Needs the `read:trading` scope.
  @param id The id of the connection account.
  @return ApiConnectionAccountsOptionsExpirationsListRequest
 */
-func (a *OptionsAPIService) ConnectionAccountsOptionsExpirationsList(ctx context.Context, id string) ApiConnectionAccountsOptionsExpirationsListRequest {
+func (a *OptionsService) ConnectionAccountsOptionsExpirationsList(ctx context.Context, id string) ApiConnectionAccountsOptionsExpirationsListRequest {
 	return ApiConnectionAccountsOptionsExpirationsListRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -76,7 +76,7 @@ func (a *OptionsAPIService) ConnectionAccountsOptionsExpirationsList(ctx context
 
 // Execute executes the request
 //  @return OptionExpirations
-func (a *OptionsAPIService) ConnectionAccountsOptionsExpirationsListExecute(r ApiConnectionAccountsOptionsExpirationsListRequest) (*OptionExpirations, *http.Response, error) {
+func (a *OptionsService) ConnectionAccountsOptionsExpirationsListExecute(r ApiConnectionAccountsOptionsExpirationsListRequest) (*OptionExpirations, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -84,7 +84,7 @@ func (a *OptionsAPIService) ConnectionAccountsOptionsExpirationsListExecute(r Ap
 		localVarReturnValue  *OptionExpirations
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OptionsAPIService.ConnectionAccountsOptionsExpirationsList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OptionsService.ConnectionAccountsOptionsExpirationsList")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -285,7 +285,7 @@ func (a *OptionsAPIService) ConnectionAccountsOptionsExpirationsListExecute(r Ap
 
 type ApiConnectionAccountsOptionsStrikesListRequest struct {
 	ctx context.Context
-	ApiService *OptionsAPIService
+	ApiService *OptionsService
 	id string
 	symbol *string
 	expirationDate *string
@@ -346,7 +346,7 @@ Needs the `read:trading` scope.
  @param id The id of the connection account.
  @return ApiConnectionAccountsOptionsStrikesListRequest
 */
-func (a *OptionsAPIService) ConnectionAccountsOptionsStrikesList(ctx context.Context, id string) ApiConnectionAccountsOptionsStrikesListRequest {
+func (a *OptionsService) ConnectionAccountsOptionsStrikesList(ctx context.Context, id string) ApiConnectionAccountsOptionsStrikesListRequest {
 	return ApiConnectionAccountsOptionsStrikesListRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -356,7 +356,7 @@ func (a *OptionsAPIService) ConnectionAccountsOptionsStrikesList(ctx context.Con
 
 // Execute executes the request
 //  @return OptionStrikes
-func (a *OptionsAPIService) ConnectionAccountsOptionsStrikesListExecute(r ApiConnectionAccountsOptionsStrikesListRequest) (*OptionStrikes, *http.Response, error) {
+func (a *OptionsService) ConnectionAccountsOptionsStrikesListExecute(r ApiConnectionAccountsOptionsStrikesListRequest) (*OptionStrikes, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -364,7 +364,7 @@ func (a *OptionsAPIService) ConnectionAccountsOptionsStrikesListExecute(r ApiCon
 		localVarReturnValue  *OptionStrikes
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OptionsAPIService.ConnectionAccountsOptionsStrikesList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OptionsService.ConnectionAccountsOptionsStrikesList")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

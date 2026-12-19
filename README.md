@@ -40,10 +40,9 @@ import (
 )
 
 func main() {
-	client := traderspost.NewAPIClient(traderspost.NewConfiguration())
-	ctx := context.WithValue(context.Background(), traderspost.ContextAccessToken, os.Getenv("TRADERSPOST_TOKEN"))
+	client := traderspost.NewClient(os.Getenv("TRADERSPOST_TOKEN"))
 
-	strategies, _, err := client.StrategiesAPI.StrategiesList(ctx).Owned(true).Execute()
+	strategies, _, err := client.Strategies.List(context.Background()).Owned(true).Execute()
 	if err != nil {
 		panic(err)
 	}
@@ -53,9 +52,17 @@ func main() {
 }
 ```
 
-## Generated client
+## The client
 
-This SDK is the code OpenAPI Generator writes from the API description, as it is: one class or module per tag of the API (`strategies`, `orders`, `connection-accounts`) with one method per operation. It does not retry, paginate or add an `Idempotency-Key` for you: send the header on a write you may repeat (see the API's idempotency rules) and pass `next_cursor` back as `cursor` to read the next page.
+`traderspost.NewClient(token)` is the entry point (`traderspost.WithBaseURL(url)` points it at another host, `traderspost.WithHTTPClient(c)` sets the HTTP client). It has one field per group of the API (`Account`, `Strategies`, `Orders`, `ConnectionAccounts`, ...) with one method per operation, named for what it does. A method takes a context and the path parameters, and returns a request: set the optional parameters on it and call `Execute()`, which answers the result, the HTTP response and an error.
+
+```go
+account, _, err := client.Account.Get(ctx).Execute()
+enabled, _, err := client.Strategies.Enable(ctx, id).DryRun(true).Execute()
+order, _, err := client.Orders.Create(ctx, accountID).CreateOrderInput(input).Execute()
+```
+
+Requests and responses are the types of the package (`Account`, `StrategyList`, ...), and a failed call returns a `*traderspost.GenericOpenAPIError` whose `Model()` is the `application/problem+json` body (`traderspost.Problem`). The SDK does not retry, paginate or add an `Idempotency-Key` for you: send the header on a write you may repeat (see the API's idempotency rules) and pass `next_cursor` back as `cursor` to read the next page.
 
 ## Safe trading
 

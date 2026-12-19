@@ -21,12 +21,12 @@ import (
 )
 
 
-// TickersAPIService TickersAPI service
-type TickersAPIService service
+// TickersService Tickers service
+type TickersService service
 
 type ApiTickersGetRequest struct {
 	ctx context.Context
-	ApiService *TickersAPIService
+	ApiService *TickersService
 	id string
 }
 
@@ -45,7 +45,7 @@ Needs the `read:trading` scope.
  @param id The id of the ticker.
  @return ApiTickersGetRequest
 */
-func (a *TickersAPIService) TickersGet(ctx context.Context, id string) ApiTickersGetRequest {
+func (a *TickersService) TickersGet(ctx context.Context, id string) ApiTickersGetRequest {
 	return ApiTickersGetRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -55,7 +55,7 @@ func (a *TickersAPIService) TickersGet(ctx context.Context, id string) ApiTicker
 
 // Execute executes the request
 //  @return Ticker
-func (a *TickersAPIService) TickersGetExecute(r ApiTickersGetRequest) (*Ticker, *http.Response, error) {
+func (a *TickersService) TickersGetExecute(r ApiTickersGetRequest) (*Ticker, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -63,7 +63,7 @@ func (a *TickersAPIService) TickersGetExecute(r ApiTickersGetRequest) (*Ticker, 
 		localVarReturnValue  *Ticker
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TickersAPIService.TickersGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TickersService.TickersGet")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -207,7 +207,7 @@ func (a *TickersAPIService) TickersGetExecute(r ApiTickersGetRequest) (*Ticker, 
 
 type ApiTickersListRequest struct {
 	ctx context.Context
-	ApiService *TickersAPIService
+	ApiService *TickersService
 	query *string
 	exchange *Exchange
 	assetClass *TickerAssetClass
@@ -280,7 +280,7 @@ Needs the `read:trading` scope.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiTickersListRequest
 */
-func (a *TickersAPIService) TickersList(ctx context.Context) ApiTickersListRequest {
+func (a *TickersService) TickersList(ctx context.Context) ApiTickersListRequest {
 	return ApiTickersListRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -289,7 +289,7 @@ func (a *TickersAPIService) TickersList(ctx context.Context) ApiTickersListReque
 
 // Execute executes the request
 //  @return TickerList
-func (a *TickersAPIService) TickersListExecute(r ApiTickersListRequest) (*TickerList, *http.Response, error) {
+func (a *TickersService) TickersListExecute(r ApiTickersListRequest) (*TickerList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -297,7 +297,7 @@ func (a *TickersAPIService) TickersListExecute(r ApiTickersListRequest) (*Ticker
 		localVarReturnValue  *TickerList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TickersAPIService.TickersList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TickersService.TickersList")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

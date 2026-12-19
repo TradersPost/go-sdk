@@ -21,12 +21,12 @@ import (
 )
 
 
-// QuotesAPIService QuotesAPI service
-type QuotesAPIService service
+// QuotesService Quotes service
+type QuotesService service
 
 type ApiConnectionAccountsQuotesGetRequest struct {
 	ctx context.Context
-	ApiService *QuotesAPIService
+	ApiService *QuotesService
 	id string
 	symbol *string
 	assetClass *TickerAssetClass
@@ -66,7 +66,7 @@ Needs the `read:trading` scope.
  @param id The id of the connection account.
  @return ApiConnectionAccountsQuotesGetRequest
 */
-func (a *QuotesAPIService) ConnectionAccountsQuotesGet(ctx context.Context, id string) ApiConnectionAccountsQuotesGetRequest {
+func (a *QuotesService) ConnectionAccountsQuotesGet(ctx context.Context, id string) ApiConnectionAccountsQuotesGetRequest {
 	return ApiConnectionAccountsQuotesGetRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -76,7 +76,7 @@ func (a *QuotesAPIService) ConnectionAccountsQuotesGet(ctx context.Context, id s
 
 // Execute executes the request
 //  @return Quote
-func (a *QuotesAPIService) ConnectionAccountsQuotesGetExecute(r ApiConnectionAccountsQuotesGetRequest) (*Quote, *http.Response, error) {
+func (a *QuotesService) ConnectionAccountsQuotesGetExecute(r ApiConnectionAccountsQuotesGetRequest) (*Quote, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -84,7 +84,7 @@ func (a *QuotesAPIService) ConnectionAccountsQuotesGetExecute(r ApiConnectionAcc
 		localVarReturnValue  *Quote
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "QuotesAPIService.ConnectionAccountsQuotesGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "QuotesService.ConnectionAccountsQuotesGet")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -285,7 +285,7 @@ func (a *QuotesAPIService) ConnectionAccountsQuotesGetExecute(r ApiConnectionAcc
 
 type ApiConnectionAccountsQuotesListRequest struct {
 	ctx context.Context
-	ApiService *QuotesAPIService
+	ApiService *QuotesService
 	id string
 	symbols *string
 	assetClass *TickerAssetClass
@@ -310,7 +310,7 @@ func (r ApiConnectionAccountsQuotesListRequest) Mode(mode TradingMode) ApiConnec
 	return r
 }
 
-func (r ApiConnectionAccountsQuotesListRequest) Execute() (*Quotes, *http.Response, error) {
+func (r ApiConnectionAccountsQuotesListRequest) Execute() (*QuoteList, *http.Response, error) {
 	return r.ApiService.ConnectionAccountsQuotesListExecute(r)
 }
 
@@ -325,7 +325,7 @@ Needs the `read:trading` scope.
  @param id The id of the connection account.
  @return ApiConnectionAccountsQuotesListRequest
 */
-func (a *QuotesAPIService) ConnectionAccountsQuotesList(ctx context.Context, id string) ApiConnectionAccountsQuotesListRequest {
+func (a *QuotesService) ConnectionAccountsQuotesList(ctx context.Context, id string) ApiConnectionAccountsQuotesListRequest {
 	return ApiConnectionAccountsQuotesListRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -334,16 +334,16 @@ func (a *QuotesAPIService) ConnectionAccountsQuotesList(ctx context.Context, id 
 }
 
 // Execute executes the request
-//  @return Quotes
-func (a *QuotesAPIService) ConnectionAccountsQuotesListExecute(r ApiConnectionAccountsQuotesListRequest) (*Quotes, *http.Response, error) {
+//  @return QuoteList
+func (a *QuotesService) ConnectionAccountsQuotesListExecute(r ApiConnectionAccountsQuotesListRequest) (*QuoteList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
 		formFiles            []formFile
-		localVarReturnValue  *Quotes
+		localVarReturnValue  *QuoteList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "QuotesAPIService.ConnectionAccountsQuotesList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "QuotesService.ConnectionAccountsQuotesList")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

@@ -21,12 +21,12 @@ import (
 )
 
 
-// SubscriptionsAPIService SubscriptionsAPI service
-type SubscriptionsAPIService service
+// SubscriptionsService Subscriptions service
+type SubscriptionsService service
 
 type ApiSubscriptionsCreateRequest struct {
 	ctx context.Context
-	ApiService *SubscriptionsAPIService
+	ApiService *SubscriptionsService
 	createSubscriptionInput *CreateSubscriptionInput
 	idempotencyKey *string
 	dryRun *bool
@@ -65,7 +65,7 @@ Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `w
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiSubscriptionsCreateRequest
 */
-func (a *SubscriptionsAPIService) SubscriptionsCreate(ctx context.Context) ApiSubscriptionsCreateRequest {
+func (a *SubscriptionsService) SubscriptionsCreate(ctx context.Context) ApiSubscriptionsCreateRequest {
 	return ApiSubscriptionsCreateRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -74,7 +74,7 @@ func (a *SubscriptionsAPIService) SubscriptionsCreate(ctx context.Context) ApiSu
 
 // Execute executes the request
 //  @return SubscriptionsCreatePreviewed
-func (a *SubscriptionsAPIService) SubscriptionsCreateExecute(r ApiSubscriptionsCreateRequest) (*SubscriptionsCreatePreviewed, *http.Response, error) {
+func (a *SubscriptionsService) SubscriptionsCreateExecute(r ApiSubscriptionsCreateRequest) (*SubscriptionsCreatePreviewed, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -82,7 +82,7 @@ func (a *SubscriptionsAPIService) SubscriptionsCreateExecute(r ApiSubscriptionsC
 		localVarReturnValue  *SubscriptionsCreatePreviewed
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsAPIService.SubscriptionsCreate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsCreate")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -284,7 +284,7 @@ func (a *SubscriptionsAPIService) SubscriptionsCreateExecute(r ApiSubscriptionsC
 
 type ApiSubscriptionsDeleteRequest struct {
 	ctx context.Context
-	ApiService *SubscriptionsAPIService
+	ApiService *SubscriptionsService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -319,7 +319,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the subscription.
  @return ApiSubscriptionsDeleteRequest
 */
-func (a *SubscriptionsAPIService) SubscriptionsDelete(ctx context.Context, id string) ApiSubscriptionsDeleteRequest {
+func (a *SubscriptionsService) SubscriptionsDelete(ctx context.Context, id string) ApiSubscriptionsDeleteRequest {
 	return ApiSubscriptionsDeleteRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -329,7 +329,7 @@ func (a *SubscriptionsAPIService) SubscriptionsDelete(ctx context.Context, id st
 
 // Execute executes the request
 //  @return SubscriptionsDeleteOutcome
-func (a *SubscriptionsAPIService) SubscriptionsDeleteExecute(r ApiSubscriptionsDeleteRequest) (*SubscriptionsDeleteOutcome, *http.Response, error) {
+func (a *SubscriptionsService) SubscriptionsDeleteExecute(r ApiSubscriptionsDeleteRequest) (*SubscriptionsDeleteOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodDelete
 		localVarPostBody     interface{}
@@ -337,7 +337,7 @@ func (a *SubscriptionsAPIService) SubscriptionsDeleteExecute(r ApiSubscriptionsD
 		localVarReturnValue  *SubscriptionsDeleteOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsAPIService.SubscriptionsDelete")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsDelete")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -524,7 +524,7 @@ func (a *SubscriptionsAPIService) SubscriptionsDeleteExecute(r ApiSubscriptionsD
 
 type ApiSubscriptionsDeleteManyRequest struct {
 	ctx context.Context
-	ApiService *SubscriptionsAPIService
+	ApiService *SubscriptionsService
 	idsInput *IdsInput
 	idempotencyKey *string
 	dryRun *bool
@@ -563,7 +563,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiSubscriptionsDeleteManyRequest
 */
-func (a *SubscriptionsAPIService) SubscriptionsDeleteMany(ctx context.Context) ApiSubscriptionsDeleteManyRequest {
+func (a *SubscriptionsService) SubscriptionsDeleteMany(ctx context.Context) ApiSubscriptionsDeleteManyRequest {
 	return ApiSubscriptionsDeleteManyRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -572,7 +572,7 @@ func (a *SubscriptionsAPIService) SubscriptionsDeleteMany(ctx context.Context) A
 
 // Execute executes the request
 //  @return SubscriptionsDeleteManyOutcome
-func (a *SubscriptionsAPIService) SubscriptionsDeleteManyExecute(r ApiSubscriptionsDeleteManyRequest) (*SubscriptionsDeleteManyOutcome, *http.Response, error) {
+func (a *SubscriptionsService) SubscriptionsDeleteManyExecute(r ApiSubscriptionsDeleteManyRequest) (*SubscriptionsDeleteManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -580,7 +580,7 @@ func (a *SubscriptionsAPIService) SubscriptionsDeleteManyExecute(r ApiSubscripti
 		localVarReturnValue  *SubscriptionsDeleteManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsAPIService.SubscriptionsDeleteMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsDeleteMany")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -793,7 +793,7 @@ func (a *SubscriptionsAPIService) SubscriptionsDeleteManyExecute(r ApiSubscripti
 
 type ApiSubscriptionsDisableRequest struct {
 	ctx context.Context
-	ApiService *SubscriptionsAPIService
+	ApiService *SubscriptionsService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -828,7 +828,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the subscription.
  @return ApiSubscriptionsDisableRequest
 */
-func (a *SubscriptionsAPIService) SubscriptionsDisable(ctx context.Context, id string) ApiSubscriptionsDisableRequest {
+func (a *SubscriptionsService) SubscriptionsDisable(ctx context.Context, id string) ApiSubscriptionsDisableRequest {
 	return ApiSubscriptionsDisableRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -838,7 +838,7 @@ func (a *SubscriptionsAPIService) SubscriptionsDisable(ctx context.Context, id s
 
 // Execute executes the request
 //  @return SubscriptionsDisableOutcome
-func (a *SubscriptionsAPIService) SubscriptionsDisableExecute(r ApiSubscriptionsDisableRequest) (*SubscriptionsDisableOutcome, *http.Response, error) {
+func (a *SubscriptionsService) SubscriptionsDisableExecute(r ApiSubscriptionsDisableRequest) (*SubscriptionsDisableOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -846,7 +846,7 @@ func (a *SubscriptionsAPIService) SubscriptionsDisableExecute(r ApiSubscriptions
 		localVarReturnValue  *SubscriptionsDisableOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsAPIService.SubscriptionsDisable")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsDisable")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1033,7 +1033,7 @@ func (a *SubscriptionsAPIService) SubscriptionsDisableExecute(r ApiSubscriptions
 
 type ApiSubscriptionsDisableManyRequest struct {
 	ctx context.Context
-	ApiService *SubscriptionsAPIService
+	ApiService *SubscriptionsService
 	idsInput *IdsInput
 	idempotencyKey *string
 	dryRun *bool
@@ -1072,7 +1072,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiSubscriptionsDisableManyRequest
 */
-func (a *SubscriptionsAPIService) SubscriptionsDisableMany(ctx context.Context) ApiSubscriptionsDisableManyRequest {
+func (a *SubscriptionsService) SubscriptionsDisableMany(ctx context.Context) ApiSubscriptionsDisableManyRequest {
 	return ApiSubscriptionsDisableManyRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1081,7 +1081,7 @@ func (a *SubscriptionsAPIService) SubscriptionsDisableMany(ctx context.Context) 
 
 // Execute executes the request
 //  @return SubscriptionsDisableManyOutcome
-func (a *SubscriptionsAPIService) SubscriptionsDisableManyExecute(r ApiSubscriptionsDisableManyRequest) (*SubscriptionsDisableManyOutcome, *http.Response, error) {
+func (a *SubscriptionsService) SubscriptionsDisableManyExecute(r ApiSubscriptionsDisableManyRequest) (*SubscriptionsDisableManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1089,7 +1089,7 @@ func (a *SubscriptionsAPIService) SubscriptionsDisableManyExecute(r ApiSubscript
 		localVarReturnValue  *SubscriptionsDisableManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsAPIService.SubscriptionsDisableMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsDisableMany")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1302,7 +1302,7 @@ func (a *SubscriptionsAPIService) SubscriptionsDisableManyExecute(r ApiSubscript
 
 type ApiSubscriptionsEnableRequest struct {
 	ctx context.Context
-	ApiService *SubscriptionsAPIService
+	ApiService *SubscriptionsService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -1337,7 +1337,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the subscription.
  @return ApiSubscriptionsEnableRequest
 */
-func (a *SubscriptionsAPIService) SubscriptionsEnable(ctx context.Context, id string) ApiSubscriptionsEnableRequest {
+func (a *SubscriptionsService) SubscriptionsEnable(ctx context.Context, id string) ApiSubscriptionsEnableRequest {
 	return ApiSubscriptionsEnableRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1347,7 +1347,7 @@ func (a *SubscriptionsAPIService) SubscriptionsEnable(ctx context.Context, id st
 
 // Execute executes the request
 //  @return SubscriptionsEnableOutcome
-func (a *SubscriptionsAPIService) SubscriptionsEnableExecute(r ApiSubscriptionsEnableRequest) (*SubscriptionsEnableOutcome, *http.Response, error) {
+func (a *SubscriptionsService) SubscriptionsEnableExecute(r ApiSubscriptionsEnableRequest) (*SubscriptionsEnableOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1355,7 +1355,7 @@ func (a *SubscriptionsAPIService) SubscriptionsEnableExecute(r ApiSubscriptionsE
 		localVarReturnValue  *SubscriptionsEnableOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsAPIService.SubscriptionsEnable")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsEnable")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1542,7 +1542,7 @@ func (a *SubscriptionsAPIService) SubscriptionsEnableExecute(r ApiSubscriptionsE
 
 type ApiSubscriptionsEnableManyRequest struct {
 	ctx context.Context
-	ApiService *SubscriptionsAPIService
+	ApiService *SubscriptionsService
 	idsInput *IdsInput
 	idempotencyKey *string
 	dryRun *bool
@@ -1581,7 +1581,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiSubscriptionsEnableManyRequest
 */
-func (a *SubscriptionsAPIService) SubscriptionsEnableMany(ctx context.Context) ApiSubscriptionsEnableManyRequest {
+func (a *SubscriptionsService) SubscriptionsEnableMany(ctx context.Context) ApiSubscriptionsEnableManyRequest {
 	return ApiSubscriptionsEnableManyRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1590,7 +1590,7 @@ func (a *SubscriptionsAPIService) SubscriptionsEnableMany(ctx context.Context) A
 
 // Execute executes the request
 //  @return SubscriptionsEnableManyOutcome
-func (a *SubscriptionsAPIService) SubscriptionsEnableManyExecute(r ApiSubscriptionsEnableManyRequest) (*SubscriptionsEnableManyOutcome, *http.Response, error) {
+func (a *SubscriptionsService) SubscriptionsEnableManyExecute(r ApiSubscriptionsEnableManyRequest) (*SubscriptionsEnableManyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1598,7 +1598,7 @@ func (a *SubscriptionsAPIService) SubscriptionsEnableManyExecute(r ApiSubscripti
 		localVarReturnValue  *SubscriptionsEnableManyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsAPIService.SubscriptionsEnableMany")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsEnableMany")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1811,7 +1811,7 @@ func (a *SubscriptionsAPIService) SubscriptionsEnableManyExecute(r ApiSubscripti
 
 type ApiSubscriptionsGetRequest struct {
 	ctx context.Context
-	ApiService *SubscriptionsAPIService
+	ApiService *SubscriptionsService
 	id string
 }
 
@@ -1830,7 +1830,7 @@ Needs the `read:trading` scope.
  @param id The id of the subscription.
  @return ApiSubscriptionsGetRequest
 */
-func (a *SubscriptionsAPIService) SubscriptionsGet(ctx context.Context, id string) ApiSubscriptionsGetRequest {
+func (a *SubscriptionsService) SubscriptionsGet(ctx context.Context, id string) ApiSubscriptionsGetRequest {
 	return ApiSubscriptionsGetRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1840,7 +1840,7 @@ func (a *SubscriptionsAPIService) SubscriptionsGet(ctx context.Context, id strin
 
 // Execute executes the request
 //  @return Subscription
-func (a *SubscriptionsAPIService) SubscriptionsGetExecute(r ApiSubscriptionsGetRequest) (*Subscription, *http.Response, error) {
+func (a *SubscriptionsService) SubscriptionsGetExecute(r ApiSubscriptionsGetRequest) (*Subscription, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -1848,7 +1848,7 @@ func (a *SubscriptionsAPIService) SubscriptionsGetExecute(r ApiSubscriptionsGetR
 		localVarReturnValue  *Subscription
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsAPIService.SubscriptionsGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsGet")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1992,7 +1992,7 @@ func (a *SubscriptionsAPIService) SubscriptionsGetExecute(r ApiSubscriptionsGetR
 
 type ApiSubscriptionsListRequest struct {
 	ctx context.Context
-	ApiService *SubscriptionsAPIService
+	ApiService *SubscriptionsService
 	name *string
 	connectionAccountId *string
 	mode *TradingMode
@@ -2100,7 +2100,7 @@ Needs the `read:trading` scope.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiSubscriptionsListRequest
 */
-func (a *SubscriptionsAPIService) SubscriptionsList(ctx context.Context) ApiSubscriptionsListRequest {
+func (a *SubscriptionsService) SubscriptionsList(ctx context.Context) ApiSubscriptionsListRequest {
 	return ApiSubscriptionsListRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -2109,7 +2109,7 @@ func (a *SubscriptionsAPIService) SubscriptionsList(ctx context.Context) ApiSubs
 
 // Execute executes the request
 //  @return SubscriptionList
-func (a *SubscriptionsAPIService) SubscriptionsListExecute(r ApiSubscriptionsListRequest) (*SubscriptionList, *http.Response, error) {
+func (a *SubscriptionsService) SubscriptionsListExecute(r ApiSubscriptionsListRequest) (*SubscriptionList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -2117,7 +2117,7 @@ func (a *SubscriptionsAPIService) SubscriptionsListExecute(r ApiSubscriptionsLis
 		localVarReturnValue  *SubscriptionList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsAPIService.SubscriptionsList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsList")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2325,7 +2325,7 @@ func (a *SubscriptionsAPIService) SubscriptionsListExecute(r ApiSubscriptionsLis
 
 type ApiSubscriptionsLiveReadinessCheckRequest struct {
 	ctx context.Context
-	ApiService *SubscriptionsAPIService
+	ApiService *SubscriptionsService
 	id string
 	checkLiveReadinessInput *CheckLiveReadinessInput
 }
@@ -2350,7 +2350,7 @@ Needs the `read:trading` scope.
  @param id The id of the subscription.
  @return ApiSubscriptionsLiveReadinessCheckRequest
 */
-func (a *SubscriptionsAPIService) SubscriptionsLiveReadinessCheck(ctx context.Context, id string) ApiSubscriptionsLiveReadinessCheckRequest {
+func (a *SubscriptionsService) SubscriptionsLiveReadinessCheck(ctx context.Context, id string) ApiSubscriptionsLiveReadinessCheckRequest {
 	return ApiSubscriptionsLiveReadinessCheckRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -2360,7 +2360,7 @@ func (a *SubscriptionsAPIService) SubscriptionsLiveReadinessCheck(ctx context.Co
 
 // Execute executes the request
 //  @return LiveReadiness
-func (a *SubscriptionsAPIService) SubscriptionsLiveReadinessCheckExecute(r ApiSubscriptionsLiveReadinessCheckRequest) (*LiveReadiness, *http.Response, error) {
+func (a *SubscriptionsService) SubscriptionsLiveReadinessCheckExecute(r ApiSubscriptionsLiveReadinessCheckRequest) (*LiveReadiness, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -2368,7 +2368,7 @@ func (a *SubscriptionsAPIService) SubscriptionsLiveReadinessCheckExecute(r ApiSu
 		localVarReturnValue  *LiveReadiness
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsAPIService.SubscriptionsLiveReadinessCheck")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsLiveReadinessCheck")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2558,7 +2558,7 @@ func (a *SubscriptionsAPIService) SubscriptionsLiveReadinessCheckExecute(r ApiSu
 
 type ApiSubscriptionsTickerRolloverCheckRequest struct {
 	ctx context.Context
-	ApiService *SubscriptionsAPIService
+	ApiService *SubscriptionsService
 	subscriptionId *string
 }
 
@@ -2582,7 +2582,7 @@ Needs the `read:trading` scope.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiSubscriptionsTickerRolloverCheckRequest
 */
-func (a *SubscriptionsAPIService) SubscriptionsTickerRolloverCheck(ctx context.Context) ApiSubscriptionsTickerRolloverCheckRequest {
+func (a *SubscriptionsService) SubscriptionsTickerRolloverCheck(ctx context.Context) ApiSubscriptionsTickerRolloverCheckRequest {
 	return ApiSubscriptionsTickerRolloverCheckRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -2591,7 +2591,7 @@ func (a *SubscriptionsAPIService) SubscriptionsTickerRolloverCheck(ctx context.C
 
 // Execute executes the request
 //  @return TickerRolloverCheck
-func (a *SubscriptionsAPIService) SubscriptionsTickerRolloverCheckExecute(r ApiSubscriptionsTickerRolloverCheckRequest) (*TickerRolloverCheck, *http.Response, error) {
+func (a *SubscriptionsService) SubscriptionsTickerRolloverCheckExecute(r ApiSubscriptionsTickerRolloverCheckRequest) (*TickerRolloverCheck, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -2599,7 +2599,7 @@ func (a *SubscriptionsAPIService) SubscriptionsTickerRolloverCheckExecute(r ApiS
 		localVarReturnValue  *TickerRolloverCheck
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsAPIService.SubscriptionsTickerRolloverCheck")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsTickerRolloverCheck")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -2756,7 +2756,7 @@ func (a *SubscriptionsAPIService) SubscriptionsTickerRolloverCheckExecute(r ApiS
 
 type ApiSubscriptionsUpdateRequest struct {
 	ctx context.Context
-	ApiService *SubscriptionsAPIService
+	ApiService *SubscriptionsService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -2797,7 +2797,7 @@ Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `w
  @param id The id of the subscription.
  @return ApiSubscriptionsUpdateRequest
 */
-func (a *SubscriptionsAPIService) SubscriptionsUpdate(ctx context.Context, id string) ApiSubscriptionsUpdateRequest {
+func (a *SubscriptionsService) SubscriptionsUpdate(ctx context.Context, id string) ApiSubscriptionsUpdateRequest {
 	return ApiSubscriptionsUpdateRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -2807,7 +2807,7 @@ func (a *SubscriptionsAPIService) SubscriptionsUpdate(ctx context.Context, id st
 
 // Execute executes the request
 //  @return SubscriptionsUpdateOutcome
-func (a *SubscriptionsAPIService) SubscriptionsUpdateExecute(r ApiSubscriptionsUpdateRequest) (*SubscriptionsUpdateOutcome, *http.Response, error) {
+func (a *SubscriptionsService) SubscriptionsUpdateExecute(r ApiSubscriptionsUpdateRequest) (*SubscriptionsUpdateOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPatch
 		localVarPostBody     interface{}
@@ -2815,7 +2815,7 @@ func (a *SubscriptionsAPIService) SubscriptionsUpdateExecute(r ApiSubscriptionsU
 		localVarReturnValue  *SubscriptionsUpdateOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsAPIService.SubscriptionsUpdate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SubscriptionsService.SubscriptionsUpdate")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

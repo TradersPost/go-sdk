@@ -21,12 +21,12 @@ import (
 )
 
 
-// BrokersAPIService BrokersAPI service
-type BrokersAPIService service
+// BrokersService Brokers service
+type BrokersService service
 
 type ApiBrokersCapabilitiesGetRequest struct {
 	ctx context.Context
-	ApiService *BrokersAPIService
+	ApiService *BrokersService
 	id string
 	assetClass *AssetClass
 }
@@ -52,7 +52,7 @@ Needs the `read:account` scope.
  @param id The id of the broker.
  @return ApiBrokersCapabilitiesGetRequest
 */
-func (a *BrokersAPIService) BrokersCapabilitiesGet(ctx context.Context, id string) ApiBrokersCapabilitiesGetRequest {
+func (a *BrokersService) BrokersCapabilitiesGet(ctx context.Context, id string) ApiBrokersCapabilitiesGetRequest {
 	return ApiBrokersCapabilitiesGetRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -62,7 +62,7 @@ func (a *BrokersAPIService) BrokersCapabilitiesGet(ctx context.Context, id strin
 
 // Execute executes the request
 //  @return BrokerCapabilities
-func (a *BrokersAPIService) BrokersCapabilitiesGetExecute(r ApiBrokersCapabilitiesGetRequest) (*BrokerCapabilities, *http.Response, error) {
+func (a *BrokersService) BrokersCapabilitiesGetExecute(r ApiBrokersCapabilitiesGetRequest) (*BrokerCapabilities, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -70,7 +70,7 @@ func (a *BrokersAPIService) BrokersCapabilitiesGetExecute(r ApiBrokersCapabiliti
 		localVarReturnValue  *BrokerCapabilities
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "BrokersAPIService.BrokersCapabilitiesGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "BrokersService.BrokersCapabilitiesGet")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -228,7 +228,7 @@ func (a *BrokersAPIService) BrokersCapabilitiesGetExecute(r ApiBrokersCapabiliti
 
 type ApiBrokersGetRequest struct {
 	ctx context.Context
-	ApiService *BrokersAPIService
+	ApiService *BrokersService
 	id string
 }
 
@@ -247,7 +247,7 @@ Needs the `read:account` scope.
  @param id The id of the broker.
  @return ApiBrokersGetRequest
 */
-func (a *BrokersAPIService) BrokersGet(ctx context.Context, id string) ApiBrokersGetRequest {
+func (a *BrokersService) BrokersGet(ctx context.Context, id string) ApiBrokersGetRequest {
 	return ApiBrokersGetRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -257,7 +257,7 @@ func (a *BrokersAPIService) BrokersGet(ctx context.Context, id string) ApiBroker
 
 // Execute executes the request
 //  @return Broker
-func (a *BrokersAPIService) BrokersGetExecute(r ApiBrokersGetRequest) (*Broker, *http.Response, error) {
+func (a *BrokersService) BrokersGetExecute(r ApiBrokersGetRequest) (*Broker, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -265,7 +265,7 @@ func (a *BrokersAPIService) BrokersGetExecute(r ApiBrokersGetRequest) (*Broker, 
 		localVarReturnValue  *Broker
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "BrokersAPIService.BrokersGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "BrokersService.BrokersGet")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -409,7 +409,7 @@ func (a *BrokersAPIService) BrokersGetExecute(r ApiBrokersGetRequest) (*Broker, 
 
 type ApiBrokersListRequest struct {
 	ctx context.Context
-	ApiService *BrokersAPIService
+	ApiService *BrokersService
 	limit *int32
 	cursor *string
 }
@@ -440,7 +440,7 @@ Needs the `read:account` scope.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiBrokersListRequest
 */
-func (a *BrokersAPIService) BrokersList(ctx context.Context) ApiBrokersListRequest {
+func (a *BrokersService) BrokersList(ctx context.Context) ApiBrokersListRequest {
 	return ApiBrokersListRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -449,7 +449,7 @@ func (a *BrokersAPIService) BrokersList(ctx context.Context) ApiBrokersListReque
 
 // Execute executes the request
 //  @return BrokerList
-func (a *BrokersAPIService) BrokersListExecute(r ApiBrokersListRequest) (*BrokerList, *http.Response, error) {
+func (a *BrokersService) BrokersListExecute(r ApiBrokersListRequest) (*BrokerList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -457,7 +457,7 @@ func (a *BrokersAPIService) BrokersListExecute(r ApiBrokersListRequest) (*Broker
 		localVarReturnValue  *BrokerList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "BrokersAPIService.BrokersList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "BrokersService.BrokersList")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

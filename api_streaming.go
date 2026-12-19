@@ -20,12 +20,12 @@ import (
 )
 
 
-// StreamingAPIService StreamingAPI service
-type StreamingAPIService service
+// StreamingService Streaming service
+type StreamingService service
 
 type ApiStreamingSessionsCreateRequest struct {
 	ctx context.Context
-	ApiService *StreamingAPIService
+	ApiService *StreamingService
 	createStreamingSessionInput *CreateStreamingSessionInput
 }
 
@@ -48,7 +48,7 @@ Needs, by what the call acts on, one of: `stream:market`; `stream:trading`.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiStreamingSessionsCreateRequest
 */
-func (a *StreamingAPIService) StreamingSessionsCreate(ctx context.Context) ApiStreamingSessionsCreateRequest {
+func (a *StreamingService) StreamingSessionsCreate(ctx context.Context) ApiStreamingSessionsCreateRequest {
 	return ApiStreamingSessionsCreateRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -57,7 +57,7 @@ func (a *StreamingAPIService) StreamingSessionsCreate(ctx context.Context) ApiSt
 
 // Execute executes the request
 //  @return StreamingSession
-func (a *StreamingAPIService) StreamingSessionsCreateExecute(r ApiStreamingSessionsCreateRequest) (*StreamingSession, *http.Response, error) {
+func (a *StreamingService) StreamingSessionsCreateExecute(r ApiStreamingSessionsCreateRequest) (*StreamingSession, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -65,7 +65,7 @@ func (a *StreamingAPIService) StreamingSessionsCreateExecute(r ApiStreamingSessi
 		localVarReturnValue  *StreamingSession
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StreamingAPIService.StreamingSessionsCreate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "StreamingService.StreamingSessionsCreate")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

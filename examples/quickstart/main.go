@@ -9,10 +9,9 @@ import (
 )
 
 func main() {
-	client := traderspost.NewAPIClient(traderspost.NewConfiguration())
-	ctx := context.WithValue(context.Background(), traderspost.ContextAccessToken, os.Getenv("TRADERSPOST_TOKEN"))
+	client := traderspost.NewClient(os.Getenv("TRADERSPOST_TOKEN"))
 
-	strategies, _, err := client.StrategiesAPI.StrategiesList(ctx).Owned(true).Execute()
+	strategies, _, err := client.Strategies.List(context.Background()).Owned(true).Execute()
 	if err != nil {
 		panic(err)
 	}

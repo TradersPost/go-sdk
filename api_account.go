@@ -20,15 +20,15 @@ import (
 )
 
 
-// AccountAPIService AccountAPI service
-type AccountAPIService service
+// AccountService Account service
+type AccountService service
 
 type ApiAccountGetRequest struct {
 	ctx context.Context
-	ApiService *AccountAPIService
+	ApiService *AccountService
 }
 
-func (r ApiAccountGetRequest) Execute() (*Account, *http.Response, error) {
+func (r ApiAccountGetRequest) Execute() (*AccountDetails, *http.Response, error) {
 	return r.ApiService.AccountGetExecute(r)
 }
 
@@ -42,7 +42,7 @@ Needs the `read:account` scope.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiAccountGetRequest
 */
-func (a *AccountAPIService) AccountGet(ctx context.Context) ApiAccountGetRequest {
+func (a *AccountService) AccountGet(ctx context.Context) ApiAccountGetRequest {
 	return ApiAccountGetRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -50,16 +50,16 @@ func (a *AccountAPIService) AccountGet(ctx context.Context) ApiAccountGetRequest
 }
 
 // Execute executes the request
-//  @return Account
-func (a *AccountAPIService) AccountGetExecute(r ApiAccountGetRequest) (*Account, *http.Response, error) {
+//  @return AccountDetails
+func (a *AccountService) AccountGetExecute(r ApiAccountGetRequest) (*AccountDetails, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
 		formFiles            []formFile
-		localVarReturnValue  *Account
+		localVarReturnValue  *AccountDetails
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "AccountAPIService.AccountGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "AccountService.AccountGet")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

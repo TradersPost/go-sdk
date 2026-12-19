@@ -21,12 +21,12 @@ import (
 )
 
 
-// PositionsAPIService PositionsAPI service
-type PositionsAPIService service
+// PositionsService Positions service
+type PositionsService service
 
 type ApiConnectionAccountsPositionsCloseRequest struct {
 	ctx context.Context
-	ApiService *PositionsAPIService
+	ApiService *PositionsService
 	id string
 	symbol string
 	mode *TradingMode
@@ -75,7 +75,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param symbol The symbol of the position, in any form a signal ticker accepts.
  @return ApiConnectionAccountsPositionsCloseRequest
 */
-func (a *PositionsAPIService) ConnectionAccountsPositionsClose(ctx context.Context, id string, symbol string) ApiConnectionAccountsPositionsCloseRequest {
+func (a *PositionsService) ConnectionAccountsPositionsClose(ctx context.Context, id string, symbol string) ApiConnectionAccountsPositionsCloseRequest {
 	return ApiConnectionAccountsPositionsCloseRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -86,7 +86,7 @@ func (a *PositionsAPIService) ConnectionAccountsPositionsClose(ctx context.Conte
 
 // Execute executes the request
 //  @return ConnectionAccountsPositionsCloseOutcome
-func (a *PositionsAPIService) ConnectionAccountsPositionsCloseExecute(r ApiConnectionAccountsPositionsCloseRequest) (*ConnectionAccountsPositionsCloseOutcome, *http.Response, error) {
+func (a *PositionsService) ConnectionAccountsPositionsCloseExecute(r ApiConnectionAccountsPositionsCloseRequest) (*ConnectionAccountsPositionsCloseOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodDelete
 		localVarPostBody     interface{}
@@ -94,7 +94,7 @@ func (a *PositionsAPIService) ConnectionAccountsPositionsCloseExecute(r ApiConne
 		localVarReturnValue  *ConnectionAccountsPositionsCloseOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsAPIService.ConnectionAccountsPositionsClose")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsService.ConnectionAccountsPositionsClose")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -310,7 +310,7 @@ func (a *PositionsAPIService) ConnectionAccountsPositionsCloseExecute(r ApiConne
 
 type ApiConnectionAccountsPositionsCloseAllRequest struct {
 	ctx context.Context
-	ApiService *PositionsAPIService
+	ApiService *PositionsService
 	id string
 	mode *TradingMode
 	symbols *string
@@ -364,7 +364,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the connection account.
  @return ApiConnectionAccountsPositionsCloseAllRequest
 */
-func (a *PositionsAPIService) ConnectionAccountsPositionsCloseAll(ctx context.Context, id string) ApiConnectionAccountsPositionsCloseAllRequest {
+func (a *PositionsService) ConnectionAccountsPositionsCloseAll(ctx context.Context, id string) ApiConnectionAccountsPositionsCloseAllRequest {
 	return ApiConnectionAccountsPositionsCloseAllRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -374,7 +374,7 @@ func (a *PositionsAPIService) ConnectionAccountsPositionsCloseAll(ctx context.Co
 
 // Execute executes the request
 //  @return ConnectionAccountsPositionsCloseAllOutcome
-func (a *PositionsAPIService) ConnectionAccountsPositionsCloseAllExecute(r ApiConnectionAccountsPositionsCloseAllRequest) (*ConnectionAccountsPositionsCloseAllOutcome, *http.Response, error) {
+func (a *PositionsService) ConnectionAccountsPositionsCloseAllExecute(r ApiConnectionAccountsPositionsCloseAllRequest) (*ConnectionAccountsPositionsCloseAllOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodDelete
 		localVarPostBody     interface{}
@@ -382,7 +382,7 @@ func (a *PositionsAPIService) ConnectionAccountsPositionsCloseAllExecute(r ApiCo
 		localVarReturnValue  *ConnectionAccountsPositionsCloseAllOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsAPIService.ConnectionAccountsPositionsCloseAll")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsService.ConnectionAccountsPositionsCloseAll")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -600,7 +600,7 @@ func (a *PositionsAPIService) ConnectionAccountsPositionsCloseAllExecute(r ApiCo
 
 type ApiConnectionAccountsPositionsGetRequest struct {
 	ctx context.Context
-	ApiService *PositionsAPIService
+	ApiService *PositionsService
 	id string
 	symbol string
 	mode *TradingMode
@@ -635,7 +635,7 @@ Needs the `read:trading` scope.
  @param symbol The symbol of the position, in any form a signal ticker accepts.
  @return ApiConnectionAccountsPositionsGetRequest
 */
-func (a *PositionsAPIService) ConnectionAccountsPositionsGet(ctx context.Context, id string, symbol string) ApiConnectionAccountsPositionsGetRequest {
+func (a *PositionsService) ConnectionAccountsPositionsGet(ctx context.Context, id string, symbol string) ApiConnectionAccountsPositionsGetRequest {
 	return ApiConnectionAccountsPositionsGetRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -646,7 +646,7 @@ func (a *PositionsAPIService) ConnectionAccountsPositionsGet(ctx context.Context
 
 // Execute executes the request
 //  @return Position
-func (a *PositionsAPIService) ConnectionAccountsPositionsGetExecute(r ApiConnectionAccountsPositionsGetRequest) (*Position, *http.Response, error) {
+func (a *PositionsService) ConnectionAccountsPositionsGetExecute(r ApiConnectionAccountsPositionsGetRequest) (*Position, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -654,7 +654,7 @@ func (a *PositionsAPIService) ConnectionAccountsPositionsGetExecute(r ApiConnect
 		localVarReturnValue  *Position
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsAPIService.ConnectionAccountsPositionsGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsService.ConnectionAccountsPositionsGet")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -849,7 +849,7 @@ func (a *PositionsAPIService) ConnectionAccountsPositionsGetExecute(r ApiConnect
 
 type ApiConnectionAccountsPositionsListRequest struct {
 	ctx context.Context
-	ApiService *PositionsAPIService
+	ApiService *PositionsService
 	id string
 	mode *TradingMode
 	symbols *string
@@ -910,7 +910,7 @@ Needs the `read:trading` scope.
  @param id The id of the connection account.
  @return ApiConnectionAccountsPositionsListRequest
 */
-func (a *PositionsAPIService) ConnectionAccountsPositionsList(ctx context.Context, id string) ApiConnectionAccountsPositionsListRequest {
+func (a *PositionsService) ConnectionAccountsPositionsList(ctx context.Context, id string) ApiConnectionAccountsPositionsListRequest {
 	return ApiConnectionAccountsPositionsListRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -920,7 +920,7 @@ func (a *PositionsAPIService) ConnectionAccountsPositionsList(ctx context.Contex
 
 // Execute executes the request
 //  @return PositionList
-func (a *PositionsAPIService) ConnectionAccountsPositionsListExecute(r ApiConnectionAccountsPositionsListRequest) (*PositionList, *http.Response, error) {
+func (a *PositionsService) ConnectionAccountsPositionsListExecute(r ApiConnectionAccountsPositionsListRequest) (*PositionList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -928,7 +928,7 @@ func (a *PositionsAPIService) ConnectionAccountsPositionsListExecute(r ApiConnec
 		localVarReturnValue  *PositionList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsAPIService.ConnectionAccountsPositionsList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "PositionsService.ConnectionAccountsPositionsList")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

@@ -17,11 +17,11 @@ import (
 	"fmt"
 )
 
-// checks if the Account type satisfies the MappedNullable interface at compile time
-var _ MappedNullable = &Account{}
+// checks if the AccountDetails type satisfies the MappedNullable interface at compile time
+var _ MappedNullable = &AccountDetails{}
 
-// Account The account a credential was granted for.
-type Account struct {
+// AccountDetails The account a credential was granted for.
+type AccountDetails struct {
 	// The id of the account.
 	Id string `json:"id"`
 	// The name of the account.
@@ -34,14 +34,14 @@ type Account struct {
 	IsActive bool `json:"is_active"`
 }
 
-type _Account Account
+type _AccountDetails AccountDetails
 
-// NewAccount instantiates a new Account object
+// NewAccountDetails instantiates a new AccountDetails object
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewAccount(id string, name string, status string, timezone string, isActive bool) *Account {
-	this := Account{}
+func NewAccountDetails(id string, name string, status string, timezone string, isActive bool) *AccountDetails {
+	this := AccountDetails{}
 	this.Id = id
 	this.Name = name
 	this.Status = status
@@ -50,16 +50,16 @@ func NewAccount(id string, name string, status string, timezone string, isActive
 	return &this
 }
 
-// NewAccountWithDefaults instantiates a new Account object
+// NewAccountDetailsWithDefaults instantiates a new AccountDetails object
 // This constructor will only assign default values to properties that have it defined,
 // but it doesn't guarantee that properties required by API are set
-func NewAccountWithDefaults() *Account {
-	this := Account{}
+func NewAccountDetailsWithDefaults() *AccountDetails {
+	this := AccountDetails{}
 	return &this
 }
 
 // GetId returns the Id field value
-func (o *Account) GetId() string {
+func (o *AccountDetails) GetId() string {
 	if o == nil {
 		var ret string
 		return ret
@@ -70,7 +70,7 @@ func (o *Account) GetId() string {
 
 // GetIdOk returns a tuple with the Id field value
 // and a boolean to check if the value has been set.
-func (o *Account) GetIdOk() (*string, bool) {
+func (o *AccountDetails) GetIdOk() (*string, bool) {
 	if o == nil {
 		return nil, false
 	}
@@ -78,12 +78,12 @@ func (o *Account) GetIdOk() (*string, bool) {
 }
 
 // SetId sets field value
-func (o *Account) SetId(v string) {
+func (o *AccountDetails) SetId(v string) {
 	o.Id = v
 }
 
 // GetName returns the Name field value
-func (o *Account) GetName() string {
+func (o *AccountDetails) GetName() string {
 	if o == nil {
 		var ret string
 		return ret
@@ -94,7 +94,7 @@ func (o *Account) GetName() string {
 
 // GetNameOk returns a tuple with the Name field value
 // and a boolean to check if the value has been set.
-func (o *Account) GetNameOk() (*string, bool) {
+func (o *AccountDetails) GetNameOk() (*string, bool) {
 	if o == nil {
 		return nil, false
 	}
@@ -102,12 +102,12 @@ func (o *Account) GetNameOk() (*string, bool) {
 }
 
 // SetName sets field value
-func (o *Account) SetName(v string) {
+func (o *AccountDetails) SetName(v string) {
 	o.Name = v
 }
 
 // GetStatus returns the Status field value
-func (o *Account) GetStatus() string {
+func (o *AccountDetails) GetStatus() string {
 	if o == nil {
 		var ret string
 		return ret
@@ -118,7 +118,7 @@ func (o *Account) GetStatus() string {
 
 // GetStatusOk returns a tuple with the Status field value
 // and a boolean to check if the value has been set.
-func (o *Account) GetStatusOk() (*string, bool) {
+func (o *AccountDetails) GetStatusOk() (*string, bool) {
 	if o == nil {
 		return nil, false
 	}
@@ -126,12 +126,12 @@ func (o *Account) GetStatusOk() (*string, bool) {
 }
 
 // SetStatus sets field value
-func (o *Account) SetStatus(v string) {
+func (o *AccountDetails) SetStatus(v string) {
 	o.Status = v
 }
 
 // GetTimezone returns the Timezone field value
-func (o *Account) GetTimezone() string {
+func (o *AccountDetails) GetTimezone() string {
 	if o == nil {
 		var ret string
 		return ret
@@ -142,7 +142,7 @@ func (o *Account) GetTimezone() string {
 
 // GetTimezoneOk returns a tuple with the Timezone field value
 // and a boolean to check if the value has been set.
-func (o *Account) GetTimezoneOk() (*string, bool) {
+func (o *AccountDetails) GetTimezoneOk() (*string, bool) {
 	if o == nil {
 		return nil, false
 	}
@@ -150,12 +150,12 @@ func (o *Account) GetTimezoneOk() (*string, bool) {
 }
 
 // SetTimezone sets field value
-func (o *Account) SetTimezone(v string) {
+func (o *AccountDetails) SetTimezone(v string) {
 	o.Timezone = v
 }
 
 // GetIsActive returns the IsActive field value
-func (o *Account) GetIsActive() bool {
+func (o *AccountDetails) GetIsActive() bool {
 	if o == nil {
 		var ret bool
 		return ret
@@ -166,7 +166,7 @@ func (o *Account) GetIsActive() bool {
 
 // GetIsActiveOk returns a tuple with the IsActive field value
 // and a boolean to check if the value has been set.
-func (o *Account) GetIsActiveOk() (*bool, bool) {
+func (o *AccountDetails) GetIsActiveOk() (*bool, bool) {
 	if o == nil {
 		return nil, false
 	}
@@ -174,11 +174,11 @@ func (o *Account) GetIsActiveOk() (*bool, bool) {
 }
 
 // SetIsActive sets field value
-func (o *Account) SetIsActive(v bool) {
+func (o *AccountDetails) SetIsActive(v bool) {
 	o.IsActive = v
 }
 
-func (o Account) MarshalJSON() ([]byte, error) {
+func (o AccountDetails) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
 		return []byte{}, err
@@ -186,7 +186,7 @@ func (o Account) MarshalJSON() ([]byte, error) {
 	return json.Marshal(toSerialize)
 }
 
-func (o Account) ToMap() (map[string]interface{}, error) {
+func (o AccountDetails) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
 	toSerialize["id"] = o.Id
 	toSerialize["name"] = o.Name
@@ -196,7 +196,7 @@ func (o Account) ToMap() (map[string]interface{}, error) {
 	return toSerialize, nil
 }
 
-func (o *Account) UnmarshalJSON(data []byte) (err error) {
+func (o *AccountDetails) UnmarshalJSON(data []byte) (err error) {
 	// This validates that all required properties are included in the JSON object
 	// by unmarshalling the object into a generic map with string keys and checking
 	// that every required field exists as a key in the generic map.
@@ -222,53 +222,53 @@ func (o *Account) UnmarshalJSON(data []byte) (err error) {
 		}
 	}
 
-	varAccount := _Account{}
+	varAccountDetails := _AccountDetails{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	err = decoder.Decode(&varAccount)
+	err = decoder.Decode(&varAccountDetails)
 
 	if err != nil {
 		return err
 	}
 
-	*o = Account(varAccount)
+	*o = AccountDetails(varAccountDetails)
 
 	return err
 }
 
-type NullableAccount struct {
-	value *Account
+type NullableAccountDetails struct {
+	value *AccountDetails
 	isSet bool
 }
 
-func (v NullableAccount) Get() *Account {
+func (v NullableAccountDetails) Get() *AccountDetails {
 	return v.value
 }
 
-func (v *NullableAccount) Set(val *Account) {
+func (v *NullableAccountDetails) Set(val *AccountDetails) {
 	v.value = val
 	v.isSet = true
 }
 
-func (v NullableAccount) IsSet() bool {
+func (v NullableAccountDetails) IsSet() bool {
 	return v.isSet
 }
 
-func (v *NullableAccount) Unset() {
+func (v *NullableAccountDetails) Unset() {
 	v.value = nil
 	v.isSet = false
 }
 
-func NewNullableAccount(val *Account) *NullableAccount {
-	return &NullableAccount{value: val, isSet: true}
+func NewNullableAccountDetails(val *AccountDetails) *NullableAccountDetails {
+	return &NullableAccountDetails{value: val, isSet: true}
 }
 
-func (v NullableAccount) MarshalJSON() ([]byte, error) {
+func (v NullableAccountDetails) MarshalJSON() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 
-func (v *NullableAccount) UnmarshalJSON(src []byte) error {
+func (v *NullableAccountDetails) UnmarshalJSON(src []byte) error {
 	v.isSet = true
 	return json.Unmarshal(src, &v.value)
 }

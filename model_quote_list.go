@@ -17,40 +17,40 @@ import (
 	"fmt"
 )
 
-// checks if the Quotes type satisfies the MappedNullable interface at compile time
-var _ MappedNullable = &Quotes{}
+// checks if the QuoteList type satisfies the MappedNullable interface at compile time
+var _ MappedNullable = &QuoteList{}
 
-// Quotes The broker's own current quotes of many symbols, read live in one call. A symbol the broker has no quote for is listed in `missing` and the quotes it did return still come back, in the order asked. A symbol asked twice is quoted once.
-type Quotes struct {
+// QuoteList The broker's own current quotes of many symbols, read live in one call. A symbol the broker has no quote for is listed in `missing` and the quotes it did return still come back, in the order asked. A symbol asked twice is quoted once.
+type QuoteList struct {
 	// The quotes the broker returned, in the order the symbols were asked.
 	Data []Quote `json:"data"`
 	// The symbols the broker has no quote for, as TradersPost reads them.
 	Missing []string `json:"missing"`
 }
 
-type _Quotes Quotes
+type _QuoteList QuoteList
 
-// NewQuotes instantiates a new Quotes object
+// NewQuoteList instantiates a new QuoteList object
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewQuotes(data []Quote, missing []string) *Quotes {
-	this := Quotes{}
+func NewQuoteList(data []Quote, missing []string) *QuoteList {
+	this := QuoteList{}
 	this.Data = data
 	this.Missing = missing
 	return &this
 }
 
-// NewQuotesWithDefaults instantiates a new Quotes object
+// NewQuoteListWithDefaults instantiates a new QuoteList object
 // This constructor will only assign default values to properties that have it defined,
 // but it doesn't guarantee that properties required by API are set
-func NewQuotesWithDefaults() *Quotes {
-	this := Quotes{}
+func NewQuoteListWithDefaults() *QuoteList {
+	this := QuoteList{}
 	return &this
 }
 
 // GetData returns the Data field value
-func (o *Quotes) GetData() []Quote {
+func (o *QuoteList) GetData() []Quote {
 	if o == nil {
 		var ret []Quote
 		return ret
@@ -61,7 +61,7 @@ func (o *Quotes) GetData() []Quote {
 
 // GetDataOk returns a tuple with the Data field value
 // and a boolean to check if the value has been set.
-func (o *Quotes) GetDataOk() ([]Quote, bool) {
+func (o *QuoteList) GetDataOk() ([]Quote, bool) {
 	if o == nil {
 		return nil, false
 	}
@@ -69,12 +69,12 @@ func (o *Quotes) GetDataOk() ([]Quote, bool) {
 }
 
 // SetData sets field value
-func (o *Quotes) SetData(v []Quote) {
+func (o *QuoteList) SetData(v []Quote) {
 	o.Data = v
 }
 
 // GetMissing returns the Missing field value
-func (o *Quotes) GetMissing() []string {
+func (o *QuoteList) GetMissing() []string {
 	if o == nil {
 		var ret []string
 		return ret
@@ -85,7 +85,7 @@ func (o *Quotes) GetMissing() []string {
 
 // GetMissingOk returns a tuple with the Missing field value
 // and a boolean to check if the value has been set.
-func (o *Quotes) GetMissingOk() ([]string, bool) {
+func (o *QuoteList) GetMissingOk() ([]string, bool) {
 	if o == nil {
 		return nil, false
 	}
@@ -93,11 +93,11 @@ func (o *Quotes) GetMissingOk() ([]string, bool) {
 }
 
 // SetMissing sets field value
-func (o *Quotes) SetMissing(v []string) {
+func (o *QuoteList) SetMissing(v []string) {
 	o.Missing = v
 }
 
-func (o Quotes) MarshalJSON() ([]byte, error) {
+func (o QuoteList) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
 		return []byte{}, err
@@ -105,14 +105,14 @@ func (o Quotes) MarshalJSON() ([]byte, error) {
 	return json.Marshal(toSerialize)
 }
 
-func (o Quotes) ToMap() (map[string]interface{}, error) {
+func (o QuoteList) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
 	toSerialize["data"] = o.Data
 	toSerialize["missing"] = o.Missing
 	return toSerialize, nil
 }
 
-func (o *Quotes) UnmarshalJSON(data []byte) (err error) {
+func (o *QuoteList) UnmarshalJSON(data []byte) (err error) {
 	// This validates that all required properties are included in the JSON object
 	// by unmarshalling the object into a generic map with string keys and checking
 	// that every required field exists as a key in the generic map.
@@ -135,53 +135,53 @@ func (o *Quotes) UnmarshalJSON(data []byte) (err error) {
 		}
 	}
 
-	varQuotes := _Quotes{}
+	varQuoteList := _QuoteList{}
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	err = decoder.Decode(&varQuotes)
+	err = decoder.Decode(&varQuoteList)
 
 	if err != nil {
 		return err
 	}
 
-	*o = Quotes(varQuotes)
+	*o = QuoteList(varQuoteList)
 
 	return err
 }
 
-type NullableQuotes struct {
-	value *Quotes
+type NullableQuoteList struct {
+	value *QuoteList
 	isSet bool
 }
 
-func (v NullableQuotes) Get() *Quotes {
+func (v NullableQuoteList) Get() *QuoteList {
 	return v.value
 }
 
-func (v *NullableQuotes) Set(val *Quotes) {
+func (v *NullableQuoteList) Set(val *QuoteList) {
 	v.value = val
 	v.isSet = true
 }
 
-func (v NullableQuotes) IsSet() bool {
+func (v NullableQuoteList) IsSet() bool {
 	return v.isSet
 }
 
-func (v *NullableQuotes) Unset() {
+func (v *NullableQuoteList) Unset() {
 	v.value = nil
 	v.isSet = false
 }
 
-func NewNullableQuotes(val *Quotes) *NullableQuotes {
-	return &NullableQuotes{value: val, isSet: true}
+func NewNullableQuoteList(val *QuoteList) *NullableQuoteList {
+	return &NullableQuoteList{value: val, isSet: true}
 }
 
-func (v NullableQuotes) MarshalJSON() ([]byte, error) {
+func (v NullableQuoteList) MarshalJSON() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 
-func (v *NullableQuotes) UnmarshalJSON(src []byte) error {
+func (v *NullableQuoteList) UnmarshalJSON(src []byte) error {
 	v.isSet = true
 	return json.Unmarshal(src, &v.value)
 }

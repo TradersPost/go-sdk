@@ -21,12 +21,12 @@ import (
 )
 
 
-// SignalsAPIService SignalsAPI service
-type SignalsAPIService service
+// SignalsService Signals service
+type SignalsService service
 
 type ApiSignalsBuildRequest struct {
 	ctx context.Context
-	ApiService *SignalsAPIService
+	ApiService *SignalsService
 	buildSignalInput *BuildSignalInput
 }
 
@@ -49,7 +49,7 @@ Needs the `read:trading` scope.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiSignalsBuildRequest
 */
-func (a *SignalsAPIService) SignalsBuild(ctx context.Context) ApiSignalsBuildRequest {
+func (a *SignalsService) SignalsBuild(ctx context.Context) ApiSignalsBuildRequest {
 	return ApiSignalsBuildRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -58,7 +58,7 @@ func (a *SignalsAPIService) SignalsBuild(ctx context.Context) ApiSignalsBuildReq
 
 // Execute executes the request
 //  @return SignalBuild
-func (a *SignalsAPIService) SignalsBuildExecute(r ApiSignalsBuildRequest) (*SignalBuild, *http.Response, error) {
+func (a *SignalsService) SignalsBuildExecute(r ApiSignalsBuildRequest) (*SignalBuild, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -66,7 +66,7 @@ func (a *SignalsAPIService) SignalsBuildExecute(r ApiSignalsBuildRequest) (*Sign
 		localVarReturnValue  *SignalBuild
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsAPIService.SignalsBuild")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsService.SignalsBuild")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -258,7 +258,7 @@ func (a *SignalsAPIService) SignalsBuildExecute(r ApiSignalsBuildRequest) (*Sign
 
 type ApiSignalsGetRequest struct {
 	ctx context.Context
-	ApiService *SignalsAPIService
+	ApiService *SignalsService
 	id string
 }
 
@@ -277,7 +277,7 @@ Needs the `read:trading` scope.
  @param id The id of the signal.
  @return ApiSignalsGetRequest
 */
-func (a *SignalsAPIService) SignalsGet(ctx context.Context, id string) ApiSignalsGetRequest {
+func (a *SignalsService) SignalsGet(ctx context.Context, id string) ApiSignalsGetRequest {
 	return ApiSignalsGetRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -287,7 +287,7 @@ func (a *SignalsAPIService) SignalsGet(ctx context.Context, id string) ApiSignal
 
 // Execute executes the request
 //  @return Signal
-func (a *SignalsAPIService) SignalsGetExecute(r ApiSignalsGetRequest) (*Signal, *http.Response, error) {
+func (a *SignalsService) SignalsGetExecute(r ApiSignalsGetRequest) (*Signal, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -295,7 +295,7 @@ func (a *SignalsAPIService) SignalsGetExecute(r ApiSignalsGetRequest) (*Signal, 
 		localVarReturnValue  *Signal
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsAPIService.SignalsGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsService.SignalsGet")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -439,7 +439,7 @@ func (a *SignalsAPIService) SignalsGetExecute(r ApiSignalsGetRequest) (*Signal, 
 
 type ApiSignalsListRequest struct {
 	ctx context.Context
-	ApiService *SignalsAPIService
+	ApiService *SignalsService
 	strategyId *string
 	webhookId *string
 	symbol *string
@@ -526,7 +526,7 @@ Needs the `read:trading` scope.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiSignalsListRequest
 */
-func (a *SignalsAPIService) SignalsList(ctx context.Context) ApiSignalsListRequest {
+func (a *SignalsService) SignalsList(ctx context.Context) ApiSignalsListRequest {
 	return ApiSignalsListRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -535,7 +535,7 @@ func (a *SignalsAPIService) SignalsList(ctx context.Context) ApiSignalsListReque
 
 // Execute executes the request
 //  @return SignalList
-func (a *SignalsAPIService) SignalsListExecute(r ApiSignalsListRequest) (*SignalList, *http.Response, error) {
+func (a *SignalsService) SignalsListExecute(r ApiSignalsListRequest) (*SignalList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -543,7 +543,7 @@ func (a *SignalsAPIService) SignalsListExecute(r ApiSignalsListRequest) (*Signal
 		localVarReturnValue  *SignalList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsAPIService.SignalsList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsService.SignalsList")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -742,7 +742,7 @@ func (a *SignalsAPIService) SignalsListExecute(r ApiSignalsListRequest) (*Signal
 
 type ApiSignalsSubmitRequest struct {
 	ctx context.Context
-	ApiService *SignalsAPIService
+	ApiService *SignalsService
 	submitSignalInput *SubmitSignalInput
 	idempotencyKey *string
 	dryRun *bool
@@ -779,7 +779,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiSignalsSubmitRequest
 */
-func (a *SignalsAPIService) SignalsSubmit(ctx context.Context) ApiSignalsSubmitRequest {
+func (a *SignalsService) SignalsSubmit(ctx context.Context) ApiSignalsSubmitRequest {
 	return ApiSignalsSubmitRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -788,7 +788,7 @@ func (a *SignalsAPIService) SignalsSubmit(ctx context.Context) ApiSignalsSubmitR
 
 // Execute executes the request
 //  @return SignalsSubmitPreviewed
-func (a *SignalsAPIService) SignalsSubmitExecute(r ApiSignalsSubmitRequest) (*SignalsSubmitPreviewed, *http.Response, error) {
+func (a *SignalsService) SignalsSubmitExecute(r ApiSignalsSubmitRequest) (*SignalsSubmitPreviewed, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -796,7 +796,7 @@ func (a *SignalsAPIService) SignalsSubmitExecute(r ApiSignalsSubmitRequest) (*Si
 		localVarReturnValue  *SignalsSubmitPreviewed
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsAPIService.SignalsSubmit")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "SignalsService.SignalsSubmit")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

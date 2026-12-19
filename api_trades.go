@@ -21,12 +21,12 @@ import (
 )
 
 
-// TradesAPIService TradesAPI service
-type TradesAPIService service
+// TradesService Trades service
+type TradesService service
 
 type ApiTradesApproveRequest struct {
 	ctx context.Context
-	ApiService *TradesAPIService
+	ApiService *TradesService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -59,7 +59,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the trade.
  @return ApiTradesApproveRequest
 */
-func (a *TradesAPIService) TradesApprove(ctx context.Context, id string) ApiTradesApproveRequest {
+func (a *TradesService) TradesApprove(ctx context.Context, id string) ApiTradesApproveRequest {
 	return ApiTradesApproveRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -69,7 +69,7 @@ func (a *TradesAPIService) TradesApprove(ctx context.Context, id string) ApiTrad
 
 // Execute executes the request
 //  @return TradesApproveOutcome
-func (a *TradesAPIService) TradesApproveExecute(r ApiTradesApproveRequest) (*TradesApproveOutcome, *http.Response, error) {
+func (a *TradesService) TradesApproveExecute(r ApiTradesApproveRequest) (*TradesApproveOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -77,7 +77,7 @@ func (a *TradesAPIService) TradesApproveExecute(r ApiTradesApproveRequest) (*Tra
 		localVarReturnValue  *TradesApproveOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesAPIService.TradesApprove")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesApprove")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -264,7 +264,7 @@ func (a *TradesAPIService) TradesApproveExecute(r ApiTradesApproveRequest) (*Tra
 
 type ApiTradesGetRequest struct {
 	ctx context.Context
-	ApiService *TradesAPIService
+	ApiService *TradesService
 	id string
 }
 
@@ -283,7 +283,7 @@ Needs the `read:trading` scope.
  @param id The id of the trade.
  @return ApiTradesGetRequest
 */
-func (a *TradesAPIService) TradesGet(ctx context.Context, id string) ApiTradesGetRequest {
+func (a *TradesService) TradesGet(ctx context.Context, id string) ApiTradesGetRequest {
 	return ApiTradesGetRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -293,7 +293,7 @@ func (a *TradesAPIService) TradesGet(ctx context.Context, id string) ApiTradesGe
 
 // Execute executes the request
 //  @return Trade
-func (a *TradesAPIService) TradesGetExecute(r ApiTradesGetRequest) (*Trade, *http.Response, error) {
+func (a *TradesService) TradesGetExecute(r ApiTradesGetRequest) (*Trade, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -301,7 +301,7 @@ func (a *TradesAPIService) TradesGetExecute(r ApiTradesGetRequest) (*Trade, *htt
 		localVarReturnValue  *Trade
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesAPIService.TradesGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesGet")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -445,7 +445,7 @@ func (a *TradesAPIService) TradesGetExecute(r ApiTradesGetRequest) (*Trade, *htt
 
 type ApiTradesListRequest struct {
 	ctx context.Context
-	ApiService *TradesAPIService
+	ApiService *TradesService
 	id *string
 	connectionAccountId *string
 	mode *TradingMode
@@ -567,7 +567,7 @@ Needs the `read:trading` scope.
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiTradesListRequest
 */
-func (a *TradesAPIService) TradesList(ctx context.Context) ApiTradesListRequest {
+func (a *TradesService) TradesList(ctx context.Context) ApiTradesListRequest {
 	return ApiTradesListRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -576,7 +576,7 @@ func (a *TradesAPIService) TradesList(ctx context.Context) ApiTradesListRequest 
 
 // Execute executes the request
 //  @return TradeList
-func (a *TradesAPIService) TradesListExecute(r ApiTradesListRequest) (*TradeList, *http.Response, error) {
+func (a *TradesService) TradesListExecute(r ApiTradesListRequest) (*TradeList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -584,7 +584,7 @@ func (a *TradesAPIService) TradesListExecute(r ApiTradesListRequest) (*TradeList
 		localVarReturnValue  *TradeList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesAPIService.TradesList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesList")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -798,7 +798,7 @@ func (a *TradesAPIService) TradesListExecute(r ApiTradesListRequest) (*TradeList
 
 type ApiTradesMarkReadRequest struct {
 	ctx context.Context
-	ApiService *TradesAPIService
+	ApiService *TradesService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -831,7 +831,7 @@ Needs the `write:config` scope.
  @param id The id of the trade.
  @return ApiTradesMarkReadRequest
 */
-func (a *TradesAPIService) TradesMarkRead(ctx context.Context, id string) ApiTradesMarkReadRequest {
+func (a *TradesService) TradesMarkRead(ctx context.Context, id string) ApiTradesMarkReadRequest {
 	return ApiTradesMarkReadRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -841,7 +841,7 @@ func (a *TradesAPIService) TradesMarkRead(ctx context.Context, id string) ApiTra
 
 // Execute executes the request
 //  @return TradesMarkReadOutcome
-func (a *TradesAPIService) TradesMarkReadExecute(r ApiTradesMarkReadRequest) (*TradesMarkReadOutcome, *http.Response, error) {
+func (a *TradesService) TradesMarkReadExecute(r ApiTradesMarkReadRequest) (*TradesMarkReadOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -849,7 +849,7 @@ func (a *TradesAPIService) TradesMarkReadExecute(r ApiTradesMarkReadRequest) (*T
 		localVarReturnValue  *TradesMarkReadOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesAPIService.TradesMarkRead")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesMarkRead")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1036,7 +1036,7 @@ func (a *TradesAPIService) TradesMarkReadExecute(r ApiTradesMarkReadRequest) (*T
 
 type ApiTradesRejectRequest struct {
 	ctx context.Context
-	ApiService *TradesAPIService
+	ApiService *TradesService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -1069,7 +1069,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the trade.
  @return ApiTradesRejectRequest
 */
-func (a *TradesAPIService) TradesReject(ctx context.Context, id string) ApiTradesRejectRequest {
+func (a *TradesService) TradesReject(ctx context.Context, id string) ApiTradesRejectRequest {
 	return ApiTradesRejectRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1079,7 +1079,7 @@ func (a *TradesAPIService) TradesReject(ctx context.Context, id string) ApiTrade
 
 // Execute executes the request
 //  @return TradesRejectOutcome
-func (a *TradesAPIService) TradesRejectExecute(r ApiTradesRejectRequest) (*TradesRejectOutcome, *http.Response, error) {
+func (a *TradesService) TradesRejectExecute(r ApiTradesRejectRequest) (*TradesRejectOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1087,7 +1087,7 @@ func (a *TradesAPIService) TradesRejectExecute(r ApiTradesRejectRequest) (*Trade
 		localVarReturnValue  *TradesRejectOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesAPIService.TradesReject")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesReject")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1274,7 +1274,7 @@ func (a *TradesAPIService) TradesRejectExecute(r ApiTradesRejectRequest) (*Trade
 
 type ApiTradesRetryRequest struct {
 	ctx context.Context
-	ApiService *TradesAPIService
+	ApiService *TradesService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -1307,7 +1307,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the trade.
  @return ApiTradesRetryRequest
 */
-func (a *TradesAPIService) TradesRetry(ctx context.Context, id string) ApiTradesRetryRequest {
+func (a *TradesService) TradesRetry(ctx context.Context, id string) ApiTradesRetryRequest {
 	return ApiTradesRetryRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1317,7 +1317,7 @@ func (a *TradesAPIService) TradesRetry(ctx context.Context, id string) ApiTrades
 
 // Execute executes the request
 //  @return TradesRetryOutcome
-func (a *TradesAPIService) TradesRetryExecute(r ApiTradesRetryRequest) (*TradesRetryOutcome, *http.Response, error) {
+func (a *TradesService) TradesRetryExecute(r ApiTradesRetryRequest) (*TradesRetryOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1325,7 +1325,7 @@ func (a *TradesAPIService) TradesRetryExecute(r ApiTradesRetryRequest) (*TradesR
 		localVarReturnValue  *TradesRetryOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesAPIService.TradesRetry")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesRetry")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1512,7 +1512,7 @@ func (a *TradesAPIService) TradesRetryExecute(r ApiTradesRetryRequest) (*TradesR
 
 type ApiTradesUnqueueRequest struct {
 	ctx context.Context
-	ApiService *TradesAPIService
+	ApiService *TradesService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -1545,7 +1545,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the trade.
  @return ApiTradesUnqueueRequest
 */
-func (a *TradesAPIService) TradesUnqueue(ctx context.Context, id string) ApiTradesUnqueueRequest {
+func (a *TradesService) TradesUnqueue(ctx context.Context, id string) ApiTradesUnqueueRequest {
 	return ApiTradesUnqueueRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1555,7 +1555,7 @@ func (a *TradesAPIService) TradesUnqueue(ctx context.Context, id string) ApiTrad
 
 // Execute executes the request
 //  @return TradesUnqueueOutcome
-func (a *TradesAPIService) TradesUnqueueExecute(r ApiTradesUnqueueRequest) (*TradesUnqueueOutcome, *http.Response, error) {
+func (a *TradesService) TradesUnqueueExecute(r ApiTradesUnqueueRequest) (*TradesUnqueueOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -1563,7 +1563,7 @@ func (a *TradesAPIService) TradesUnqueueExecute(r ApiTradesUnqueueRequest) (*Tra
 		localVarReturnValue  *TradesUnqueueOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesAPIService.TradesUnqueue")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesUnqueue")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1750,7 +1750,7 @@ func (a *TradesAPIService) TradesUnqueueExecute(r ApiTradesUnqueueRequest) (*Tra
 
 type ApiTradesUpdateRequest struct {
 	ctx context.Context
-	ApiService *TradesAPIService
+	ApiService *TradesService
 	id string
 	idempotencyKey *string
 	dryRun *bool
@@ -1789,7 +1789,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the trade.
  @return ApiTradesUpdateRequest
 */
-func (a *TradesAPIService) TradesUpdate(ctx context.Context, id string) ApiTradesUpdateRequest {
+func (a *TradesService) TradesUpdate(ctx context.Context, id string) ApiTradesUpdateRequest {
 	return ApiTradesUpdateRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1799,7 +1799,7 @@ func (a *TradesAPIService) TradesUpdate(ctx context.Context, id string) ApiTrade
 
 // Execute executes the request
 //  @return TradesUpdateOutcome
-func (a *TradesAPIService) TradesUpdateExecute(r ApiTradesUpdateRequest) (*TradesUpdateOutcome, *http.Response, error) {
+func (a *TradesService) TradesUpdateExecute(r ApiTradesUpdateRequest) (*TradesUpdateOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPatch
 		localVarPostBody     interface{}
@@ -1807,7 +1807,7 @@ func (a *TradesAPIService) TradesUpdateExecute(r ApiTradesUpdateRequest) (*Trade
 		localVarReturnValue  *TradesUpdateOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesAPIService.TradesUpdate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "TradesService.TradesUpdate")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

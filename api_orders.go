@@ -21,12 +21,12 @@ import (
 )
 
 
-// OrdersAPIService OrdersAPI service
-type OrdersAPIService service
+// OrdersService Orders service
+type OrdersService service
 
 type ApiConnectionAccountsOrdersCancelRequest struct {
 	ctx context.Context
-	ApiService *OrdersAPIService
+	ApiService *OrdersService
 	id string
 	orderId string
 	mode *TradingMode
@@ -68,7 +68,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param orderId The id of the order.
  @return ApiConnectionAccountsOrdersCancelRequest
 */
-func (a *OrdersAPIService) ConnectionAccountsOrdersCancel(ctx context.Context, id string, orderId string) ApiConnectionAccountsOrdersCancelRequest {
+func (a *OrdersService) ConnectionAccountsOrdersCancel(ctx context.Context, id string, orderId string) ApiConnectionAccountsOrdersCancelRequest {
 	return ApiConnectionAccountsOrdersCancelRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -79,7 +79,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersCancel(ctx context.Context, i
 
 // Execute executes the request
 //  @return ConnectionAccountsOrdersCancelOutcome
-func (a *OrdersAPIService) ConnectionAccountsOrdersCancelExecute(r ApiConnectionAccountsOrdersCancelRequest) (*ConnectionAccountsOrdersCancelOutcome, *http.Response, error) {
+func (a *OrdersService) ConnectionAccountsOrdersCancelExecute(r ApiConnectionAccountsOrdersCancelRequest) (*ConnectionAccountsOrdersCancelOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodDelete
 		localVarPostBody     interface{}
@@ -87,7 +87,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersCancelExecute(r ApiConnection
 		localVarReturnValue  *ConnectionAccountsOrdersCancelOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersAPIService.ConnectionAccountsOrdersCancel")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ConnectionAccountsOrdersCancel")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -300,7 +300,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersCancelExecute(r ApiConnection
 
 type ApiConnectionAccountsOrdersCancelAllRequest struct {
 	ctx context.Context
-	ApiService *OrdersAPIService
+	ApiService *OrdersService
 	id string
 	mode *TradingMode
 	symbols *string
@@ -354,7 +354,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the connection account.
  @return ApiConnectionAccountsOrdersCancelAllRequest
 */
-func (a *OrdersAPIService) ConnectionAccountsOrdersCancelAll(ctx context.Context, id string) ApiConnectionAccountsOrdersCancelAllRequest {
+func (a *OrdersService) ConnectionAccountsOrdersCancelAll(ctx context.Context, id string) ApiConnectionAccountsOrdersCancelAllRequest {
 	return ApiConnectionAccountsOrdersCancelAllRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -364,7 +364,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersCancelAll(ctx context.Context
 
 // Execute executes the request
 //  @return ConnectionAccountsOrdersCancelAllOutcome
-func (a *OrdersAPIService) ConnectionAccountsOrdersCancelAllExecute(r ApiConnectionAccountsOrdersCancelAllRequest) (*ConnectionAccountsOrdersCancelAllOutcome, *http.Response, error) {
+func (a *OrdersService) ConnectionAccountsOrdersCancelAllExecute(r ApiConnectionAccountsOrdersCancelAllRequest) (*ConnectionAccountsOrdersCancelAllOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodDelete
 		localVarPostBody     interface{}
@@ -372,7 +372,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersCancelAllExecute(r ApiConnect
 		localVarReturnValue  *ConnectionAccountsOrdersCancelAllOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersAPIService.ConnectionAccountsOrdersCancelAll")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ConnectionAccountsOrdersCancelAll")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -590,7 +590,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersCancelAllExecute(r ApiConnect
 
 type ApiConnectionAccountsOrdersCreateRequest struct {
 	ctx context.Context
-	ApiService *OrdersAPIService
+	ApiService *OrdersService
 	id string
 	createOrderInput *CreateOrderInput
 	idempotencyKey *string
@@ -629,7 +629,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param id The id of the connection account.
  @return ApiConnectionAccountsOrdersCreateRequest
 */
-func (a *OrdersAPIService) ConnectionAccountsOrdersCreate(ctx context.Context, id string) ApiConnectionAccountsOrdersCreateRequest {
+func (a *OrdersService) ConnectionAccountsOrdersCreate(ctx context.Context, id string) ApiConnectionAccountsOrdersCreateRequest {
 	return ApiConnectionAccountsOrdersCreateRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -639,7 +639,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersCreate(ctx context.Context, i
 
 // Execute executes the request
 //  @return ConnectionAccountsOrdersCreatePreviewed
-func (a *OrdersAPIService) ConnectionAccountsOrdersCreateExecute(r ApiConnectionAccountsOrdersCreateRequest) (*ConnectionAccountsOrdersCreatePreviewed, *http.Response, error) {
+func (a *OrdersService) ConnectionAccountsOrdersCreateExecute(r ApiConnectionAccountsOrdersCreateRequest) (*ConnectionAccountsOrdersCreatePreviewed, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPost
 		localVarPostBody     interface{}
@@ -647,7 +647,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersCreateExecute(r ApiConnection
 		localVarReturnValue  *ConnectionAccountsOrdersCreatePreviewed
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersAPIService.ConnectionAccountsOrdersCreate")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ConnectionAccountsOrdersCreate")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -883,7 +883,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersCreateExecute(r ApiConnection
 
 type ApiConnectionAccountsOrdersGetRequest struct {
 	ctx context.Context
-	ApiService *OrdersAPIService
+	ApiService *OrdersService
 	id string
 	orderId string
 	mode *TradingMode
@@ -911,7 +911,7 @@ Needs the `read:trading` scope.
  @param orderId The id of the order.
  @return ApiConnectionAccountsOrdersGetRequest
 */
-func (a *OrdersAPIService) ConnectionAccountsOrdersGet(ctx context.Context, id string, orderId string) ApiConnectionAccountsOrdersGetRequest {
+func (a *OrdersService) ConnectionAccountsOrdersGet(ctx context.Context, id string, orderId string) ApiConnectionAccountsOrdersGetRequest {
 	return ApiConnectionAccountsOrdersGetRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -922,7 +922,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersGet(ctx context.Context, id s
 
 // Execute executes the request
 //  @return Order
-func (a *OrdersAPIService) ConnectionAccountsOrdersGetExecute(r ApiConnectionAccountsOrdersGetRequest) (*Order, *http.Response, error) {
+func (a *OrdersService) ConnectionAccountsOrdersGetExecute(r ApiConnectionAccountsOrdersGetRequest) (*Order, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -930,7 +930,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersGetExecute(r ApiConnectionAcc
 		localVarReturnValue  *Order
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersAPIService.ConnectionAccountsOrdersGet")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ConnectionAccountsOrdersGet")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1122,7 +1122,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersGetExecute(r ApiConnectionAcc
 
 type ApiConnectionAccountsOrdersListRequest struct {
 	ctx context.Context
-	ApiService *OrdersAPIService
+	ApiService *OrdersService
 	id string
 	mode *TradingMode
 	status *OrderStatusFilter
@@ -1183,7 +1183,7 @@ Needs the `read:trading` scope.
  @param id The id of the connection account.
  @return ApiConnectionAccountsOrdersListRequest
 */
-func (a *OrdersAPIService) ConnectionAccountsOrdersList(ctx context.Context, id string) ApiConnectionAccountsOrdersListRequest {
+func (a *OrdersService) ConnectionAccountsOrdersList(ctx context.Context, id string) ApiConnectionAccountsOrdersListRequest {
 	return ApiConnectionAccountsOrdersListRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1193,7 +1193,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersList(ctx context.Context, id 
 
 // Execute executes the request
 //  @return OrderList
-func (a *OrdersAPIService) ConnectionAccountsOrdersListExecute(r ApiConnectionAccountsOrdersListRequest) (*OrderList, *http.Response, error) {
+func (a *OrdersService) ConnectionAccountsOrdersListExecute(r ApiConnectionAccountsOrdersListRequest) (*OrderList, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodGet
 		localVarPostBody     interface{}
@@ -1201,7 +1201,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersListExecute(r ApiConnectionAc
 		localVarReturnValue  *OrderList
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersAPIService.ConnectionAccountsOrdersList")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ConnectionAccountsOrdersList")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
@@ -1422,7 +1422,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersListExecute(r ApiConnectionAc
 
 type ApiConnectionAccountsOrdersModifyRequest struct {
 	ctx context.Context
-	ApiService *OrdersAPIService
+	ApiService *OrdersService
 	id string
 	orderId string
 	idempotencyKey *string
@@ -1463,7 +1463,7 @@ Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:l
  @param orderId The id of the order.
  @return ApiConnectionAccountsOrdersModifyRequest
 */
-func (a *OrdersAPIService) ConnectionAccountsOrdersModify(ctx context.Context, id string, orderId string) ApiConnectionAccountsOrdersModifyRequest {
+func (a *OrdersService) ConnectionAccountsOrdersModify(ctx context.Context, id string, orderId string) ApiConnectionAccountsOrdersModifyRequest {
 	return ApiConnectionAccountsOrdersModifyRequest{
 		ApiService: a,
 		ctx: ctx,
@@ -1474,7 +1474,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersModify(ctx context.Context, i
 
 // Execute executes the request
 //  @return ConnectionAccountsOrdersModifyOutcome
-func (a *OrdersAPIService) ConnectionAccountsOrdersModifyExecute(r ApiConnectionAccountsOrdersModifyRequest) (*ConnectionAccountsOrdersModifyOutcome, *http.Response, error) {
+func (a *OrdersService) ConnectionAccountsOrdersModifyExecute(r ApiConnectionAccountsOrdersModifyRequest) (*ConnectionAccountsOrdersModifyOutcome, *http.Response, error) {
 	var (
 		localVarHTTPMethod   = http.MethodPatch
 		localVarPostBody     interface{}
@@ -1482,7 +1482,7 @@ func (a *OrdersAPIService) ConnectionAccountsOrdersModifyExecute(r ApiConnection
 		localVarReturnValue  *ConnectionAccountsOrdersModifyOutcome
 	)
 
-	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersAPIService.ConnectionAccountsOrdersModify")
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrdersService.ConnectionAccountsOrdersModify")
 	if err != nil {
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}

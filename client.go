@@ -51,33 +51,33 @@ type APIClient struct {
 
 	// API Services
 
-	AccountAPI *AccountAPIService
+	Account *AccountService
 
-	BrokersAPI *BrokersAPIService
+	Brokers *BrokersService
 
-	ConnectionAccountsAPI *ConnectionAccountsAPIService
+	ConnectionAccounts *ConnectionAccountsService
 
-	ConnectionsAPI *ConnectionsAPIService
+	Connections *ConnectionsService
 
-	OptionsAPI *OptionsAPIService
+	Options *OptionsService
 
-	OrdersAPI *OrdersAPIService
+	Orders *OrdersService
 
-	PositionsAPI *PositionsAPIService
+	Positions *PositionsService
 
-	QuotesAPI *QuotesAPIService
+	Quotes *QuotesService
 
-	SignalsAPI *SignalsAPIService
+	Signals *SignalsService
 
-	StrategiesAPI *StrategiesAPIService
+	Strategies *StrategiesService
 
-	StreamingAPI *StreamingAPIService
+	Streaming *StreamingService
 
-	SubscriptionsAPI *SubscriptionsAPIService
+	Subscriptions *SubscriptionsService
 
-	TickersAPI *TickersAPIService
+	Tickers *TickersService
 
-	TradesAPI *TradesAPIService
+	Trades *TradesService
 }
 
 type service struct {
@@ -108,20 +108,20 @@ func NewAPIClient(cfg *Configuration) *APIClient {
 	}
 
 	// API Services
-	c.AccountAPI = (*AccountAPIService)(&c.common)
-	c.BrokersAPI = (*BrokersAPIService)(&c.common)
-	c.ConnectionAccountsAPI = (*ConnectionAccountsAPIService)(&c.common)
-	c.ConnectionsAPI = (*ConnectionsAPIService)(&c.common)
-	c.OptionsAPI = (*OptionsAPIService)(&c.common)
-	c.OrdersAPI = (*OrdersAPIService)(&c.common)
-	c.PositionsAPI = (*PositionsAPIService)(&c.common)
-	c.QuotesAPI = (*QuotesAPIService)(&c.common)
-	c.SignalsAPI = (*SignalsAPIService)(&c.common)
-	c.StrategiesAPI = (*StrategiesAPIService)(&c.common)
-	c.StreamingAPI = (*StreamingAPIService)(&c.common)
-	c.SubscriptionsAPI = (*SubscriptionsAPIService)(&c.common)
-	c.TickersAPI = (*TickersAPIService)(&c.common)
-	c.TradesAPI = (*TradesAPIService)(&c.common)
+	c.Account = (*AccountService)(&c.common)
+	c.Brokers = (*BrokersService)(&c.common)
+	c.ConnectionAccounts = (*ConnectionAccountsService)(&c.common)
+	c.Connections = (*ConnectionsService)(&c.common)
+	c.Options = (*OptionsService)(&c.common)
+	c.Orders = (*OrdersService)(&c.common)
+	c.Positions = (*PositionsService)(&c.common)
+	c.Quotes = (*QuotesService)(&c.common)
+	c.Signals = (*SignalsService)(&c.common)
+	c.Strategies = (*StrategiesService)(&c.common)
+	c.Streaming = (*StreamingService)(&c.common)
+	c.Subscriptions = (*SubscriptionsService)(&c.common)
+	c.Tickers = (*TickersService)(&c.common)
+	c.Trades = (*TradesService)(&c.common)
 
 	return c
 }
