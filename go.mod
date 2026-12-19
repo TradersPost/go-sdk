@@ -1,4 +1,4 @@
-module github.com/TradersPost/go-sdk
+module github.com/TradersPost/traderspost-go
 
 go 1.26.0
 

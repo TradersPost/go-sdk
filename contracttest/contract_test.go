@@ -1,5 +1,5 @@
-// Contract tests: the generated client against the mock of the TradersPost API in contract/server.js. They check what the
-// generated code puts on the wire and how it reads the answers. They skip unless CONTRACT_BASE_URL is set (CI sets it).
+// Contract tests: the client against the mock of the TradersPost API in contract/server.js. They check what the
+// client puts on the wire and how it reads the answers. They skip unless CONTRACT_BASE_URL is set (CI sets it).
 package contracttest_test
 
 import (
@@ -9,9 +9,10 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 
-	generated "github.com/TradersPost/go-sdk/generated"
+	traderspost "github.com/TradersPost/traderspost-go"
 )
 
 const token = "contract-test-token"
@@ -32,10 +33,10 @@ func baseURL(t *testing.T) string {
 	return url
 }
 
-func client(base string) *generated.APIClient {
-	cfg := generated.NewConfiguration()
-	cfg.Servers = generated.ServerConfigurations{{URL: base}}
-	return generated.NewAPIClient(cfg)
+func client(base string) *traderspost.APIClient {
+	cfg := traderspost.NewConfiguration()
+	cfg.Servers = traderspost.ServerConfigurations{{URL: base}}
+	return traderspost.NewAPIClient(cfg)
 }
 
 func mock(t *testing.T, base, path string) []byte {
@@ -54,7 +55,7 @@ func mock(t *testing.T, base, path string) []byte {
 
 func TestAccountGetWithTheRightTokenParsesTheAccount(t *testing.T) {
 	base := baseURL(t)
-	ctx := context.WithValue(context.Background(), generated.ContextAccessToken, token)
+	ctx := context.WithValue(context.Background(), traderspost.ContextAccessToken, token)
 
 	account, _, err := client(base).AccountAPI.AccountGet(ctx).Execute()
 	if err != nil {
@@ -67,19 +68,19 @@ func TestAccountGetWithTheRightTokenParsesTheAccount(t *testing.T) {
 
 func TestAccountGetWithAWrongTokenRaisesTheTypedUnauthorizedError(t *testing.T) {
 	base := baseURL(t)
-	ctx := context.WithValue(context.Background(), generated.ContextAccessToken, "wrong-token")
+	ctx := context.WithValue(context.Background(), traderspost.ContextAccessToken, "wrong-token")
 
 	_, response, err := client(base).AccountAPI.AccountGet(ctx).Execute()
-	var apiErr *generated.GenericOpenAPIError
+	var apiErr *traderspost.GenericOpenAPIError
 	if !errors.As(err, &apiErr) {
 		t.Fatalf("want a *GenericOpenAPIError, got %T: %v", err, err)
 	}
 	if response.StatusCode != 401 {
 		t.Fatalf("want status 401, got %d", response.StatusCode)
 	}
-	problem, ok := apiErr.Model().(generated.Problem)
+	problem, ok := apiErr.Model().(traderspost.Problem)
 	if !ok {
-		t.Fatalf("want a generated Problem model, got %T", apiErr.Model())
+		t.Fatalf("want a Problem model, got %T", apiErr.Model())
 	}
 	if problem.Code != "invalid_token" || problem.Status != 401 {
 		t.Fatalf("unexpected problem: %+v", problem)
@@ -89,7 +90,7 @@ func TestAccountGetWithAWrongTokenRaisesTheTypedUnauthorizedError(t *testing.T) 
 func TestStrategiesEnableSendsTheIdempotencyKeyAndParsesTheOutcome(t *testing.T) {
 	base := baseURL(t)
 	mock(t, base, "/__reset")
-	ctx := context.WithValue(context.Background(), generated.ContextAccessToken, token)
+	ctx := context.WithValue(context.Background(), traderspost.ContextAccessToken, token)
 
 	outcome, _, err := client(base).StrategiesAPI.StrategiesEnable(ctx, "strat-1").IdempotencyKey("key-123").Execute()
 	if err != nil {
@@ -110,6 +111,9 @@ func TestStrategiesEnableSendsTheIdempotencyKeyAndParsesTheOutcome(t *testing.T)
 	if seen[0].Method != "POST" || seen[0].Path != "/v1/strategies/strat-1/enable" {
 		t.Fatalf("unexpected request: %+v", seen[0])
 	}
+	if !strings.HasPrefix(seen[0].Headers["user-agent"], "traderspost-go/") {
+		t.Fatalf("want a traderspost-go/ user agent, got %q", seen[0].Headers["user-agent"])
+	}
 	if seen[0].Headers["idempotency-key"] != "key-123" || seen[0].Headers["authorization"] != "Bearer "+token {
 		t.Fatalf("unexpected headers: %+v", seen[0].Headers)
 	}
@@ -118,7 +122,7 @@ func TestStrategiesEnableSendsTheIdempotencyKeyAndParsesTheOutcome(t *testing.T)
 func TestStrategiesEnableWithDryRunPicksThePreviewedBranch(t *testing.T) {
 	base := baseURL(t)
 	mock(t, base, "/__reset")
-	ctx := context.WithValue(context.Background(), generated.ContextAccessToken, token)
+	ctx := context.WithValue(context.Background(), traderspost.ContextAccessToken, token)
 
 	outcome, _, err := client(base).StrategiesAPI.StrategiesEnable(ctx, "strat-1").DryRun(true).Execute()
 	if err != nil {

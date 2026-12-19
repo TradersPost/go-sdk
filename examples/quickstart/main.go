@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"os"
 
-	sdk "github.com/TradersPost/go-sdk/generated"
+	"github.com/TradersPost/traderspost-go"
 )
 
 func main() {
-	client := sdk.NewAPIClient(sdk.NewConfiguration())
-	ctx := context.WithValue(context.Background(), sdk.ContextAccessToken, os.Getenv("TRADERSPOST_TOKEN"))
+	client := traderspost.NewAPIClient(traderspost.NewConfiguration())
+	ctx := context.WithValue(context.Background(), traderspost.ContextAccessToken, os.Getenv("TRADERSPOST_TOKEN"))
 
 	strategies, _, err := client.StrategiesAPI.StrategiesList(ctx).Owned(true).Execute()
 	if err != nil {

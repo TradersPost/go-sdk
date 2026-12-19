@@ -5,7 +5,7 @@ read and change your account, strategies, subscriptions, orders and positions fr
 
 | | |
 |---|---|
-| Package | module `github.com/TradersPost/go-sdk` (the generated client is the `generated` package) |
+| Package | module `github.com/TradersPost/traderspost-go` (import it as `traderspost`) |
 | Requires | Go 1.26 or newer |
 | API | `https://api.traderspost.io`, version 1 (`/v1`) |
 | Status | **Preview.** Not published to the Go module proxy yet. |
@@ -13,7 +13,7 @@ read and change your account, strategies, subscriptions, orders and positions fr
 ## Install
 
 ```bash
-go get github.com/TradersPost/go-sdk
+go get github.com/TradersPost/traderspost-go
 ```
 
 ## Authentication
@@ -36,12 +36,12 @@ import (
 	"fmt"
 	"os"
 
-	sdk "github.com/TradersPost/go-sdk/generated"
+	"github.com/TradersPost/traderspost-go"
 )
 
 func main() {
-	client := sdk.NewAPIClient(sdk.NewConfiguration())
-	ctx := context.WithValue(context.Background(), sdk.ContextAccessToken, os.Getenv("TRADERSPOST_TOKEN"))
+	client := traderspost.NewAPIClient(traderspost.NewConfiguration())
+	ctx := context.WithValue(context.Background(), traderspost.ContextAccessToken, os.Getenv("TRADERSPOST_TOKEN"))
 
 	strategies, _, err := client.StrategiesAPI.StrategiesList(ctx).Owned(true).Execute()
 	if err != nil {
