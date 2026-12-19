@@ -41,6 +41,9 @@ jobs:
           git diff --exit-code go.mod go.sum
       - run: go vet ./...
       - run: go build ./...
+      - name: The README Quick start is the example that go vet and go build compile
+        shell: bash
+        run: node contract/check-readme.js README.md examples/quickstart/main.go go
       - name: Start the contract mock of the API
         shell: bash
         run: |

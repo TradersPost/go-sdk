@@ -20,6 +20,7 @@ type recorded struct {
 	Method  string            `json:"method"`
 	Path    string            `json:"path"`
 	Headers map[string]string `json:"headers"`
+	Query   map[string]string `json:"query"`
 }
 
 func baseURL(t *testing.T) string {
@@ -111,5 +112,35 @@ func TestStrategiesEnableSendsTheIdempotencyKeyAndParsesTheOutcome(t *testing.T)
 	}
 	if seen[0].Headers["idempotency-key"] != "key-123" || seen[0].Headers["authorization"] != "Bearer "+token {
 		t.Fatalf("unexpected headers: %+v", seen[0].Headers)
+	}
+}
+
+func TestStrategiesEnableWithDryRunPicksThePreviewedBranch(t *testing.T) {
+	base := baseURL(t)
+	mock(t, base, "/__reset")
+	ctx := context.WithValue(context.Background(), generated.ContextAccessToken, token)
+
+	outcome, _, err := client(base).StrategiesAPI.StrategiesEnable(ctx, "strat-1").DryRun(true).Execute()
+	if err != nil {
+		t.Fatal(err)
+	}
+	previewed := outcome.StrategiesEnablePreviewed
+	if previewed == nil || outcome.StrategiesEnableWritten != nil {
+		t.Fatalf("want only the Previewed branch, got %+v", outcome)
+	}
+	if !previewed.DryRun || previewed.Result.Get() != nil {
+		t.Fatalf("want dry_run true and a null result, got %+v", previewed)
+	}
+	changes := previewed.Preview.WouldChange
+	if len(changes) != 1 || changes[0].Id != "b80bb774-0288-4fda-81f2-01890375a60c" || changes[0].Name != "Momentum" {
+		t.Fatalf("unexpected preview: %+v", previewed.Preview)
+	}
+
+	var seen []recorded
+	if err := json.Unmarshal(mock(t, base, "/__requests"), &seen); err != nil {
+		t.Fatal(err)
+	}
+	if len(seen) != 1 || seen[0].Method != "POST" || seen[0].Path != "/v1/strategies/strat-1/enable" || seen[0].Query["dry_run"] != "true" {
+		t.Fatalf("unexpected requests: %+v", seen)
 	}
 }

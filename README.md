@@ -47,7 +47,9 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Println(strategies)
+	for _, strategy := range strategies.Data {
+		fmt.Println(strategy.Name)
+	}
 }
 ```
 
