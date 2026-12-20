@@ -34,11 +34,11 @@ jobs:
         with:
           go-version: ${{ matrix.go }}
       - run: go mod verify
-      - name: go.mod is tidy
+      - name: go.mod and go.sum are tidy
         shell: bash
         run: |
           go mod tidy
-          git diff --exit-code go.mod
+          git diff --exit-code go.mod go.sum
       - run: go vet ./...
       - run: go build ./...
       - name: The README Quick start is the example that go vet and go build compile

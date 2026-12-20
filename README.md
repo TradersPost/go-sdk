@@ -128,6 +128,53 @@ fmt.Println(info.RequestID, info.Replayed, info.RateLimitRemaining)
 `ResponseInfo` holds `StatusCode`, `Header`, `RequestID`, `Replayed` and `RateLimitLimit`, `RateLimitRemaining`, `RateLimitReset`
 (`-1` when the answer has none). It is filled for failed calls too, and by the last page of a `ListAll`.
 
+## Streaming
+
+`NewStream` keeps one WebSocket on one endpoint connected: quotes on `traderspost.MarketStream`, orders and positions on
+`traderspost.TradingStream`. Run one stream for each endpoint you use; they are independent. It needs the `stream:market` or
+`stream:trading` scope. Messages arrive through a range-over-func iterator, in order, across reconnects.
+
+```go
+stream := traderspost.NewStream(client.Streaming, traderspost.MarketStream,
+	traderspost.WithStreamSubscription(traderspost.QuoteSubscription("AAPL", "BTC-USD")))
+defer stream.Close()
+
+for message, err := range stream.Messages(ctx) {
+	if err != nil {
+		log.Fatal(err) // the stream ended for a reason a reconnect cannot fix
+	}
+	switch m := message.(type) {
+	case *traderspost.QuoteMessage:
+		fmt.Println(m.Data.Symbol, m.Data.Bid, m.Data.Ask) // decimals are strings
+	case *traderspost.ReconnectingMessage:
+		fmt.Println("reconnecting in", m.Wait)
+	}
+}
+```
+
+The complete program is `examples/stream/main.go`. What the client does for you:
+
+- Every connection opens a **new session** (a ticket works once), offers the subprotocol `traderspost.v1` with `Authorization: Bearer <ticket>`,
+  waits for `hello`, and sends every subscription again (`Stream.Subscribe` adds one to a live stream).
+- It pings every 20 s, treats 60 s of silence as a dead connection, and renews the session with `reauthorize` three minutes before it ends,
+  without dropping the socket.
+- A dropped connection is reconnected with a back-off (`min(30 s, 1 s * 2^n)` plus up to a second of jitter), after the `reconnect_after_ms` of a
+  `goodbye` (with jitter up to 1.5 times it), or the `Retry-After` of a refused handshake. The wait ends at once when the context ends or `Close` is called.
+- Close codes: `4400` (`ErrStreamProtocol`), `4403` (`ErrStreamAccessRemoved`) and `4410` (`ErrStreamIdle`) end the stream with that error and are not
+  retried; `4409` (another connection replaced this one, `ErrStreamReplaced`) ends it too unless you pass `traderspost.StreamReconnectWhenReplaced()`.
+  A session call that fails with a 401, 403, 404 or 422 ends it with that `*Error`.
+- Messages are typed (`*QuoteMessage`, `*OrderMessage`, `*PositionMessage`, `*SnapshotMessage`, `*AccountStatusMessage`, ...), decimals stay strings,
+  and every message keeps its JSON in `Raw()`. A type or field this version does not know never ends a stream: it arrives as `*UnknownMessage`.
+  Enumerations keep a value they do not know.
+- **Backpressure.** At most 1024 messages wait for the consumer (`WithStreamQueueSize`). When the queue is full, the oldest waiting quote is dropped
+  for the new message (quotes are conflated: the latest replaces the last); orders, positions and snapshots are never dropped, the socket waits for the
+  consumer instead.
+- `Close` is idempotent and releases the socket and every goroutine. A token or ticket is never part of an error message.
+- For tests, `WithStreamDialer`, `WithStreamClock`, `WithStreamTimings` and `WithStreamJitter` replace the socket, the time and the timings, and
+  `StreamSessions` is the one-method interface `client.Streaming` satisfies.
+
+After a gap in orders or positions, the next `*SnapshotMessage` replaces what you hold. The wire protocol is in the Streaming guide.
+
 ## Dry runs
 
 Fifty operations can be previewed. Each has two methods: `Enable` does it and answers what it came to, and `PreviewEnable` sends
