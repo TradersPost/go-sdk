@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -395,7 +396,7 @@ func TestASlowConsumerLosesOldQuotesAndNeverAnOrderOrASnapshot(t *testing.T) {
 		for i := range 50 {
 			send(ctx, conn, map[string]any{"type": "quote", "ts": "2026-12-19T15:00:00Z", "subscriptions": []string{}, "source": map[string]any{"source": "massive"}, "data": map[string]any{"symbol": "AAPL", "last": string(rune('0' + i%10))}})
 		}
-		send(ctx, conn, map[string]any{"type": "snapshot", "ts": "2026-12-19T15:00:00Z", "subscription_id": "sub_1", "connection_account_id": "acc-1", "mode": "paper", "broker_slug": "alpaca", "platform_broker_slug": "alpaca", "stream": "positions", "seq": 1, "as_of": "2026-12-19T15:00:00Z", "reason": "subscribe", "part": 1, "parts": 1, "data": []any{map[string]any{"symbol": "AAPL", "side": "long", "quantity": "10", "closed": false}}})
+		send(ctx, conn, map[string]any{"type": "snapshot", "ts": "2026-12-19T15:00:00Z", "subscription_id": "sub_1", "connection_account_id": "acc-1", "mode": "paper", "broker_slug": "alpaca", "platform_broker_slug": "alpaca", "stream": "positions", "seq": 1, "as_of": "2026-12-19T15:00:00Z", "reason": "subscribe", "part": 1, "parts": 1, "data": []any{map[string]any{"symbol": "AAPL", "asset_class": "us_equity", "side": "long", "quantity": "10", "average_entry_price": "150", "unrealized_pl": "5", "market_value": "1505"}}})
 		<-ctx.Done()
 	})
 	stream := NewStream(&fakeSessions{url: wsURL(g)}, TradingStream, WithStreamQueueSize(4))
@@ -651,5 +652,114 @@ func TestTheGatewayOptionReplacesTheHostAndKeepsThePath(t *testing.T) {
 	}
 	if _, err := collect(t, NewStream(sessions, MarketStream, WithStreamGatewayURL("wss://relay.internal/with/a/path")), isType("hello")); !errors.Is(err, ErrStreamGatewayURL) {
 		t.Fatalf("want ErrStreamGatewayURL, got %v", err)
+	}
+}
+
+// realFrames are the frames of a real paper account on the trading and market endpoints (ids replaced): the gateway of these tests
+// replays them, so the decoder is checked against what the gateway sends and not against what the SDK expects.
+func realFrames(t *testing.T) []map[string]any {
+	t.Helper()
+	raw, err := os.ReadFile("testdata/real_frames.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var frames []map[string]any
+	if err := json.Unmarshal(raw, &frames); err != nil {
+		t.Fatal(err)
+	}
+	return frames
+}
+
+func TestRealFramesDecodeThroughTheDecoder(t *testing.T) {
+	counts := map[string]int{}
+	for _, frame := range realFrames(t) {
+		encoded, _ := json.Marshal(frame)
+		switch m := decodeStreamMessage(encoded).(type) {
+		case *OrderMessage:
+			counts["order:"+string(m.Event)]++
+			if m.Data.Id == nil || m.Data.Symbol != "BTC-USD" || m.Data.Status == "" || m.Data.Quantity == "" || m.Seq == 0 || m.Stream != StreamChannelOrders {
+				t.Fatalf("order %s not decoded from data: %+v", m.Event, m)
+			}
+			if m.ConnectionAccountID == "" || m.Mode != TradingModePaper || m.BrokerSlug != "alpaca" || len(m.Subscriptions) != 1 || m.Ts.IsZero() {
+				t.Fatalf("order %s lost the account or the envelope: %+v", m.Event, m)
+			}
+			if m.Event == OrderEventFilled && (m.Fill == nil || m.Fill.Quantity == "" || m.Fill.Price == "" || m.Fill.ExecutionID == "" || m.Data.FilledQuantity != m.Fill.Quantity) {
+				t.Fatalf("a filled order carries its fill: %+v", m)
+			}
+			if m.Event == OrderEventCreated && m.Fill != nil {
+				t.Fatalf("a created order has no fill: %+v", m.Fill)
+			}
+		case *PositionMessage:
+			counts["position"]++
+			if m.Data.Symbol != "BTC-USD" || m.Data.Quantity == "" || m.Data.Side != PositionSideLong || m.ConnectionAccountID == "" || m.Stream != StreamChannelPositions {
+				t.Fatalf("position not decoded from data: %+v", m)
+			}
+			if m.Data.Closed {
+				counts["position:closed"]++
+				if m.Data.Quantity != "0" {
+					t.Fatalf("a closed position has no quantity: %+v", m.Data)
+				}
+			}
+			if m.Data.AverageEntryPrice != nil {
+				t.Fatalf("the real frames carry a null average entry price: %v", *m.Data.AverageEntryPrice)
+			}
+		case *SnapshotMessage:
+			counts["snapshot:"+string(m.Stream)]++
+			if m.ConnectionAccountID == "" || m.Reason != SnapshotSubscribe || m.Parts != 1 {
+				t.Fatalf("snapshot lost its envelope: %+v", m)
+			}
+			if m.Stream == StreamChannelOrders && (len(m.Orders) == 0 || m.Orders[0].Symbol == "") {
+				t.Fatalf("orders snapshot has no orders: %+v", m)
+			}
+			if m.Stream == StreamChannelPositions && (len(m.Positions) != 1 || m.Positions[0].AverageEntryPrice == "" || m.Positions[0].UnrealizedPl == "" || m.Positions[0].MarketValue == "") {
+				t.Fatalf("positions snapshot has no positions: %+v", m.Positions)
+			}
+		case *QuoteMessage:
+			counts["quote"]++
+			if m.Data.Symbol != "BTC-USD" || m.Data.Bid == nil || m.Source.BrokerSlug != "crypto-com" {
+				t.Fatalf("quote not decoded: %+v", m)
+			}
+		default:
+			t.Fatalf("a real %v frame decoded to %T", frame["type"], m)
+		}
+	}
+	for _, want := range []string{"order:created", "order:updated", "order:replaced", "order:canceled", "order:filled", "position", "position:closed", "snapshot:orders", "snapshot:positions", "quote"} {
+		if counts[want] == 0 {
+			t.Fatalf("no real %s frame was decoded: %v", want, counts)
+		}
+	}
+}
+
+func TestRealFramesReachAStreamInOrder(t *testing.T) {
+	frames := realFrames(t)
+	g := newGateway(t, func(n int, conn *websocket.Conn, ctx context.Context) {
+		hello(ctx, conn, time.Hour)
+		for _, frame := range frames {
+			send(ctx, conn, frame)
+		}
+		<-ctx.Done()
+	})
+	stream := NewStream(&fakeSessions{url: wsURL(g)}, TradingStream)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	var seen []string
+	for message, err := range stream.Messages(ctx) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch message.(type) {
+		case *OrderMessage, *PositionMessage, *SnapshotMessage, *QuoteMessage:
+			seen = append(seen, message.StreamType())
+		case *UnknownMessage:
+			t.Fatalf("a real frame reached the stream as unknown: %s", message.Raw())
+		}
+		if len(seen) == len(frames) {
+			break
+		}
+	}
+	for i, frame := range frames {
+		if seen[i] != frame["type"] {
+			t.Fatalf("message %d: want %v, got %v", i, frame["type"], seen[i])
+		}
 	}
 }

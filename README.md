@@ -177,6 +177,8 @@ The complete program is `examples/stream/main.go`. What the client does for you:
 
 After a gap in orders or positions, the next `*SnapshotMessage` replaces what you hold. The wire protocol is in the Streaming guide.
 
+An `*OrderMessage` carries what happened in `Event` (`traderspost.OrderEventFilled`, ...), the whole order in `Data` (a `traderspost.Order`) and, for a fill, the fill in `Fill` (`*traderspost.StreamFill`: `Quantity`, `Price`, `ExecutionID`). A `*PositionMessage` carries a `traderspost.PositionChange` in `Data` (`Symbol`, `Side`, `Quantity`, `Closed`, and `AverageEntryPrice`, a `*string` that is nil when the broker does not report it); a `*SnapshotMessage` holds full `traderspost.Position` values in `Positions` and orders in `Orders`. The account of an order, position or snapshot is on the message itself (`m.ConnectionAccountID`, `m.Mode`, `m.BrokerSlug`); a quote has it in `m.Source`.
+
 The stream also reports its own state in the same iterator: `*ConnectingMessage`, `*ConnectedMessage` (`Reconnected` is true after the first
 connection), `*ReconnectingMessage` (`Attempt`, `Wait`, `Reason`, `Code`) and a last `*EndedMessage` (`Reason`, `Err`). `Reason` is a typed
 `traderspost.StreamReason`, never the text of the WebSocket library. `stream.Unsubscribe(id)` withdraws what `stream.Subscribe(...)` returned.

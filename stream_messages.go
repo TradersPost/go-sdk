@@ -123,49 +123,81 @@ type QuoteMessage struct {
 	Data          Quote        `json:"data"`
 }
 
-// StreamPosition is a change to one position, as the trading stream sends it. The quantity of a short is negative.
-type StreamPosition struct {
-	Symbol            string  `json:"symbol"`
-	AssetClass        string  `json:"asset_class"`
-	Side              string  `json:"side"`
-	Quantity          string  `json:"quantity"`
-	Closed            bool    `json:"closed"`
-	AverageEntryPrice *string `json:"average_entry_price"`
+// OrderEvent is what happened to an order (`created`, `updated`, `partially_filled`, `filled`, `canceled`, `rejected`, `expired`,
+// `replaced`): a value of a later version of the API is kept as it is.
+type OrderEvent string
+
+// The events this version knows.
+const (
+	OrderEventCreated         OrderEvent = "created"
+	OrderEventUpdated         OrderEvent = "updated"
+	OrderEventPartiallyFilled OrderEvent = "partially_filled"
+	OrderEventFilled          OrderEvent = "filled"
+	OrderEventCanceled        OrderEvent = "canceled"
+	OrderEventRejected        OrderEvent = "rejected"
+	OrderEventExpired         OrderEvent = "expired"
+	OrderEventReplaced        OrderEvent = "replaced"
+)
+
+// StreamFill is the fill that caused an order change.
+type StreamFill struct {
+	// ExecutionID is the broker's id of the execution, when it gives one.
+	ExecutionID string `json:"execution_id,omitempty"`
+	// Quantity is how much this fill filled.
+	Quantity string `json:"quantity"`
+	// Price is the price of this fill.
+	Price string `json:"price"`
 }
 
-// OrderMessage is the complete order after a change.
+// PositionChange is a change to one position, as the trading stream sends it: not a full Position. A position that was closed has Closed
+// set and a zero Quantity. AverageEntryPrice is nil when the broker does not report it.
+type PositionChange struct {
+	Symbol            string       `json:"symbol"`
+	AssetClass        string       `json:"asset_class,omitempty"`
+	Side              PositionSide `json:"side"`
+	Quantity          string       `json:"quantity"`
+	Closed            bool         `json:"closed"`
+	AverageEntryPrice *string      `json:"average_entry_price"`
+}
+
+// OrderMessage is the complete order after a change: Event says what happened, Data is the order and Fill the fill that caused a
+// (partial) fill. The account is on the message itself (StreamOrigin).
 type OrderMessage struct {
 	streamBase
-	Subscriptions []string     `json:"subscriptions"`
-	Seq           int64        `json:"seq"`
-	Source        StreamOrigin `json:"source"`
-	Data          Order        `json:"data"`
+	StreamOrigin
+	Subscriptions []string      `json:"subscriptions"`
+	Stream        StreamChannel `json:"stream"`
+	Seq           int64         `json:"seq"`
+	Event         OrderEvent    `json:"event"`
+	Data          Order         `json:"data"`
+	Fill          *StreamFill   `json:"fill,omitempty"`
 }
 
-// PositionMessage is a change to one position.
+// PositionMessage is a change to one position (a PositionChange, not a full Position). The account is on the message itself (StreamOrigin).
 type PositionMessage struct {
 	streamBase
+	StreamOrigin
 	Subscriptions []string       `json:"subscriptions"`
+	Stream        StreamChannel  `json:"stream"`
 	Seq           int64          `json:"seq"`
-	Source        StreamOrigin   `json:"source"`
-	Data          StreamPosition `json:"data"`
+	Data          PositionChange `json:"data"`
 }
 
 // SnapshotMessage is the full state of the orders or positions stream of one account (the first message of each, and after a gap): replace
 // what you hold with it. A large state is cut into Parts chunks that share one Seq. Orders is filled for the `orders` stream and
-// Positions for the `positions` stream.
+// Positions (full positions, with their profit and loss) for the `positions` stream.
 type SnapshotMessage struct {
 	streamBase
-	SubscriptionID string           `json:"subscription_id"`
-	Source         StreamOrigin     `json:"-"`
-	Stream         StreamChannel    `json:"stream"`
-	Seq            int64            `json:"seq"`
-	AsOf           time.Time        `json:"as_of"`
-	Reason         SnapshotReason   `json:"reason"`
-	Part           int              `json:"part"`
-	Parts          int              `json:"parts"`
-	Orders         []Order          `json:"-"`
-	Positions      []StreamPosition `json:"-"`
+	StreamOrigin
+	SubscriptionID string         `json:"subscription_id"`
+	Stream         StreamChannel  `json:"stream"`
+	Seq            int64          `json:"seq"`
+	AsOf           time.Time      `json:"as_of"`
+	Reason         SnapshotReason `json:"reason"`
+	Part           int            `json:"part"`
+	Parts          int            `json:"parts"`
+	Orders         []Order        `json:"-"`
+	Positions      []Position     `json:"-"`
 }
 
 // AccountStatusMessage says a broker connection of the stream is down, reconnecting or back.
@@ -393,12 +425,10 @@ func decodeSnapshot(frame []byte) StreamMessage {
 	snapshot := &SnapshotMessage{}
 	var wire struct {
 		Data []json.RawMessage `json:"data"`
-		StreamOrigin
 	}
 	if json.Unmarshal(frame, snapshot) != nil || json.Unmarshal(frame, &wire) != nil {
 		return unknown()
 	}
-	snapshot.Source = wire.StreamOrigin
 	for _, item := range wire.Data {
 		switch snapshot.Stream {
 		case StreamChannelOrders:
@@ -408,7 +438,7 @@ func decodeSnapshot(frame []byte) StreamMessage {
 			}
 			snapshot.Orders = append(snapshot.Orders, order)
 		case StreamChannelPositions:
-			var position StreamPosition
+			var position Position
 			if json.Unmarshal(item, &position) != nil {
 				return unknown()
 			}
