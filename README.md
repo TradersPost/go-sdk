@@ -8,7 +8,7 @@ read and change your account, strategies, subscriptions, orders and positions fr
 | Package | module `github.com/TradersPost/traderspost-go-sdk` (import it as `traderspost`) |
 | Requires | Go 1.26 or newer |
 | API | `https://api.traderspost.io`, version 1 (`/v1`) |
-| Status | **Preview.** Version 0.3.0 is published to the Go module proxy. |
+| Status | **Preview.** Version 0.3.1 is published to the Go module proxy. |
 
 ## Install
 
