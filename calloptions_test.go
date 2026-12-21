@@ -2,6 +2,7 @@ package traderspost
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -29,32 +30,78 @@ func TestACallTakesItsOwnTimeoutWhichBeatsTheDefaultOfTheClient(t *testing.T) {
 	}
 }
 
-func TestACallSendsItsHeadersButNeverReplacesTheOnesTheClientOwns(t *testing.T) {
+func TestACallSendsItsHeaders(t *testing.T) {
 	client, recorder := newTestClient(t, []func(http.ResponseWriter, *http.Request){answer(200, accountJSON)})
 
-	_, err := client.Account.Get(context.Background(), WithHeaders(http.Header{"X-Trace-Id": {"trace-1"}, "Authorization": {"Bearer other"}, "Accept": {"text/plain"}, "Idempotency-Key": {"mine"}}))
-	if err != nil {
+	if _, err := client.Account.Get(context.Background(), WithHeaders(http.Header{"X-Trace-Id": {"trace-1"}})); err != nil {
 		t.Fatal(err)
 	}
-	seen := recorder.seen()[0]
-	if seen.Header.Get("X-Trace-Id") != "trace-1" || seen.Header.Get("Authorization") != "Bearer secret-token" || seen.Header.Get("Accept") == "text/plain" || seen.Header.Get("Idempotency-Key") != "" {
+	if seen := recorder.seen()[0]; seen.Header.Get("X-Trace-Id") != "trace-1" || seen.Header.Get("Authorization") != "Bearer secret-token" {
 		t.Fatalf("unexpected headers %v", seen.Header)
 	}
 }
 
-func TestACallSendsTheIdempotencyKeyItWasGivenAndAReadIgnoresIt(t *testing.T) {
+func TestACallThatSetsAHeaderTheClientOwnsIsRefusedAndNothingIsSent(t *testing.T) {
+	for _, name := range []string{"Authorization", "authorization", "Content-Type", "Accept", "User-Agent", "user-agent", "Idempotency-Key", "idempotency-key"} {
+		client, recorder := newTestClient(t, []func(http.ResponseWriter, *http.Request){answer(200, accountJSON)})
+
+		_, err := client.Account.Get(context.Background(), WithHeaders(http.Header{"X-Trace-Id": {"trace-1"}, name: {"mine"}}))
+		var got *Error
+		if !errors.As(err, &got) || !errors.Is(err, ErrInvalidArgument) || got.StatusCode != 0 {
+			t.Fatalf("%s: want an invalid-argument error, got %v", name, err)
+		}
+		if sent := recorder.seen(); len(sent) != 0 {
+			t.Fatalf("%s: a refused call sent %d requests", name, len(sent))
+		}
+	}
+}
+
+func TestAKeyOnAReadOrAPreviewIsRefusedAndNothingIsSent(t *testing.T) {
+	client, recorder := newTestClient(t, []func(http.ResponseWriter, *http.Request){answer(200, accountJSON)})
+	ctx := context.Background()
+
+	calls := map[string]func() error{
+		"a read with the option": func() error { _, err := client.Account.Get(ctx, WithIdempotencyKey("k")); return err },
+		"a preview with the option": func() error {
+			_, err := client.Strategies.PreviewEnable(ctx, "strat-1", nil, WithIdempotencyKey("k"))
+			return err
+		},
+		"a preview with the params": func() error {
+			_, err := client.Strategies.PreviewEnable(ctx, "strat-1", &EnableStrategyParams{IdempotencyKey: Ptr("k")})
+			return err
+		},
+	}
+	for name, call := range calls {
+		if err := call(); !errors.Is(err, ErrInvalidArgument) {
+			t.Errorf("%s: want an invalid-argument error, got %v", name, err)
+		}
+	}
+	if sent := recorder.seen(); len(sent) != 0 {
+		t.Fatalf("a refused call sent %d requests", len(sent))
+	}
+}
+
+func TestAPreviewSendsNoKeyAtAll(t *testing.T) {
+	client, recorder := newTestClient(t, []func(http.ResponseWriter, *http.Request){answer(200, `{"dry_run":true,"result":null,"preview":{"would_change":[],"unchanged":[],"not_found":[]}}`)})
+
+	if _, err := client.Strategies.PreviewEnable(context.Background(), "strat-1", nil); err != nil {
+		t.Fatal(err)
+	}
+	seen := recorder.seen()
+	if len(seen) != 1 || seen[0].Header.Get("Idempotency-Key") != "" || seen[0].Query["dry_run"][0] != "true" {
+		t.Fatalf("a preview is a dry run with no Idempotency-Key, got %+v", seen)
+	}
+}
+
+func TestACallSendsTheIdempotencyKeyItWasGivenToAWrite(t *testing.T) {
 	client, recorder := newTestClient(t, []func(http.ResponseWriter, *http.Request){answer(500, problem(500, "boom", "")), answer(200, accountJSON)})
 
 	_, err := client.Strategies.Enable(context.Background(), "strat-1", &EnableStrategyParams{IdempotencyKey: Ptr("from-params")}, WithIdempotencyKey("from-the-option"))
 	if !IsServer(err) {
 		t.Fatalf("want the 500, got %v", err)
 	}
-	if _, err := client.Account.Get(context.Background(), WithIdempotencyKey("ignored")); err != nil {
-		t.Fatal(err)
-	}
-	seen := recorder.seen()
-	if seen[0].Header.Get("Idempotency-Key") != "from-the-option" || seen[1].Header.Get("Idempotency-Key") != "" {
-		t.Fatalf("unexpected keys %q %q", seen[0].Header.Get("Idempotency-Key"), seen[1].Header.Get("Idempotency-Key"))
+	if got := recorder.seen()[0].Header.Get("Idempotency-Key"); got != "from-the-option" {
+		t.Fatalf("unexpected key %q", got)
 	}
 }
 

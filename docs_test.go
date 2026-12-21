@@ -67,7 +67,7 @@ func TestDocumentationSnippetsCompile(t *testing.T) {
 		if len(declarations) == 0 {
 			continue
 		}
-		pkg := "package snippets\n\nimport (\n\t\"context\"\n\t\"crypto/tls\"\n\t\"crypto/x509\"\n\t\"errors\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n\t\"os\"\n\t\"strings\"\n\t\"testing\"\n\t\"time\"\n\n\t\"github.com/TradersPost/traderspost-go\"\n)\n\nvar (\n\t_ = errors.New\n\t_ = fmt.Sprint\n\t_ = log.Print\n\t_ = http.StatusOK\n\t_ = tls.VersionTLS12\n\t_ = x509.NewCertPool\n\t_ = os.Getenv\n\t_ = strings.TrimSpace\n\t_ = (*testing.T)(nil)\n\t_ = time.Second\n\t_ = context.Background\n)\n\n" + strings.Join(declarations, "\n\n") + "\n"
+		pkg := "package snippets\n\nimport (\n\t\"context\"\n\t\"crypto/tls\"\n\t\"crypto/x509\"\n\t\"errors\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n\t\"os\"\n\t\"strings\"\n\t\"testing\"\n\t\"time\"\n\n\t\"github.com/TradersPost/traderspost-go-sdk\"\n)\n\nvar (\n\t_ = errors.New\n\t_ = fmt.Sprint\n\t_ = log.Print\n\t_ = http.StatusOK\n\t_ = tls.VersionTLS12\n\t_ = x509.NewCertPool\n\t_ = os.Getenv\n\t_ = strings.TrimSpace\n\t_ = (*testing.T)(nil)\n\t_ = time.Second\n\t_ = context.Background\n)\n\n" + strings.Join(declarations, "\n\n") + "\n"
 		dir := filepath.Join(work, fmt.Sprintf("snippets%d", index))
 		if err := os.Mkdir(dir, 0o755); err != nil {
 			t.Fatal(err)

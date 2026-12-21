@@ -29,13 +29,24 @@ type transport struct {
 	deadline func(ctx context.Context, d time.Duration) (context.Context, context.CancelFunc)
 }
 
+func errKeyNotAllowed(request *http.Request) error {
+	what := "a read"
+	if isWrite(request.Method) {
+		what = "a preview (dry run)"
+	}
+	return &Error{kind: ErrInvalidArgument, Message: "an Idempotency-Key cannot be sent with " + what + ": only a write that is not a preview takes one"}
+}
+
 func (t *transport) RoundTrip(original *http.Request) (*http.Response, error) {
 	request := original.Clone(original.Context())
 	timeout := t.timeout
+	// A key belongs to a write that is not a preview: a read or a dry run is refused one, however it was given (WithIdempotencyKey or
+	// the params of the call), before anything is sent.
+	keyed := isWrite(request.Method) && request.URL.Query().Get("dry_run") != "true"
 	if call := callOf(request.Context()); call != nil {
 		for name, values := range call.headers {
 			if protectedHeaders[http.CanonicalHeaderKey(name)] {
-				continue
+				return nil, &Error{kind: ErrInvalidArgument, Message: "the header " + http.CanonicalHeaderKey(name) + " belongs to the client and cannot be set per call (Idempotency-Key is WithIdempotencyKey)"}
 			}
 			request.Header.Del(name)
 			for _, value := range values {
@@ -45,11 +56,18 @@ func (t *transport) RoundTrip(original *http.Request) (*http.Response, error) {
 		if call.timeoutSet {
 			timeout = call.timeout
 		}
-		if isWrite(request.Method) && call.idempotencyKey != "" {
-			request.Header.Set("Idempotency-Key", call.idempotencyKey)
+		if call.idempotencyKey != "" {
+			if keyed {
+				request.Header.Set("Idempotency-Key", call.idempotencyKey)
+			} else {
+				return nil, errKeyNotAllowed(request)
+			}
 		}
 	}
-	if isWrite(request.Method) && request.Header.Get("Idempotency-Key") == "" {
+	if !keyed && request.Header.Get("Idempotency-Key") != "" {
+		return nil, errKeyNotAllowed(request)
+	}
+	if keyed && request.Header.Get("Idempotency-Key") == "" {
 		request.Header.Set("Idempotency-Key", newIdempotencyKey())
 	}
 

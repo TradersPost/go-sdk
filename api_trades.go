@@ -31,13 +31,13 @@ type genApiApproveTradeRequest struct {
 	dryRun         *bool
 }
 
-// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
+// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
 func (r genApiApproveTradeRequest) IdempotencyKey(idempotencyKey string) genApiApproveTradeRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
-// When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+// When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
 func (r genApiApproveTradeRequest) DryRun(dryRun bool) genApiApproveTradeRequest {
 	r.dryRun = &dryRun
 	return r
@@ -806,13 +806,13 @@ type genApiMarkTradeReadRequest struct {
 	dryRun         *bool
 }
 
-// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
 func (r genApiMarkTradeReadRequest) IdempotencyKey(idempotencyKey string) genApiMarkTradeReadRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
-// When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+// When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
 func (r genApiMarkTradeReadRequest) DryRun(dryRun bool) genApiMarkTradeReadRequest {
 	r.dryRun = &dryRun
 	return r
@@ -1045,13 +1045,13 @@ type genApiRejectTradeRequest struct {
 	dryRun         *bool
 }
 
-// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
 func (r genApiRejectTradeRequest) IdempotencyKey(idempotencyKey string) genApiRejectTradeRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
-// When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+// When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
 func (r genApiRejectTradeRequest) DryRun(dryRun bool) genApiRejectTradeRequest {
 	r.dryRun = &dryRun
 	return r
@@ -1284,13 +1284,13 @@ type genApiRetryTradeRequest struct {
 	dryRun         *bool
 }
 
-// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
+// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
 func (r genApiRetryTradeRequest) IdempotencyKey(idempotencyKey string) genApiRetryTradeRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
-// When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+// When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
 func (r genApiRetryTradeRequest) DryRun(dryRun bool) genApiRetryTradeRequest {
 	r.dryRun = &dryRun
 	return r
@@ -1523,13 +1523,13 @@ type genApiUnqueueTradeRequest struct {
 	dryRun         *bool
 }
 
-// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
 func (r genApiUnqueueTradeRequest) IdempotencyKey(idempotencyKey string) genApiUnqueueTradeRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
-// When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+// When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
 func (r genApiUnqueueTradeRequest) DryRun(dryRun bool) genApiUnqueueTradeRequest {
 	r.dryRun = &dryRun
 	return r
@@ -1763,13 +1763,13 @@ type genApiUpdateTradeRequest struct {
 	body           *UpdateTradeInput
 }
 
-// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
 func (r genApiUpdateTradeRequest) IdempotencyKey(idempotencyKey string) genApiUpdateTradeRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
-// When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+// When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
 func (r genApiUpdateTradeRequest) DryRun(dryRun bool) genApiUpdateTradeRequest {
 	r.dryRun = &dryRun
 	return r

@@ -52,13 +52,13 @@ func (r genApiCloseAllConnectionAccountPositionsRequest) AssetClasses(assetClass
 	return r
 }
 
-// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
+// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
 func (r genApiCloseAllConnectionAccountPositionsRequest) IdempotencyKey(idempotencyKey string) genApiCloseAllConnectionAccountPositionsRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
-// When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+// When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
 func (r genApiCloseAllConnectionAccountPositionsRequest) DryRun(dryRun bool) genApiCloseAllConnectionAccountPositionsRequest {
 	r.dryRun = &dryRun
 	return r
@@ -337,13 +337,13 @@ func (r genApiCloseConnectionAccountPositionRequest) AssetClass(assetClass Asset
 	return r
 }
 
-// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
+// Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
 func (r genApiCloseConnectionAccountPositionRequest) IdempotencyKey(idempotencyKey string) genApiCloseConnectionAccountPositionRequest {
 	r.idempotencyKey = &idempotencyKey
 	return r
 }
 
-// When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+// When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
 func (r genApiCloseConnectionAccountPositionRequest) DryRun(dryRun bool) genApiCloseConnectionAccountPositionRequest {
 	r.dryRun = &dryRun
 	return r

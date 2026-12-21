@@ -652,8 +652,35 @@ func TestTheGatewayOptionReplacesTheHostAndKeepsThePath(t *testing.T) {
 	if dialed != "wss://unreachable.invalid:1" {
 		t.Fatalf("the gateway of the environment must be ignored, the stream dialed %q", dialed)
 	}
-	if _, err := collect(t, NewStream(sessions, MarketStream, WithStreamGatewayURL("wss://relay.internal/with/a/path")), isType("hello")); !errors.Is(err, ErrStreamGatewayURL) {
+	if _, err := collect(t, NewStream(sessions, MarketStream, WithStreamGatewayURL("wss://relay.internal/path?with=query")), isType("hello")); !errors.Is(err, ErrStreamGatewayURL) {
 		t.Fatalf("want ErrStreamGatewayURL, got %v", err)
+	}
+}
+
+func TestAGatewayWithAPathIsAPrefixOfTheStreamPath(t *testing.T) {
+	for gateway, want := range map[string]string{
+		"https://proxy.example/tp":    "https://proxy.example/tp/stream/market",
+		"https://proxy.example/tp/":   "https://proxy.example/tp/stream/market",
+		"https://proxy.example/a/b//": "https://proxy.example/a/b/stream/market",
+		"https://proxy.example/":      "https://proxy.example/stream/market",
+		"https://proxy.example":       "https://proxy.example/stream/market",
+	} {
+		var dialed string
+		stream := NewStream(&fakeSessions{url: "wss://unreachable.invalid:1/stream/market"}, MarketStream, WithStreamGatewayURL(gateway),
+			WithStreamDialer(func(_ context.Context, url string, _ *websocket.DialOptions) (StreamConn, *http.Response, error) {
+				dialed = url
+				return nil, nil, errors.New("stopped before the network")
+			}))
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		for message := range stream.Messages(ctx) {
+			if _, again := message.(*ReconnectingMessage); again {
+				break
+			}
+		}
+		cancel()
+		if dialed != want {
+			t.Errorf("gateway %q: dialed %q, want %q", gateway, dialed, want)
+		}
 	}
 }
 
@@ -944,5 +971,36 @@ func TestATradingStreamOfAMarketOnlySessionEndsWithAClearErrorAndNeverConnects(t
 	}
 	if g.conns.Load() != 0 {
 		t.Fatalf("the stream must not dial without a ticket, got %d connections", g.conns.Load())
+	}
+}
+
+func TestAFrameIsReadTheSameWhereverItsTypeIsAndWhateverItsTypeIs(t *testing.T) {
+	cases := []struct {
+		name, frame, kind string
+	}{
+		{"type first", `{"type":"pong","ts":"2026-01-01T00:00:00Z","id":"p1"}`, "pong"},
+		{"type later", `{"ts":"2026-01-01T00:00:00Z","id":"p1","type":"pong"}`, "pong"},
+		{"type with spaces", `{ "type" : "pong", "ts":"2026-01-01T00:00:00Z" }`, "pong"},
+		{"a type of a later version", `{"type":"from.the.future","x":1}`, "from.the.future"},
+		{"a type first that does not parse as its message", `{"type":"pong","ts":"not a time"}`, "pong"},
+		{"truncated", `{"type":"pong","ts":`, "undecodable"},
+		{"not an object", `[1]`, "undecodable"},
+		{"an escaped type", `{"type":"pong"}`, "pong"},
+		{"a snapshot without data", `{"type":"snapshot","stream":"orders","seq":1}`, "snapshot"},
+	}
+	for _, c := range cases {
+		message := decodeStreamMessage([]byte(c.frame))
+		if got := message.StreamType(); got != c.kind {
+			t.Errorf("%s: type %q, want %q", c.name, got, c.kind)
+		}
+		if string(message.Raw()) != c.frame && message.Raw() != nil {
+			t.Errorf("%s: raw %q is not the frame", c.name, message.Raw())
+		}
+	}
+	if _, ok := decodeStreamMessage([]byte(`{"type":"pong","ts":"not a time"}`)).(*UnknownMessage); !ok {
+		t.Error("a frame that is not its message is an UnknownMessage")
+	}
+	if _, ok := decodeStreamMessage([]byte(`{"ts":"2026-01-01T00:00:00Z","type":"pong"}`)).(*PongMessage); !ok {
+		t.Error("a type that is not first is still read as its message")
 	}
 }

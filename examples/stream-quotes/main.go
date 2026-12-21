@@ -7,7 +7,7 @@ import (
 	"os"
 	"os/signal"
 
-	"github.com/TradersPost/traderspost-go"
+	"github.com/TradersPost/traderspost-go-sdk"
 )
 
 func main() {

@@ -55,13 +55,11 @@ jobs:
         shell: bash
         run: node contract/check-readme.js README.md examples/quickstart/main.go go
       - name: Start the contract mock of the API
+        timeout-minutes: 5
         shell: bash
         run: |
           nohup node contract/server.js 8089 > mock.log 2>&1 &
-          for _ in $(seq 1 50); do
-            curl -s -o /dev/null http://127.0.0.1:8089/__requests && exit 0
-            sleep 0.2
-          done
+          for _ in $(seq 1 50); do curl -fsS http://127.0.0.1:8089/__requests >/dev/null && exit 0; sleep 0.2; done
           cat mock.log
           echo 'the contract mock did not start' >&2
           exit 1

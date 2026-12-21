@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	traderspost "github.com/TradersPost/traderspost-go"
+	traderspost "github.com/TradersPost/traderspost-go-sdk"
 )
 
 const token = "contract-test-token"
@@ -157,6 +157,9 @@ func TestPreviewEnableAnswersThePreviewOfTheDryRun(t *testing.T) {
 	seen := requests(t)
 	if len(seen) != 1 || seen[0].Method != "POST" || seen[0].Path != "/v1/strategies/strat-1/enable" || seen[0].Query["dry_run"] != "true" {
 		t.Fatalf("unexpected requests: %+v", seen)
+	}
+	if key := seen[0].Headers["idempotency-key"]; key != "" {
+		t.Fatalf("a preview sends no Idempotency-Key, got %q", key)
 	}
 }
 

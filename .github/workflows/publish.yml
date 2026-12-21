@@ -1,0 +1,48 @@
+# Publishes this SDK to the Go module proxy when a release is published in this repository (the release a TradersPost SDK release creates with its
+# tag vX.Y.Z), or by hand from the Actions tab with the tag to publish. Go has no registry to upload to: the tag is the release, and the Go module proxy reads it. This job asks the proxy for the release, which makes it available at once and proves that the module path in go.mod matches this repository. The package is generated: this file comes
+# from the TradersPost repository, so change it there, not here.
+#
+# A published version is never replaced, so the job first checks that the tag is the version the package says it is.
+name: Publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to publish, such as v0.3.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  publish:
+    name: The Go proxy has the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+      - name: Ask the Go module proxy for the release
+        run: |
+          module=$(go list -m)
+          for _ in 1 2 3 4 5 6; do
+            if GOFLAGS=-mod=mod GOPROXY=https://proxy.golang.org go list -m "$module@$TAG"; then exit 0; fi
+            sleep 20
+          done
+          echo "the proxy does not serve $module@$TAG: does the module path in go.mod match this repository?" >&2
+          exit 1

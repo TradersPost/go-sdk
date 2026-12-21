@@ -1,6 +1,7 @@
 package traderspost
 
 import (
+	"bytes"
 	"encoding/json"
 	"strconv"
 	"time"
@@ -384,15 +385,47 @@ func (*EndedMessage) StreamType() string { return "ended" }
 func (*EndedMessage) Raw() json.RawMessage { return nil }
 
 // decodeStreamMessage reads one frame. A frame it cannot read, or of a type it does not know, is an *UnknownMessage.
+//
+// The gateway writes the type first, so the type is read from the start of the frame and the frame is parsed once, into its message. A
+// frame that does not start with its type (or that fails to parse as that message) takes the slow path, which parses the head first;
+// both give the same message.
 func decodeStreamMessage(frame []byte) StreamMessage {
+	if typ := typeAtStart(frame); typ != "" {
+		if message := decodeAs(typ, frame); message != nil {
+			return message
+		}
+	}
 	var head struct {
 		Type string `json:"type"`
 	}
 	if err := json.Unmarshal(frame, &head); err != nil {
 		return &UnknownMessage{streamBase{Type: "undecodable", raw: append(json.RawMessage(nil), frame...)}}
 	}
+	if message := decodeAs(head.Type, frame); message != nil {
+		return message
+	}
+	return &UnknownMessage{streamBase{Type: head.Type, raw: append(json.RawMessage(nil), frame...)}}
+}
+
+var typePrefix = []byte(`{"type":"`)
+
+// typeAtStart is the type of a frame that starts {"type":"x" (no escape in x), "" for any other frame.
+func typeAtStart(frame []byte) string {
+	if !bytes.HasPrefix(frame, typePrefix) {
+		return ""
+	}
+	rest := frame[len(typePrefix):]
+	end := bytes.IndexByte(rest, '"')
+	if end < 0 || bytes.IndexByte(rest[:end], '\\') >= 0 {
+		return ""
+	}
+	return string(rest[:end])
+}
+
+// decodeAs reads a frame as the message of its type, nil when the type is not one the client knows or the frame is not that message.
+func decodeAs(typ string, frame []byte) StreamMessage {
 	var message StreamMessage
-	switch head.Type {
+	switch typ {
 	case "hello":
 		message = &HelloMessage{}
 	case "subscribed":
@@ -422,42 +455,40 @@ func decodeStreamMessage(frame []byte) StreamMessage {
 	case "goodbye":
 		message = &GoodbyeMessage{}
 	default:
-		return &UnknownMessage{streamBase{Type: head.Type, raw: append(json.RawMessage(nil), frame...)}}
+		return nil
 	}
 	if err := json.Unmarshal(frame, message); err != nil {
-		return &UnknownMessage{streamBase{Type: head.Type, raw: append(json.RawMessage(nil), frame...)}}
+		return nil
 	}
 	message.(rawSetter).setRaw(frame)
 	return message
 }
 
+// decodeSnapshot reads a snapshot in one pass over its items: the envelope with its data kept as one span, then the span as the orders or
+// the positions. A snapshot whose items are not what the API documents is nil (an *UnknownMessage for the caller).
 func decodeSnapshot(frame []byte) StreamMessage {
-	unknown := func() StreamMessage {
-		return &UnknownMessage{streamBase{Type: "snapshot", raw: append(json.RawMessage(nil), frame...)}}
+	var envelope struct {
+		SnapshotMessage
+		Data json.RawMessage `json:"data"`
 	}
-	snapshot := &SnapshotMessage{}
-	var wire struct {
-		Data []json.RawMessage `json:"data"`
+	if json.Unmarshal(frame, &envelope) != nil {
+		return nil
 	}
-	if json.Unmarshal(frame, snapshot) != nil || json.Unmarshal(frame, &wire) != nil {
-		return unknown()
+	snapshot := envelope.SnapshotMessage
+	if len(envelope.Data) == 0 {
+		snapshot.setRaw(frame)
+		return &snapshot
 	}
-	for _, item := range wire.Data {
-		switch snapshot.Stream {
-		case StreamChannelOrders:
-			var order Order
-			if json.Unmarshal(item, &order) != nil {
-				return unknown()
-			}
-			snapshot.Orders = append(snapshot.Orders, order)
-		case StreamChannelPositions:
-			var position Position
-			if json.Unmarshal(item, &position) != nil {
-				return unknown()
-			}
-			snapshot.Positions = append(snapshot.Positions, position)
+	switch snapshot.Stream {
+	case StreamChannelOrders:
+		if json.Unmarshal(envelope.Data, &snapshot.Orders) != nil {
+			return nil
+		}
+	case StreamChannelPositions:
+		if json.Unmarshal(envelope.Data, &snapshot.Positions) != nil {
+			return nil
 		}
 	}
 	snapshot.setRaw(frame)
-	return snapshot
+	return &snapshot
 }
