@@ -18,7 +18,7 @@ const (
 	// DefaultTimeout is how long one request may take, from sending it to reading the whole answer.
 	DefaultTimeout = 30 * time.Second
 	// Version is the version of this SDK, as in the User-Agent.
-	Version = "0.2.0"
+	Version = "0.3.0"
 	// TokenEnvironmentVariable is the variable NewClient reads the token from when WithToken is not used.
 	TokenEnvironmentVariable = "TRADERSPOST_TOKEN"
 	// BaseURLEnvironmentVariable is the variable NewClientFromEnv reads the API address from. NewClient never reads it.
