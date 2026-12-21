@@ -143,7 +143,7 @@ func TestAWriteThatMayBePreviewedAnswersTheResultAndThePreviewIsAnotherMethod(t 
 	if got := seen[0].Query["dry_run"]; len(got) != 0 && got[0] != "false" {
 		t.Fatalf("the write must not be a dry run: %v", got)
 	}
-	if seen[1].Query["dry_run"][0] != "true" || seen[1].Header.Get("Idempotency-Key") == "" {
+	if seen[1].Query["dry_run"][0] != "true" || seen[1].Header.Get("Idempotency-Key") != "" {
 		t.Fatalf("unexpected second request: %+v", seen[1])
 	}
 }
@@ -342,5 +342,25 @@ func TestADecodeFailureCarriesTheRealStatus(t *testing.T) {
 	var apiErr *Error
 	if !errors.As(err, &apiErr) || apiErr.StatusCode != 200 || !errors.Is(err, ErrDecode) {
 		t.Fatalf("unexpected error %+v", err)
+	}
+}
+
+func TestThePathOfTheBaseURLIsAPrefixOfEveryPath(t *testing.T) {
+	recorder := &recorder{script: []func(http.ResponseWriter, *http.Request){answer(200, accountJSON)}}
+	server := httptest.NewServer(recorder)
+	t.Cleanup(server.Close)
+	for _, base := range []string{server.URL + "/tp", server.URL + "/tp/"} {
+		client, err := NewClient(WithToken("t"), WithBaseURL(base))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := client.Account.Get(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, seen := range recorder.seen() {
+		if seen.Path != "/tp/v1/account" {
+			t.Errorf("a base URL at /tp reaches /tp/v1/account, got %q", seen.Path)
+		}
 	}
 }

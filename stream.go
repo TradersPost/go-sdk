@@ -55,8 +55,8 @@ var (
 	// carries quotes only; a broker's own paper account streams orders): poll orders and positions over REST, or connect a broker account
 	// that streams. It is not retried.
 	ErrStreamEndpointUnavailable = errors.New("traderspost: the session has no endpoint for this stream: the token lacks its stream scope, or (trading) none of its accounts carries orders and positions; poll REST instead")
-	// ErrStreamGatewayURL is a gateway address that is not a ws, wss, http or https origin without a path, user, query or fragment.
-	ErrStreamGatewayURL = errors.New("traderspost: the gateway URL is not a ws, wss, http or https address without a path")
+	// ErrStreamGatewayURL is a gateway address that is not a ws, wss, http or https address without a user, query or fragment.
+	ErrStreamGatewayURL = errors.New("traderspost: the gateway URL is not a ws, wss, http or https address without a user, query or fragment")
 	// ErrStreamStarted is returned by a second call of Messages: a Stream is read once. A stream that has ended cannot be restarted either:
 	// make a new one with NewStream (a Stream holds one run of one socket, so a new one is the restart).
 	ErrStreamStarted = errors.New("traderspost: the stream was started already")
@@ -198,11 +198,11 @@ func StreamReconnectWhenReplaced() StreamOption {
 	return func(s *streamSettings) { s.reconnectReplaced = true }
 }
 
-// WithStreamGatewayURL connects the stream to this gateway instead of the host the session names: `wss://relay.internal:8443`. Only the scheme
-// and the host (and port) are replaced; the path of the session's address (/stream/market or /stream/trading) is kept, so one address
-// serves both endpoints. The session itself still comes from the API. No environment variable is read for it, so a
+// WithStreamGatewayURL connects the stream to this gateway instead of the host the session names: `wss://relay.internal:8443`. The scheme and the host (and port) are
+// replaced, and the path of the gateway, if it has one (`https://proxy.example/tp`), is a prefix of the session's path (/stream/market or
+// /stream/trading), as the path of the base URL is for the REST calls; so one address serves both endpoints. The session itself still comes from the API. No environment variable is read for it, so a
 // stray one cannot send a ticket to another host; leave it out unless you must, because the session's address is the one that can move. An address that is not
-// an origin makes Messages yield ErrStreamGatewayURL.
+// such an address makes Messages yield ErrStreamGatewayURL.
 func WithStreamGatewayURL(gatewayURL string) StreamOption {
 	return func(s *streamSettings) { s.gatewayURL = gatewayURL }
 }
@@ -294,10 +294,12 @@ func NewStream(sessions StreamSessions, endpoint StreamEndpoint, options ...Stre
 	gateway := strings.TrimSpace(cfg.gatewayURL)
 	if gateway != "" {
 		parsed, err := url.Parse(gateway)
-		if err != nil || !parsed.IsAbs() || parsed.Host == "" || (parsed.Path != "" && parsed.Path != "/") || parsed.RawQuery != "" || parsed.Fragment != "" || parsed.User != nil ||
+		if err != nil || !parsed.IsAbs() || parsed.Host == "" || parsed.RawQuery != "" || parsed.Fragment != "" || parsed.User != nil ||
 			(parsed.Scheme != "ws" && parsed.Scheme != "wss" && parsed.Scheme != "http" && parsed.Scheme != "https") {
 			stream.badURL = true
 		} else {
+			parsed.Path = strings.TrimRight(parsed.Path, "/")
+			parsed.RawPath = ""
 			stream.gateway = parsed
 		}
 	}
@@ -326,7 +328,10 @@ func (s *Stream) gatewayURL(sessionURL string) string {
 	if err != nil {
 		return sessionURL
 	}
+	// The gateway's path is a prefix of the session's, as the path of the base URL is for the REST calls: a gateway at /tp reaches /tp/stream/market.
 	parsed.Scheme, parsed.Host = s.gateway.Scheme, s.gateway.Host
+	parsed.Path = s.gateway.Path + "/" + strings.TrimLeft(parsed.Path, "/")
+	parsed.RawPath = ""
 	return parsed.String()
 }
 

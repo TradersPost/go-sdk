@@ -34,13 +34,13 @@ func (o timeoutOption) applyCall(s *callSettings) { s.timeout, s.timeoutSet = ti
 
 // WithIdempotencyKey sends this key with a write instead of the random one the client makes. It is for repeating a write whose outcome
 // is unknown (Error.OutcomeUnknown) with the same key, so that it is done once: Error.IdempotencyKey is the key that was sent. It wins
-// over IdempotencyKey in the params of the call, and a read ignores it.
+// over IdempotencyKey in the params of the call. A read and a preview refuse a key (ErrInvalidArgument, nothing is sent).
 func WithIdempotencyKey(key string) CallOption {
 	return callOptionFunc(func(s *callSettings) { s.idempotencyKey = key })
 }
 
-// WithHeaders adds request headers to the call (a trace id, for example). It never replaces Authorization, Content-Type, Accept or
-// Idempotency-Key: use WithIdempotencyKey for the key.
+// WithHeaders adds request headers to the call (a trace id, for example). A call that sets Authorization, Content-Type, Accept, User-Agent or
+// Idempotency-Key is refused with ErrInvalidArgument before anything is sent: use WithIdempotencyKey for the key.
 func WithHeaders(headers http.Header) CallOption {
 	return callOptionFunc(func(s *callSettings) {
 		if s.headers == nil {
@@ -82,5 +82,5 @@ func callOf(ctx context.Context) *callSettings {
 	return s
 }
 
-// protectedHeaders are never replaced by WithHeaders.
-var protectedHeaders = map[string]bool{"Authorization": true, "Content-Type": true, "Accept": true, "Idempotency-Key": true}
+// protectedHeaders are the headers the client owns: WithHeaders refuses them.
+var protectedHeaders = map[string]bool{"Authorization": true, "Content-Type": true, "Accept": true, "User-Agent": true, "Idempotency-Key": true}

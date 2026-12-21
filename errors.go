@@ -354,7 +354,7 @@ func convertError(response *http.Response, err error) error {
 	}
 	var existing *Error
 	if errors.As(err, &existing) {
-		return err
+		return existing
 	}
 	var generated *genGenericOpenAPIError
 	if errors.As(err, &generated) && response != nil && response.StatusCode >= 300 {

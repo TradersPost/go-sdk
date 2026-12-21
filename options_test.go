@@ -99,3 +99,16 @@ func TestTheUserAgentNamesTheVersion(t *testing.T) {
 		t.Fatalf("unexpected User-Agent %q", got)
 	}
 }
+
+func TestTheDefaultTransportReusesConnectionsUnderConcurrency(t *testing.T) {
+	transport, ok := defaultTransport().(*http.Transport)
+	if !ok {
+		t.Fatal("the default transport is not an *http.Transport")
+	}
+	if transport.MaxIdleConnsPerHost != idleConnectionsPerHost {
+		t.Fatalf("MaxIdleConnsPerHost = %d, want %d", transport.MaxIdleConnsPerHost, idleConnectionsPerHost)
+	}
+	if http.DefaultTransport.(*http.Transport).MaxIdleConnsPerHost == idleConnectionsPerHost {
+		t.Fatal("the process-wide default transport was changed")
+	}
+}

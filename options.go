@@ -105,7 +105,7 @@ type TimeoutOption interface {
 	CallOption
 }
 
-// WithUserAgentSuffix adds the name of your application to the User-Agent of every request ("traderspost-go/0.1.0 my-bot/2.0").
+// WithUserAgentSuffix adds the name of your application to the User-Agent of every request ("traderspost-go/<version> my-bot/2.0").
 func WithUserAgentSuffix(suffix string) Option {
 	return optionFunc(func(s *settings) { s.userAgent = strings.TrimSpace(suffix) })
 }
@@ -140,7 +140,7 @@ func NewClient(options ...Option) (*Client, error) {
 	}
 	base := httpClient.Transport
 	if base == nil {
-		base = http.DefaultTransport
+		base = defaultTransport()
 	}
 	var socket *http.Client
 	if s.caBundle != "" {
@@ -204,4 +204,19 @@ func trustingTransport(base http.RoundTripper, path string) (*http.Transport, er
 	}
 	trusting.TLSClientConfig.RootCAs = pool
 	return trusting, nil
+}
+
+// idleConnectionsPerHost keeps the connections of a busy client open: the standard library keeps two per host, so a
+// hundred concurrent calls would otherwise open a new connection (and a new TLS handshake) for nearly every call.
+const idleConnectionsPerHost = 100
+
+// defaultTransport is the standard library's default transport with room to reuse connections under concurrency.
+func defaultTransport() http.RoundTripper {
+	standard, ok := http.DefaultTransport.(*http.Transport)
+	if !ok {
+		return http.DefaultTransport
+	}
+	clone := standard.Clone()
+	clone.MaxIdleConnsPerHost = idleConnectionsPerHost
+	return clone
 }
