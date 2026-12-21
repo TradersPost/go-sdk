@@ -28,6 +28,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         go: ['1.26', stable]
+        include:
+          # Pinned versions are strict (gofmt must list nothing); `stable` floats, so a new Go release cannot block a merge.
+          - go: '1.26'
+            strict: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -39,6 +43,12 @@ jobs:
         run: |
           go mod tidy
           git diff --exit-code go.mod go.sum
+      - name: Every Go file is formatted as gofmt leaves it
+        if: matrix.strict == '1' && runner.os != 'Windows' # checkout there writes CRLF line ends, which gofmt would list
+        shell: bash
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "gofmt: these files are not formatted:" >&2; echo "$unformatted" >&2; exit 1; fi
       - run: go vet ./...
       - run: go build ./...
       - name: The README Quick start is the example that go vet and go build compile
