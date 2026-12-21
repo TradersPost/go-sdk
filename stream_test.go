@@ -849,3 +849,100 @@ func (s *Stream) queued(match func(StreamMessage) bool) bool {
 	}
 	return false
 }
+
+// marketOnly is a session of a token whose only account is TradersPost Paper: the account lists with `quotes` only, and there is a
+// ticket for the market endpoint alone.
+type marketOnly struct{ url string }
+
+func (m marketOnly) Open(context.Context, *CreateStreamingSessionInput, ...CallOption) (*StreamingSession, error) {
+	return &StreamingSession{
+		Subprotocol: "traderspost.v1",
+		Endpoints:   StreamingEndpoints{Market: &StreamingEndpoint{Url: m.url, Ticket: "ticket-m"}},
+		Accounts: []StreamingAccount{{ConnectionAccountId: "ca_paper", Mode: TradingModePaper, BrokerSlug: "traderspost", PlatformBrokerSlug: "traderspost", Name: "Paper",
+			Channels: []StreamChannel{StreamChannelQuotes}}},
+	}, nil
+}
+
+func marketOnlyGateway(t *testing.T, ops chan map[string]any, subscribed chan map[string]any, quote map[string]any) *gateway {
+	return newGateway(t, func(n int, conn *websocket.Conn, ctx context.Context) {
+		send(ctx, conn, map[string]any{"type": "hello", "ts": "2026-12-20T12:00:00Z", "session_id": "ses_1", "expires_at": time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano), "heartbeat_interval_ms": 25000,
+			"accounts": []any{map[string]any{"connection_account_id": "ca_paper", "mode": "paper", "broker_slug": "traderspost", "platform_broker_slug": "traderspost", "channels": []string{"quotes"}}},
+			"sources":  []any{map[string]any{"source": "massive", "channels": []string{"quotes"}}}})
+		go readOps(ctx, conn, ops)
+		subscribed <- <-ops
+		send(ctx, conn, quote)
+		<-ctx.Done()
+	})
+}
+
+func TestAMarketOnlySessionWithAPaperAccountDeliversQuotesTaggedWithItsId(t *testing.T) {
+	ops := make(chan map[string]any, 16)
+	subscribed := make(chan map[string]any, 1)
+	g := marketOnlyGateway(t, ops, subscribed, map[string]any{"type": "quote", "ts": "2026-12-20T12:00:00Z", "subscriptions": []string{"sub_1"},
+		"source": map[string]any{"connection_account_id": "ca_paper", "mode": "paper", "broker_slug": "traderspost", "platform_broker_slug": "traderspost"},
+		"data":   map[string]any{"symbol": "AAPL", "asset_class": "us_equity", "bid": "338.50", "ask": "338.75", "last": "338.6", "mark": nil, "quoted_at": "2026-12-20T12:00:00Z", "status": "realtime", "source": "massive"}})
+	stream := NewStream(marketOnly{url: wsURL(g)}, MarketStream, append(newQuiet(), WithStreamSubscription(QuoteSubscription("AAPL")))...)
+	seen, err := collect(t, stream, isType("quote"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hello := seen[0].(*HelloMessage)
+	if len(hello.Accounts) != 1 || hello.Accounts[0].ConnectionAccountID != "ca_paper" || !reflect.DeepEqual(hello.Accounts[0].Channels, []StreamChannel{StreamChannelQuotes}) || hello.Accounts[0].Mode != TradingModePaper {
+		t.Fatalf("a Paper account with only quotes must parse, got %+v", hello.Accounts)
+	}
+	quote := seen[len(seen)-1].(*QuoteMessage)
+	if quote.Source.ConnectionAccountID != "ca_paper" || quote.Source.Source != "" || quote.Data.Symbol != "AAPL" {
+		t.Fatalf("the quote must be tagged with the Paper account's id, got %+v", quote)
+	}
+	if g.header(1).Get("Authorization") != "Bearer ticket-m" {
+		t.Fatalf("unexpected handshake headers %v", g.header(1))
+	}
+	command := <-subscribed
+	if command["op"] != "subscribe" || command["accounts"] != nil || command["sources"] != nil {
+		t.Fatalf("a subscription with no accounts means every account, got %v", command)
+	}
+}
+
+func TestAMarketOnlySessionDeliversQuotesFromASourceSubscription(t *testing.T) {
+	ops := make(chan map[string]any, 16)
+	subscribed := make(chan map[string]any, 1)
+	g := marketOnlyGateway(t, ops, subscribed, map[string]any{"type": "quote", "ts": "2026-12-20T12:00:00Z", "subscriptions": []string{"sub_1"}, "source": map[string]any{"source": "massive"},
+		"data": map[string]any{"symbol": "AAPL", "asset_class": "us_equity", "bid": "338.50", "ask": "338.75", "last": "338.6", "mark": nil, "quoted_at": "2026-12-20T12:00:00Z", "status": "realtime", "source": "massive"}})
+	subscription := QuoteSubscription("AAPL")
+	subscription.Sources = []string{"massive"}
+	stream := NewStream(marketOnly{url: wsURL(g)}, MarketStream, append(newQuiet(), WithStreamSubscription(subscription))...)
+	seen, err := collect(t, stream, isType("quote"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hello := seen[0].(*HelloMessage)
+	if len(hello.Sources) != 1 || hello.Sources[0].Source != "massive" || hello.Sources[0].Channels[0] != StreamChannelQuotes {
+		t.Fatalf("unexpected hello %+v", hello)
+	}
+	quote := seen[len(seen)-1].(*QuoteMessage)
+	if quote.Source.Source != "massive" || quote.Source.ConnectionAccountID != "" {
+		t.Fatalf("unexpected quote %+v", quote)
+	}
+	command := <-subscribed
+	if command["op"] != "subscribe" || !reflect.DeepEqual(command["sources"], []any{"massive"}) {
+		t.Fatalf("the subscription must name the source, got %v", command)
+	}
+}
+
+func TestATradingStreamOfAMarketOnlySessionEndsWithAClearErrorAndNeverConnects(t *testing.T) {
+	g := newGateway(t, func(n int, conn *websocket.Conn, ctx context.Context) { <-ctx.Done() })
+	stream := NewStream(marketOnly{url: wsURL(g)}, TradingStream, append(newQuiet(), WithStreamSubscription(TradingSubscription()))...)
+	seen, err := collect(t, stream, func(StreamMessage) bool { return false })
+	if !errors.Is(err, ErrStreamEndpointUnavailable) {
+		t.Fatalf("want ErrStreamEndpointUnavailable, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "none of its accounts carries orders and positions") || strings.Contains(err.Error(), "Paper account cannot") {
+		t.Fatalf("the error should say why: %v", err)
+	}
+	if len(seen) != 0 {
+		t.Fatalf("no message may arrive before the error, got %v", seen)
+	}
+	if g.conns.Load() != 0 {
+		t.Fatalf("the stream must not dial without a ticket, got %d connections", g.conns.Load())
+	}
+}

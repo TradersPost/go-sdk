@@ -50,8 +50,11 @@ var (
 	// ErrStreamIdle is a close with 4410: nothing was subscribed or the socket was silent too long. It is not an error of the
 	// connection: connect again (a new Stream) when there is something to watch.
 	ErrStreamIdle = errors.New("traderspost: the stream was closed as idle (4410)")
-	// ErrStreamEndpointUnavailable means the session has no endpoint of this kind: the token lacks the stream scope for it.
-	ErrStreamEndpointUnavailable = errors.New("traderspost: the token has no scope for this stream endpoint")
+	// ErrStreamEndpointUnavailable means the session has no endpoint of this kind. For the market endpoint the token lacks `stream:market`.
+	// For the trading endpoint the token lacks `stream:trading` or none of its accounts carries orders and positions (TradersPost Paper
+	// carries quotes only; a broker's own paper account streams orders): poll orders and positions over REST, or connect a broker account
+	// that streams. It is not retried.
+	ErrStreamEndpointUnavailable = errors.New("traderspost: the session has no endpoint for this stream: the token lacks its stream scope, or (trading) none of its accounts carries orders and positions; poll REST instead")
 	// ErrStreamGatewayURL is a gateway address that is not a ws, wss, http or https origin without a path, user, query or fragment.
 	ErrStreamGatewayURL = errors.New("traderspost: the gateway URL is not a ws, wss, http or https address without a path")
 	// ErrStreamStarted is returned by a second call of Messages: a Stream is read once. A stream that has ended cannot be restarted either:
@@ -104,7 +107,9 @@ type StreamSubscription struct {
 	Symbols []string
 	// Accounts narrows the subscription to some accounts; empty is every account of the token, accounts added later included.
 	Accounts []StreamAccountSelector
-	// Sources are market data sources (`massive`) to take quotes from.
+	// Sources are TradersPost's own market data feeds (`massive`, `traderspost`; the ones HelloMessage.Sources lists) to take quotes from,
+	// on the market endpoint. They are named feeds, not accounts: naming only Sources leaves Accounts empty. A TradersPost Paper account
+	// does not need them, its quotes arrive for "all accounts" or when it is named in Accounts.
 	Sources []string
 	// AssetClasses narrows orders and positions.
 	AssetClasses []AssetClass

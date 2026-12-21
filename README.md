@@ -205,6 +205,16 @@ for message, err := range stream.Messages(ctx) {
 }
 ```
 
+**Market data from a TradersPost Paper account.** A TradersPost Paper account is an account like any other, and it streams quotes (not orders or positions). A token with `stream:market` whose only account is Paper gets a market-only session: `Accounts` lists the Paper account with `Channels` `["quotes"]`, and there is no trading endpoint. Subscribe to its quotes with no `Accounts` (every account, the default) or by naming its id in `Accounts`; each quote is tagged with the Paper account's id. TradersPost's own feeds (`HelloMessage.Sources`: `massive`, `traderspost`) stay available by name, and naming only `Sources` leaves the accounts empty:
+
+```go
+subscription := traderspost.QuoteSubscription("AAPL")
+subscription.Sources = []string{"massive"}
+stream := traderspost.NewStream(client.Streaming, traderspost.MarketStream, traderspost.WithStreamSubscription(subscription))
+```
+
+A quote from a source has `m.Source.Source` set and no account. Orders and positions need a broker account that streams them (a broker's own paper account works); naming the Paper account for them is refused by the gateway as `insufficient_scope`. A `traderspost.TradingStream` on a session without a trading endpoint (the token lacks `stream:trading`, or none of its accounts carries orders and positions) ends at once with `ErrStreamEndpointUnavailable` (`StreamReasonNoScope`), without connecting. For a Paper account's orders and positions, poll `client.Orders.List` and `client.Positions.List`.
+
 The complete program is `examples/stream/main.go`. What the client does for you:
 
 - Every connection opens a **new session** (a ticket works once), offers the subprotocol `traderspost.v1` with `Authorization: Bearer <ticket>`,
