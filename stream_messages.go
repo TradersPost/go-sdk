@@ -67,13 +67,21 @@ type StreamOrigin struct {
 	Source              string      `json:"source,omitempty"`
 }
 
-// StreamAccount is one account of a hello, in the form the gateway lists it.
+// StreamAccount is one account of a hello, in the form the gateway lists it. Channels is what it carries: a TradersPost Paper account
+// has `quotes` only, a broker account that streams has `orders` and `positions` too.
 type StreamAccount struct {
 	ConnectionAccountID string          `json:"connection_account_id"`
 	Mode                TradingMode     `json:"mode"`
 	BrokerSlug          string          `json:"broker_slug"`
 	PlatformBrokerSlug  string          `json:"platform_broker_slug"`
 	Channels            []StreamChannel `json:"channels"`
+}
+
+// StreamHelloSource is one market data source of a hello: its id (`massive`, `traderspost`) and the channels you may take from it
+// (`quotes`). It is a named feed, not an account: name its Source in StreamSubscription.Sources.
+type StreamHelloSource struct {
+	Source   string          `json:"source"`
+	Channels []StreamChannel `json:"channels"`
 }
 
 // HelloMessage is the first message of every connection. The client subscribes after it.
@@ -83,15 +91,20 @@ type HelloMessage struct {
 	ExpiresAt           time.Time       `json:"expires_at"`
 	HeartbeatIntervalMs int             `json:"heartbeat_interval_ms"`
 	Accounts            []StreamAccount `json:"accounts"`
+	// Sources are TradersPost's own market data feeds of the market endpoint; empty on the trading endpoint. A token whose accounts
+	// carry no orders and positions (a Paper account alone, or none) has the market endpoint only.
+	Sources []StreamHelloSource `json:"sources"`
 }
 
 // SubscribedMessage answers a subscription: its SubscriptionID and what the gateway could not subscribe.
 type SubscribedMessage struct {
 	streamBase
-	ID              string            `json:"id"`
-	SubscriptionID  string            `json:"subscription_id"`
-	Channels        []StreamChannel   `json:"channels"`
-	Accounts        []json.RawMessage `json:"accounts"`
+	ID             string            `json:"id"`
+	SubscriptionID string            `json:"subscription_id"`
+	Channels       []StreamChannel   `json:"channels"`
+	Accounts       []json.RawMessage `json:"accounts"`
+	// Sources are the market data sources the subscription named, each with a `state` of `active` or `unavailable`.
+	Sources         []json.RawMessage `json:"sources"`
 	RejectedSymbols json.RawMessage   `json:"rejected_symbols"`
 	MinIntervalMs   *int              `json:"min_interval_ms"`
 }
