@@ -157,6 +157,9 @@ func TestTheOtherAnswerOfAWriteThanTheOneAskedForIsAnError(t *testing.T) {
 	if !errors.As(err, &apiErr) || !errors.Is(err, ErrDecode) {
 		t.Fatalf("want a decode error, got %T: %v", err, err)
 	}
+	if !apiErr.OutcomeUnknown() || apiErr.IdempotencyKey == "" {
+		t.Fatalf("the write was answered with something else: its outcome is unknown: %+v", apiErr)
+	}
 }
 
 func TestCreatingAnOrderSendsTheQuantityAsAStringAndReadsTheCreatedAnswer(t *testing.T) {
@@ -362,5 +365,33 @@ func TestThePathOfTheBaseURLIsAPrefixOfEveryPath(t *testing.T) {
 		if seen.Path != "/tp/v1/account" {
 			t.Errorf("a base URL at /tp reaches /tp/v1/account, got %q", seen.Path)
 		}
+	}
+}
+
+func TestANullMemberOfAnOrderIsSentLikeOneLeftOutAndASettingKeepsItsNull(t *testing.T) {
+	client, recorder := newTestClient(t, []func(http.ResponseWriter, *http.Request){answer(500, "{}")})
+	ctx := context.Background()
+
+	left := CreateOrderInput{Symbol: "AAPL", Side: OrderSideBuy, OrderType: OrderTypeMarket, Quantity: Ptr(Decimal("1"))}
+	null := left
+	null.SetLimitPriceNull()
+	_, _ = client.Orders.Create(ctx, "acc-1", left, nil)
+	_, _ = client.Orders.Create(ctx, "acc-1", null, nil)
+	modify := &ModifyOrderInput{}
+	modify.SetStopPriceNull()
+	_, _ = client.Orders.Modify(ctx, "acc-1", "ord-1", modify, nil)
+	settings := &UpdateStrategyInput{}
+	settings.SetQuantityNull()
+	_, _ = client.Strategies.Update(ctx, "st-1", settings, nil)
+
+	seen := recorder.seen()
+	if seen[0].Body != seen[1].Body {
+		t.Errorf("want the same bytes, got %s and %s", seen[0].Body, seen[1].Body)
+	}
+	if strings.Contains(seen[2].Body, "stop_price") {
+		t.Errorf("want no null member of a change of an order, got %s", seen[2].Body)
+	}
+	if !strings.Contains(seen[3].Body, `"quantity":null`) {
+		t.Errorf("want the null of a setting kept, got %s", seen[3].Body)
 	}
 }

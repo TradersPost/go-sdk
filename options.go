@@ -18,7 +18,7 @@ const (
 	// DefaultTimeout is how long one request may take, from sending it to reading the whole answer.
 	DefaultTimeout = 30 * time.Second
 	// Version is the version of this SDK, as in the User-Agent.
-	Version = "0.3.1"
+	Version = "0.4.0"
 	// TokenEnvironmentVariable is the variable NewClient reads the token from when WithToken is not used.
 	TokenEnvironmentVariable = "TRADERSPOST_TOKEN"
 	// BaseURLEnvironmentVariable is the variable NewClientFromEnv reads the API address from. NewClient never reads it.
@@ -47,6 +47,8 @@ func (f optionFunc) apply(s *settings) { f(s) }
 type settings struct {
 	token      string
 	tokenSet   bool
+	provider   TokenProvider
+	provided   bool
 	baseURL    string
 	baseURLSet bool
 	httpClient *http.Client
@@ -63,6 +65,25 @@ type settings struct {
 func WithToken(token string) Option {
 	return optionFunc(func(s *settings) { s.token, s.tokenSet = token, true })
 }
+
+// TokenProvider returns the access token to send now: of an OAuth TokenSet your application keeps and refreshes, for example.
+type TokenProvider func(ctx context.Context) (string, error)
+
+// WithTokenProvider authenticates with a token that changes while the client lives, in place of WithToken: give exactly one of the
+// two (with a provider TRADERSPOST_TOKEN is not read). The client calls provider before every REST request and before every streaming
+// session it creates (a stream's first connection, a renewal, a reconnect). It keeps no value and refreshes nothing: that is the
+// provider's work, which must be safe to call from several goroutines.
+//
+// A provider that fails, or returns an empty token, fails that call with ErrConfiguration before anything is sent (errors.Is and
+// errors.As find the provider's error), so a write is not OutcomeUnknown. During a stream's reconnect or renewal the stream tries again
+// after its back-off.
+func WithTokenProvider(provider TokenProvider) Option {
+	return optionFunc(func(s *settings) { s.provider, s.provided = provider, true })
+}
+
+// providerPlaceholder stands for the token of a provider in the requests the generated code builds: the transport puts the token in
+// its place. A redirect to another host drops the Authorization header, placeholder and all, so no token follows it.
+const providerPlaceholder = "traderspost-token-provider"
 
 // WithBaseURL sends the requests to another server than DefaultBaseURL (a mock, a proxy). The client reads no environment
 // variable for the address, so that a stray one cannot send a real token to another server: only this option changes it.
@@ -120,11 +141,22 @@ func NewClient(options ...Option) (*Client, error) {
 	}
 
 	token := strings.TrimSpace(s.token)
+	if s.provided {
+		if s.tokenSet || s.provider == nil {
+			return nil, configurationError("give either WithToken or WithTokenProvider (a function that is not nil), not both", nil)
+		}
+		token = providerPlaceholder
+	}
 	if token == "" && !s.tokenSet {
 		token = strings.TrimSpace(os.Getenv(TokenEnvironmentVariable))
 	}
 	if token == "" {
 		return nil, configurationError(ErrMissingToken.Error(), ErrMissingToken)
+	}
+	if !s.provided {
+		// A fixed token is a provider of itself: no group of the client holds it, so printing one never shows it.
+		fixed := token
+		s.provider, token = func(context.Context) (string, error) { return fixed, nil }, providerPlaceholder
 	}
 	if s.timeout < 0 {
 		return nil, configurationError(fmt.Sprintf("WithTimeout(%s): the timeout cannot be negative", s.timeout), nil)
@@ -144,14 +176,14 @@ func NewClient(options ...Option) (*Client, error) {
 	}
 	var socket *http.Client
 	if s.caBundle != "" {
-		trusting, err := trustingTransport(base, s.caBundle)
+		trusting, err := trustingTransport("WithCABundle", base, s.caBundle)
 		if err != nil {
 			return nil, err
 		}
 		base = trusting
 		socket = &http.Client{Transport: trusting, Timeout: httpClient.Timeout}
 	}
-	httpClient.Transport = &transport{base: base, timeout: s.timeout, deadline: s.deadline}
+	httpClient.Transport = &transport{base: base, timeout: s.timeout, deadline: s.deadline, provider: s.provider}
 
 	configuration := genNewConfiguration()
 	configuration.UserAgent = "traderspost-go/" + Version
@@ -182,21 +214,21 @@ func NewClientFromEnv(options ...Option) (*Client, error) {
 }
 
 // trustingTransport is a copy of base that trusts the certificates of the PEM file besides the system's.
-func trustingTransport(base http.RoundTripper, path string) (*http.Transport, error) {
+func trustingTransport(option string, base http.RoundTripper, path string) (*http.Transport, error) {
 	original, ok := base.(*http.Transport)
 	if !ok {
-		return nil, configurationError(fmt.Sprintf("WithCABundle: the transport of the client is a %T, not an *http.Transport: trust the CA in it yourself", base), nil)
+		return nil, configurationError(fmt.Sprintf("%s: the transport of the client is a %T, not an *http.Transport: trust the CA in it yourself", option, base), nil)
 	}
 	pem, err := os.ReadFile(path)
 	if err != nil {
-		return nil, configurationError("WithCABundle: "+err.Error(), err)
+		return nil, configurationError(option+": "+err.Error(), err)
 	}
 	pool, err := x509.SystemCertPool()
 	if err != nil || pool == nil {
 		pool = x509.NewCertPool()
 	}
 	if !pool.AppendCertsFromPEM(pem) {
-		return nil, configurationError(fmt.Sprintf("WithCABundle: %s holds no PEM certificate", path), nil)
+		return nil, configurationError(fmt.Sprintf("%s: %s holds no PEM certificate", option, path), nil)
 	}
 	trusting := original.Clone()
 	if trusting.TLSClientConfig == nil {

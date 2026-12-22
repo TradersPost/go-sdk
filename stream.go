@@ -62,6 +62,28 @@ var (
 	ErrStreamStarted = errors.New("traderspost: the stream was started already")
 )
 
+// ErrStreamSubscriptionRefused ends a stream whose subscription the gateway refused while no other was accepted or waiting for its
+// answer: the stream would deliver nothing. errors.As finds the *StreamSubscriptionRefusedError that says which.
+var ErrStreamSubscriptionRefused = errors.New("traderspost: the stream has no subscription: the gateway refused it")
+
+// StreamSubscriptionRefusedError is the refusal that ended a stream.
+type StreamSubscriptionRefusedError struct {
+	// SubscriptionID is the ID of the refused subscription: StreamSubscription.ID, or the "s1", "s2", ... the stream gave it.
+	SubscriptionID string
+	// Code and Message are those of the gateway's error message.
+	Code, Message string
+}
+
+// Error implements error.
+func (e *StreamSubscriptionRefusedError) Error() string {
+	return ErrStreamSubscriptionRefused.Error() + " (subscription " + e.SubscriptionID + ", " + e.Code + ": " + e.Message + ")"
+}
+
+// Is makes errors.Is(err, ErrStreamSubscriptionRefused) work.
+func (e *StreamSubscriptionRefusedError) Is(target error) bool {
+	return target == ErrStreamSubscriptionRefused
+}
+
 // StreamSessions opens streaming sessions: `client.Streaming` is one. A test passes its own.
 type StreamSessions interface {
 	Open(ctx context.Context, body *CreateStreamingSessionInput, _ ...CallOption) (*StreamingSession, error)
@@ -449,6 +471,9 @@ type attempt struct {
 	unauth     bool // the handshake was refused with a 401
 }
 
+// maxServerWait is the longest the stream waits because a server asked for it (Retry-After of a refused session or handshake).
+const maxServerWait = time.Hour
+
 func (s *Stream) supervise(ctx context.Context, queue *streamQueue) (StreamReason, error) {
 	if s.badURL {
 		return StreamReasonInvalidGateway, ErrStreamGatewayURL
@@ -488,7 +513,8 @@ func (s *Stream) supervise(ctx context.Context, queue *streamQueue) (StreamReaso
 			base := time.Duration(result.goodbye.ReconnectAfterMs) * time.Millisecond
 			wait = max(wait, base+time.Duration(s.cfg.jitter()*1.5*float64(base)))
 		case result.retryAfter > 0:
-			wait = max(wait, result.retryAfter)
+			// The wait the server asked for, but never more than maxServerWait: a hostile Retry-After of ten years must not stall the stream.
+			wait = max(wait, min(result.retryAfter, maxServerWait))
 		}
 		if !queue.push(ctx, &ReconnectingMessage{Attempt: failures, Wait: wait, Reason: result.reason, Code: int(result.code), Err: result.err}) {
 			return s.endedBy(ctx)
@@ -537,6 +563,24 @@ func fatalSessionError(err error) bool {
 	return !errors.Is(err, ErrRateLimit) && !errors.Is(err, ErrServer) && !errors.Is(err, ErrConnection) && !errors.Is(err, ErrTimeout)
 }
 
+// noToken is true for a call that failed because the TokenProvider gave no token.
+func noToken(err error) bool {
+	var apiErr *Error
+	return errors.As(err, &apiErr) && apiErr.noToken
+}
+
+// subscribed says whether a subscription is left that the gateway has accepted or may still accept.
+func (s *Stream) subscribed(refused map[*streamSub]bool) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, entry := range s.subs {
+		if !entry.removed && !refused[entry] {
+			return true
+		}
+	}
+	return false
+}
+
 // connect makes one connection: a new session, the handshake, hello, the subscriptions, then it serves the socket until it ends.
 func (s *Stream) connect(ctx context.Context, queue *streamQueue) attempt {
 	var session *StreamingSession
@@ -552,7 +596,9 @@ func (s *Stream) connect(ctx context.Context, queue *streamQueue) attempt {
 		if errors.As(err, &apiErr) {
 			retry = apiErr.RetryAfter
 		}
-		return attempt{err: err, reason: StreamReasonSessionFailed, fatal: fatalSessionError(err), retryAfter: retry}
+		// A TokenProvider that fails ends a stream that never connected, as it fails any first call; a reconnect waits and asks again.
+		fatal := fatalSessionError(err) && !(noToken(err) && s.everConnected.Load())
+		return attempt{err: err, reason: StreamReasonSessionFailed, fatal: fatal, retryAfter: retry}
 	}
 	endpoint := s.ticketOf(session)
 	if endpoint == nil {
@@ -636,6 +682,10 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 		pings    int
 		renewals = make(chan string, 1)
 		renewing atomic.Bool
+		// renewFailed says that the TokenProvider failed a renewal, which is tried again after the back-off.
+		renewFailed    = make(chan struct{}, 1)
+		renewFailures  int
+		refusedEntries = map[*streamSub]bool{}
 	)
 	result := func(err error) attempt {
 		return attempt{err: err, goodbye: goodbye, stayed: s.cfg.clock.Now().Sub(started), hello: hello}
@@ -652,8 +702,19 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 		return conn.Write(writeCtx, websocket.MessageText, encoded)
 	}
 	// What this connection did with each subscription: sent, answered (the gateway's ID of it) and unsubscribed.
-	serverID := map[string]string{}
-	unsubscribed := map[string]bool{}
+	// An ID can be used again after it was withdrawn, so both are kept per subscription, and the answers to one ID are matched to
+	// the subscribes in the order they were sent.
+	serverID := map[*streamSub]string{}
+	unsubscribed := map[*streamSub]bool{}
+	awaiting := map[string][]*streamSub{}
+	answeredBy := func(id string) *streamSub {
+		waiting := awaiting[id]
+		if len(waiting) == 0 {
+			return nil
+		}
+		awaiting[id] = waiting[1:]
+		return waiting[0]
+	}
 	flush := func() error {
 		s.mu.Lock()
 		entries := append([]*streamSub(nil), s.subs...)
@@ -665,9 +726,9 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 		for i, entry := range entries {
 			switch {
 			case i < sent:
-				if removed[i] && !unsubscribed[entry.id] && serverID[entry.id] != "" {
-					unsubscribed[entry.id] = true
-					if err := send(map[string]any{"op": "unsubscribe", "id": "u" + entry.id, "subscription_id": serverID[entry.id]}); err != nil {
+				if removed[i] && !unsubscribed[entry] && serverID[entry] != "" {
+					unsubscribed[entry] = true
+					if err := send(map[string]any{"op": "unsubscribe", "id": "u" + entry.id, "subscription_id": serverID[entry]}); err != nil {
 						return err
 					}
 				}
@@ -676,6 +737,7 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 				if removed[i] {
 					continue
 				}
+				awaiting[entry.id] = append(awaiting[entry.id], entry)
 				if err := send(entry.sub.command(entry.id)); err != nil {
 					return err
 				}
@@ -747,7 +809,10 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 					defer renewing.Store(false)
 					next, err := s.sessions.Open(ctx, nil)
 					if err != nil {
-						return // the socket ends with its session and the loop reconnects
+						if noToken(err) {
+							signal(renewFailed)
+						}
+						return // else the socket ends with its session and the loop reconnects
 					}
 					if endpoint := s.ticketOf(next); endpoint != nil {
 						select {
@@ -757,6 +822,10 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 					}
 				}()
 			}
+		case <-renewFailed:
+			renewFailures++
+			stopRenew()
+			renewTimer, stopRenew = s.cfg.clock.After(s.backoff(renewFailures))
 		case ticket := <-renewals:
 			if err := send(map[string]any{"op": "reauthorize", "id": "r" + strconv.Itoa(pings), "ticket": ticket}); err != nil {
 				return lost(err)
@@ -773,17 +842,30 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 			}
 			lastRead = s.cfg.clock.Now()
 			message := decodeStreamMessage(received.data)
+			var ending *StreamSubscriptionRefusedError
 			switch m := message.(type) {
 			case *HelloMessage:
 				hello = true
 				sent = 0
+				clear(awaiting)
 				scheduleRenewal(m.ExpiresAt)
 				if err := flush(); err != nil {
 					return lost(err)
 				}
 			case *SubscribedMessage:
-				serverID[m.ID] = m.SubscriptionID
+				if entry := answeredBy(m.ID); entry != nil {
+					serverID[entry] = m.SubscriptionID
+				}
+			case *ErrorMessage:
+				// A refused subscribe gets no subscribed answer. Alone, it ends the stream, which would otherwise deliver nothing.
+				if entry := answeredBy(m.ID); entry != nil {
+					refusedEntries[entry] = true
+					if !s.subscribed(refusedEntries) {
+						ending = &StreamSubscriptionRefusedError{SubscriptionID: entry.id, Code: m.Code, Message: m.Message}
+					}
+				}
 			case *ReauthorizedMessage:
+				renewFailures = 0
 				scheduleRenewal(m.ExpiresAt)
 			case *GoodbyeMessage:
 				goodbye = m
@@ -791,6 +873,12 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 			if !queue.push(ctx, message) {
 				conn.Close(websocket.StatusNormalClosure, "")
 				return attempt{}
+			}
+			if ending != nil {
+				conn.Close(websocket.StatusNormalClosure, "")
+				ended := result(ending)
+				ended.reason, ended.fatal = StreamReasonSubscriptionRefused, true
+				return ended
 			}
 			switch m := message.(type) {
 			case *HelloMessage:

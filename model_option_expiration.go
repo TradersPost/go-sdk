@@ -21,7 +21,7 @@ type OptionExpiration struct {
 	ExpirationDate string `json:"expiration_date"`
 	// zero_dte, daily, weekly, monthly, end_of_month, quarterly or leaps, judged by calendar.
 	Type ExpirationType `json:"type"`
-	// How many days from today the contract expires.
+	// Calendar days from today in New York to the date: 0 expires today.
 	DaysToExpiration int32 `json:"days_to_expiration"`
 	// The option roots listed on that date: an index has several (SPX on its monthly cycle, SPXW otherwise).
 	Roots []string `json:"roots"`

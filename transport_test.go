@@ -441,3 +441,66 @@ func TestABodyThatFailsToReadOnAWriteIsNotRetryable(t *testing.T) {
 		t.Fatalf("a write whose body broke off must not be retryable and carries its key: %v after %d", err, calls.Load())
 	}
 }
+
+// A 2xx the client cannot read (a proxy's HTML page, a cut off JSON) says the API may have done the write: the outcome is unknown.
+func TestAnUnreadableSuccessOfAWriteIsAnUnknownOutcomeWithItsKey(t *testing.T) {
+	writes := map[string]func(*Client) error{
+		"a write that may be previewed": func(c *Client) error { _, err := c.Strategies.Enable(context.Background(), "strat-1", nil); return err },
+		"a write the generated code reads": func(c *Client) error {
+			_, err := c.Orders.Create(context.Background(), "acc-1", CreateOrderInput{Symbol: "AAPL", Side: OrderSideBuy}, nil)
+			return err
+		},
+		"a plain write": func(c *Client) error {
+			_, err := c.Strategies.Create(context.Background(), CreateStrategyInput{Name: "x"}, nil)
+			return err
+		},
+	}
+	answers := map[string]func(http.ResponseWriter, *http.Request){
+		"HTML":      answer(200, "<html>Sign in</html>", "Content-Type", "text/html"),
+		"truncated": answer(200, `{"id":`, "Content-Type", "application/json"),
+	}
+	for name, write := range writes {
+		for body, served := range answers {
+			client, recorder := newTestClient(t, []func(http.ResponseWriter, *http.Request){served})
+			err := write(client)
+			var apiErr *Error
+			if !errors.As(err, &apiErr) || !errors.Is(err, ErrDecode) {
+				t.Fatalf("%s, %s: want a decode error, got %v", name, body, err)
+			}
+			if !apiErr.OutcomeUnknown() || apiErr.Retryable() || apiErr.IdempotencyKey == "" || apiErr.IdempotencyKey != recorder.seen()[0].Header.Get("Idempotency-Key") {
+				t.Errorf("%s, %s: unknown %v retryable %v key %q", name, body, apiErr.OutcomeUnknown(), apiErr.Retryable(), apiErr.IdempotencyKey)
+			}
+		}
+	}
+}
+
+func TestAnUnreadableSuccessOfAReadOrAPreviewIsNotAnUnknownOutcome(t *testing.T) {
+	served := answer(200, "<html>Sign in</html>", "Content-Type", "text/html")
+	client, _ := newTestClient(t, []func(http.ResponseWriter, *http.Request){served, served})
+
+	_, read := client.Account.Get(context.Background())
+	_, preview := client.Strategies.PreviewEnable(context.Background(), "strat-1", nil)
+	if read == nil || preview == nil || IsOutcomeUnknown(read) || IsOutcomeUnknown(preview) {
+		t.Fatalf("nothing changes: %v / %v", read, preview)
+	}
+}
+
+func TestACancelledWriteThatWasSentIsAnUnknownOutcomeWithItsKey(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cancel()
+		<-r.Context().Done()
+	}))
+	t.Cleanup(server.Close)
+	client, err := NewClient(WithToken("t"), WithBaseURL(server.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = client.Strategies.Enable(ctx, "strat-1", nil)
+	var apiErr *Error
+	if !errors.As(err, &apiErr) || !errors.Is(err, context.Canceled) || !apiErr.OutcomeUnknown() || apiErr.Retryable() || apiErr.IdempotencyKey == "" {
+		t.Fatalf("unexpected error %v", err)
+	}
+}

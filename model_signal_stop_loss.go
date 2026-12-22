@@ -19,7 +19,7 @@ import (
 type SignalStopLoss struct {
 	// Type of the stop loss leg: stop, stop_limit or trailing_stop. Overrides the saved stop loss type. One of `stop`, `stop_limit`, `trailing_stop`, or a formula.
 	Type *string `json:"type,omitempty"`
-	// Stop loss as a percent of the entry price (relative; \"10\" is 10%, not 0.10), attached to the entry order. Greater than 0. Used only when the subscription allows signal stop loss (Allow signal stop loss); it replaces the saved stop loss for this signal. Needed by risk_dollar_amount and risk_percent when the subscription has none. May also be a formula.
+	// Stop loss as a percent of the entry price (relative; \"10\" is 10%, not 0.10), attached to the entry order. Greater than 0, and below 100 on a buy. Used only when the subscription allows signal stop loss (Allow signal stop loss); it replaces the saved stop loss for this signal. Needed by risk_dollar_amount and risk_percent when the subscription has none. May also be a formula.
 	Percent *string `json:"percent,omitempty"`
 	// Stop loss as a dollar distance from the entry price (relative). Greater than 0. May also be a formula.
 	Amount *string `json:"amount,omitempty"`
