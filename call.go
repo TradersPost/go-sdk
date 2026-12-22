@@ -101,17 +101,17 @@ func decodeAnswer(response *http.Response, err error, into any) error {
 		if timedOut(readErr) {
 			kind, message = ErrTimeout, "the answer timed out while it was read"
 		}
-		return &Error{kind: kind, StatusCode: response.StatusCode, Message: message, RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response), cause: readErr, outcomeUnknown: response.Request != nil && isWrite(response.Request.Method)}
+		return &Error{kind: kind, StatusCode: response.StatusCode, Message: message, RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response), cause: readErr, outcomeUnknown: keyOf(response) != ""}
 	}
 	if decodeErr := json.Unmarshal(body, into); decodeErr != nil {
-		return &Error{kind: ErrDecode, StatusCode: response.StatusCode, Message: "the answer is not what the API documents", RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response), cause: decodeErr}
+		return &Error{kind: ErrDecode, StatusCode: response.StatusCode, Message: "the answer is not what the API documents", RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response), cause: decodeErr, outcomeUnknown: keyOf(response) != ""}
 	}
 	return nil
 }
 
 // unexpectedAnswer is the error of an answer that is the other one of the two of a write that may be a dry run.
 func unexpectedAnswer(response *http.Response, message string) error {
-	return &Error{kind: ErrDecode, StatusCode: response.StatusCode, Message: message, RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response)}
+	return &Error{kind: ErrDecode, StatusCode: response.StatusCode, Message: message, RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response), outcomeUnknown: keyOf(response) != ""}
 }
 
 type neverRepeatKey struct{}
@@ -124,7 +124,8 @@ func neverRepeat(ctx context.Context) context.Context {
 	return context.WithValue(ctx, neverRepeatKey{}, true)
 }
 
-// keyOf is the Idempotency-Key a response was sent with.
+// keyOf is the Idempotency-Key a response was sent with: only a write that changes something has one, so an answer to such a call that
+// cannot be read leaves its outcome unknown.
 func keyOf(response *http.Response) string {
 	if response.Request == nil {
 		return ""

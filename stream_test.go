@@ -440,6 +440,48 @@ func TestAHandshakeRefusalWithRetryAfterIsWaitedForAndNeverNamesTheTicket(t *tes
 	}
 }
 
+func TestAHostileRetryAfterIsCappedAtAnHourSoItCannotStallTheStream(t *testing.T) {
+	for name, header := range map[string]string{"seconds": "315360000", "a date": "Fri, 31 Dec 9999 23:59:59 GMT"} {
+		g := newGateway(t, func(n int, conn *websocket.Conn, ctx context.Context) {
+			hello(ctx, conn, time.Hour)
+			<-ctx.Done()
+		})
+		g.refuse = func(n int, w http.ResponseWriter) bool {
+			if n == 1 {
+				w.Header().Set("Retry-After", header)
+				http.Error(w, "starting", http.StatusServiceUnavailable)
+				return true
+			}
+			return false
+		}
+		stream := NewStream(&fakeSessions{url: wsURL(g)}, MarketStream, append(newQuiet(), noJitter)...)
+		seen, err := collect(t, stream, func(m StreamMessage) bool { _, ok := m.(*ReconnectingMessage); return ok })
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if wait := seen[0].(*ReconnectingMessage).Wait; wait != time.Hour {
+			t.Errorf("%s: waited %v, want an hour", name, wait)
+		}
+	}
+
+	// The same for a refusal of the session call.
+	sessions := &fakeSessions{err: &Error{kind: ErrRateLimit, StatusCode: 429, RetryAfter: 315360000 * time.Second}}
+	stream := NewStream(sessions, MarketStream, append(newQuiet(), noJitter)...)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for message, err := range stream.Messages(ctx) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		if reconnecting, ok := message.(*ReconnectingMessage); ok {
+			if reconnecting.Wait != time.Hour {
+				t.Errorf("session call: waited %v, want an hour", reconnecting.Wait)
+			}
+			break
+		}
+	}
+}
+
 func TestAnErrorOfTheSessionCallThatARetryCannotFixEndsTheStream(t *testing.T) {
 	stream := NewStream(&fakeSessions{err: &Error{kind: ErrPermission, StatusCode: 403}}, MarketStream)
 	_, err := collect(t, stream, func(StreamMessage) bool { return false })
@@ -1002,5 +1044,64 @@ func TestAFrameIsReadTheSameWhereverItsTypeIsAndWhateverItsTypeIs(t *testing.T) 
 	}
 	if _, ok := decodeStreamMessage([]byte(`{"ts":"2026-01-01T00:00:00Z","type":"pong"}`)).(*PongMessage); !ok {
 		t.Error("a type that is not first is still read as its message")
+	}
+}
+
+func TestASubscriptionIDThatIsUsedAgainCanBeUnsubscribedAgain(t *testing.T) {
+	ops := make(chan map[string]any, 32)
+	g := newGateway(t, func(n int, conn *websocket.Conn, ctx context.Context) {
+		hello(ctx, conn, time.Hour)
+		answered := 0
+		for {
+			_, data, err := conn.Read(ctx)
+			if err != nil {
+				return
+			}
+			var command map[string]any
+			_ = json.Unmarshal(data, &command)
+			ops <- command
+			if command["op"] == "subscribe" {
+				answered++
+				send(ctx, conn, map[string]any{"type": "subscribed", "id": command["id"], "subscription_id": "sub_" + strconv.Itoa(answered)})
+			}
+		}
+	})
+	subscription := StreamSubscription{ID: "mine", Channels: []StreamChannel{StreamChannelQuotes}, Symbols: []string{"AAPL"}}
+	stream := NewStream(&fakeSessions{url: wsURL(g)}, MarketStream, append(newQuiet(), WithStreamSubscription(subscription))...)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	var unsubscribed []string
+	next := func() {
+		for {
+			select {
+			case command := <-ops:
+				if command["op"] == "unsubscribe" {
+					unsubscribed = append(unsubscribed, command["subscription_id"].(string))
+					return
+				}
+			case <-ctx.Done():
+				t.Errorf("no second unsubscribe, only %v", unsubscribed)
+				return
+			}
+		}
+	}
+	answers := 0
+	for message, err := range stream.Messages(ctx) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := message.(*SubscribedMessage); !ok {
+			continue
+		}
+		answers++
+		stream.Unsubscribe("mine")
+		next()
+		if answers == 2 {
+			break
+		}
+		stream.Subscribe(subscription)
+	}
+	if strings.Join(unsubscribed, " ") != "sub_1 sub_2" {
+		t.Fatalf("want both unsubscribed, got %v", unsubscribed)
 	}
 }

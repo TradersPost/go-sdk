@@ -8,7 +8,7 @@ read and change your account, strategies, subscriptions, orders and positions fr
 | Package | module `github.com/TradersPost/traderspost-go-sdk` (import it as `traderspost`) |
 | Requires | Go 1.26 or newer |
 | API | `https://api.traderspost.io`, version 1 (`/v1`) |
-| Status | **Preview.** Version 0.3.1 is published to the Go module proxy. |
+| Status | **Preview.** Version 0.4.0 is published to the Go module proxy. |
 
 ## Install
 
@@ -32,6 +32,217 @@ and no call ever sends an empty bearer.
 development or staging host, or the token goes to production. The only environment variable the client reads for its
 settings is `TRADERSPOST_TOKEN`: no variable changes the address, so a stray one cannot send your token to another server.
 A token without `write:trading:live` cannot place a live order whatever the address.
+
+## Sign in with OAuth
+
+An app that acts for other people asks each person to approve it instead of asking for their tokens: the OAuth 2.1 authorization code
+flow with PKCE (`S256`), which the API supports with refresh tokens and apps that register themselves. The result is an OAuth access
+token for [Authentication](#authentication): the account of the person who approved, and the scopes they approved.
+`traderspost.OAuth` has one call for each step and needs neither a token nor a client. It sends nothing for the steps that need no server.
+
+1. **Make the helpers** with your app: `traderspost.NewOAuth(traderspost.OAuthConfig{ClientID: id})`. An app is a client id you registered (`oauth.Register(ctx, traderspost.ClientRegistration{...})`), or the
+   `https` address of a file it hosts (`ClientMetadataDocument` writes it). A server other than production says where its sign-in
+   page is: read it with `oauth.Discover(ctx)` and give it to the helpers with `traderspost.NewOAuth(config.WithMetadata(meta))`. Reading it checks that
+   the server's `issuer` is exactly the address you asked, character for character. The helpers use `https` for every address; plain
+   `http` is accepted only for `localhost`, `127.0.0.1` and `[::1]`.
+2. **Build the authorization request** with `oauth.NewAuthorizationRequest(traderspost.AuthorizationParams{RedirectURI: uri, Scopes: scopes})`: the address to send the person to, the redirect address you
+   registered, and the scopes you ask for (`Scope` and `DefaultScopes()`; leave them out and the request names none, which the API reads as the
+   two read scopes only; the helpers' default set, which you pass yourself, is read, configuration, paper trading and the two streams,
+   never live trading). It returns `URL`, `State` and `CodeVerifier`. Keep the state and the
+   code verifier on your server, in the person's session, **never in the address or the browser**.
+3. **Send the person to the address.** They sign in to TradersPost and approve or refuse.
+4. **Read the redirect** with `traderspost.ParseCallback(callbackURL, state, issuer)`: it gives the code only when the state is the one you kept and the answer
+   comes from the authorization server you asked (the `iss` of RFC 9207). A redirect that repeats `state`, `iss` or `code` is refused.
+   When the person said no, or anything is wrong, it raises `*OAuthError` (find it with `errors.As`), and the code is not used.
+5. **Trade the code for tokens** with `oauth.Exchange(ctx, traderspost.ExchangeParams{...})` and the code verifier. A code works once: using it twice is an
+   `invalid_grant` that also revokes the tokens it gave. If the call ends in a connection or timeout error, the server may already have
+   spent the code: start the sign-in again rather than send it twice.
+6. **Use the access token** as the token of the client, where you would pass a personal API token ([Authentication](#authentication)).
+7. **Renew it** with `oauth.Refresh(ctx, traderspost.RefreshParams{RefreshToken: token})` before it ends (`tokens.Expired(margin)` (margin is a `time.Duration`) says when). The refresh token changes at each renewal:
+   **store the new one**, and keep the tokens like passwords. A renewal may ask for fewer scopes than the approval gave, never more.
+   After a connection or timeout error the old refresh token may already be spent, and sending a spent one again revokes the whole
+   grant: if the renewal fails that way, sign the person in again instead of retrying with it.
+   A program that renews by itself (a token provider) therefore forgets the refresh token before it sends it, and keeps the new tokens in
+   memory before it stores them, so a failure of either step never sends a spent token.
+
+The tokens come back as `TokenSet`. The SDK does not store them, does not renew them by itself and does not listen for the
+redirect: your app does, in the way its kind of app does it (a web page, a command line tool on a loopback address, a private-use
+address scheme on a phone). Printing a `TokenSet` or turning it into JSON (`json_encode`, `JSON.stringify`) leaves the
+tokens out on purpose, so store the access token, the refresh token, the expiry and the scopes yourself
+(in an encrypted store, like a password) and rebuild the `TokenSet` from them with `traderspost.TokenSet{AccessToken: accessToken, RefreshToken: refreshToken, Scopes: scopes, ExpiresAt: expiresAt}`.
+
+**A server-side app with a secret** (a confidential app) passes it to the helpers (`ClientSecret` of `OAuthConfig`; add `ClientAuth: traderspost.ClientAuthClientSecretBasic` for HTTP Basic), which send it in the body of the
+token request, or as HTTP Basic when you choose that: never both. Keep the secret out of source control, as for a token. A public app (a program people
+install, a single-page app) has no secret and relies on PKCE.
+
+**Errors.** Every refusal of an OAuth endpoint is `*OAuthError` (find it with `errors.As`), and it is not an error of a call of the API. It carries
+`Code`, `Description`, `Status`, `RetryAfter` and `Challenge`: `invalid_grant` (a code or refresh token that is used, expired or revoked: sign the person in again),
+`invalid_client` (a wrong secret), `invalid_scope`, `invalid_target`, and `temporarily_unavailable` with the wait it asks for when the
+token endpoint's limit of 30 requests a minute for each app and address is passed. A server that cannot be reached is the connection or
+timeout error of the SDK, as for any call. The helpers never follow a redirect, because a token request carries a secret: an answer that is
+a redirect is a `bad_response`. If you give the helpers your own HTTP client, it must not follow redirects either.
+
+```go
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/TradersPost/traderspost-go-sdk"
+)
+
+// A stand-in for the token endpoint, so this program sends nothing to a real server. Leave HTTPClient out in your app.
+type fakeServer struct{}
+
+func (fakeServer) RoundTrip(*http.Request) (*http.Response, error) {
+	body := `{"access_token":"example-access-token","token_type":"Bearer","expires_in":3600,` +
+		`"refresh_token":"example-refresh-token","scope":"read:account read:trading"}`
+
+	return &http.Response{
+		StatusCode: http.StatusOK,
+		Header:     http.Header{"Content-Type": {"application/json"}},
+		Body:       io.NopCloser(strings.NewReader(body)),
+	}, nil
+}
+
+func main() {
+	err := signIn(context.Background())
+	if err == nil {
+		return
+	}
+
+	var refusal *traderspost.OAuthError
+	switch {
+	case errors.As(err, &refusal):
+		// The person said no (access_denied), a wrong state, a refused code.
+		log.Fatal(refusal.Code, ": ", refusal.Description)
+	case traderspost.IsTimeout(err) || errors.Is(err, traderspost.ErrConnection):
+		// No answer, or too slow.
+		log.Fatal(err)
+	default:
+		log.Fatal(err)
+	}
+}
+
+func signIn(ctx context.Context) error {
+	const redirectURI = "https://app.example/callback"
+	const issuer = "https://api.traderspost.io"
+
+	// 1. Make the helpers with your app. They need no token and no client. A confidential app adds ClientSecret.
+	oauth, err := traderspost.NewOAuth(traderspost.OAuthConfig{
+		ClientID:   "example-app",
+		HTTPClient: &http.Client{Transport: fakeServer{}},
+	})
+	if err != nil {
+		return err
+	}
+
+	// 2. Build the authorization request: keep State and CodeVerifier on your server, in the person's session, and send them to URL.
+	request, err := oauth.NewAuthorizationRequest(traderspost.AuthorizationParams{
+		RedirectURI: redirectURI,
+		Scopes:      traderspost.DefaultScopes(),
+	})
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("send the person to", request.URL)
+
+	// 3. The person approves, and the server sends them back to your redirect address. Here is that address, made up.
+	callback := redirectURI + "?code=example-code&state=" + url.QueryEscape(request.State) + "&iss=" + url.QueryEscape(issuer)
+
+	// 4. Read the redirect: the code comes only when the state is yours and the answer is from the server you asked.
+	code, err := traderspost.ParseCallback(callback, request.State, issuer)
+	if err != nil {
+		return err
+	}
+
+	// 5. Trade the code for tokens. A code works once.
+	tokens, err := oauth.Exchange(ctx, traderspost.ExchangeParams{Code: code, RedirectURI: redirectURI, CodeVerifier: request.CodeVerifier})
+	if err != nil {
+		return err
+	}
+
+	// 6. Use the access token as the token of the client: it acts for the person who approved.
+	client, err := traderspost.NewClient(traderspost.WithToken(tokens.AccessToken))
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("signed in with", strings.Join(scopeNames(tokens.Scopes), " "), "- the client is", fmt.Sprintf("%T", client))
+
+	// 7. Renew when the access token is (nearly) expired, and store the new refresh token: it changes at each renewal. The margin of
+	// two hours is more than the made-up token's 3600 seconds, so this example takes the renewal path.
+	if tokens.Expired(2 * time.Hour) {
+		tokens, err = oauth.Refresh(ctx, traderspost.RefreshParams{RefreshToken: tokens.RefreshToken})
+		if err != nil {
+			return err
+		}
+
+		fmt.Println("renewed, with", strings.Join(scopeNames(tokens.Scopes), " "))
+	}
+
+	return nil
+}
+
+func scopeNames(scopes []traderspost.Scope) []string {
+	names := make([]string, len(scopes))
+	for i, scope := range scopes {
+		names[i] = string(scope)
+	}
+
+	return names
+}
+```
+
+[`examples/oauth/main.go`](examples/oauth/main.go) is compiled by CI.
+
+**A token that changes while the program runs.** `WithTokenProvider` takes the place of `WithToken`: the client asks your function before
+every request and before every streaming session, keeps no value and refreshes nothing. Keep the `TokenSet`, refresh it when it has
+`Expired` and return `AccessToken`. A refresh token works once, and sending a spent one revokes the grant: the mutex makes one refresh at
+a time, the refresh token is forgotten before it is sent (a refresh that fails may have spent it, so the person signs in again), and the
+new tokens are kept in memory before they are stored (a store that fails leaves the program with the good ones).
+
+```go
+func clientFor(oauth *traderspost.OAuth, tokens *traderspost.TokenSet, save func(*traderspost.TokenSet) error) (*traderspost.Client, error) {
+	var mu sync.Mutex
+	return traderspost.NewClient(traderspost.WithTokenProvider(func(ctx context.Context) (string, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if tokens.Expired(time.Minute) {
+			spent := tokens.RefreshToken
+			if spent == "" {
+				return "", errors.New("sign in again: there is no refresh token that is safe to send")
+			}
+			tokens.RefreshToken = "" // never sent twice
+			next, err := oauth.Refresh(ctx, traderspost.RefreshParams{RefreshToken: spent})
+			if err != nil {
+				return "", err
+			}
+			tokens = next // in memory first
+			if err := save(next); err != nil { // your storage
+				log.Printf("the new tokens are not stored: %v", err)
+			}
+		}
+		return tokens.AccessToken, nil
+	}))
+}
+```
+
+A provider that fails or returns an empty token fails the call with `ErrConfiguration` before anything is sent, with its error as the
+cause, so a write is never of unknown outcome because of it. A stream that has never connected ends with that error; once it has
+connected, a reconnect or a renewal asks the provider again after its back-off.
+
+**A private certificate authority.** `OAuthConfig.CABundle` is the path of a PEM file, as `WithCABundle` of the client:
+`traderspost.OAuthConfig{ClientID: id, BaseURL: url, CABundle: "ca.pem"}`.
 
 ## Quick start
 
@@ -89,6 +300,7 @@ is no token, so a missing token is never sent as an empty bearer.
 | Option | Default | |
 |---|---|---|
 | `WithToken(token)` | `$TRADERSPOST_TOKEN` | The personal API token or OAuth access token. |
+| `WithTokenProvider(f)` | none | In place of `WithToken`, never with it: `f(ctx)` returns the access token to send now. It is asked before every request and every streaming session. |
 | `WithBaseURL(url)` | `https://api.traderspost.io` | Another server (a mock, a proxy, staging). |
 | `WithTimeout(d)` | 30 seconds | How long one request may take, from sending the request to reading the whole answer. `0` leaves the context of the call as the only limit. |
 | `WithHTTPClient(c)` | a new `http.Client` | Your `*http.Client` (transport, proxy, cookie jar, redirect policy). It is copied, not changed; the timeout and the Idempotency-Key wrap its transport. |
@@ -125,7 +337,7 @@ Models are plain structs. Every parameter that takes a record id takes a `string
 An optional field is a pointer (`Quantity *Decimal` on an input, `*string` on an answer): `nil` leaves it out of a request, and is what you read when the
 API left it out or answered `null`. A required field is a value, and a field that is required but may be `null` (`Pagination.NextCursor`) is a pointer
 that is `nil` for `null`. Fields of a body you leave unset are left out of the request, never sent as `null` or `false`. To send an explicit `null` for an optional nullable field of a request (to clear a value), call the field's setter on the body:
-`input.SetStrategyIdNull()`; a value in the field wins over it. The package has no dependencies besides the standard library.
+`input.SetStrategyIdNull()`; a value in the field wins over it. Besides the standard library the package depends only on `github.com/coder/websocket`, for the streams.
 
 ## Another environment (development and testing)
 
@@ -282,7 +494,7 @@ What an error holds (the status, the headers, the body and the problem only when
 An error without an answer keeps its cause: `errors.Is(err, context.DeadlineExceeded)` works. `ErrConfiguration` and `ErrInvalidArgument` are not an answer of the API: a client that cannot be made, a call refused before it was sent.
 
 
-`retryable` is advice only: the SDK never retries a call, you decide. **`outcome_unknown`** is true only for a write that may have been applied and for which there is no definitive answer; [Retries and idempotency](#retries-and-idempotency) says when, and what to do then.
+`retryable` is advice only: the SDK never retries a call, you decide. **`outcome_unknown`** is true only for a write that may have been applied and for which there is no definitive answer: a problem body that says `outcome_unknown: true` marks a write so on any status, a `4xx` included, as is a write answered `409` `idempotency_in_progress`, and a read and a preview never are; [Retries and idempotency](#retries-and-idempotency) says when, and what to do then.
 
 ## Retries and idempotency
 
@@ -321,13 +533,21 @@ is safe:
 - It is false for a write after a bare `502`, `503` or `504`, a timeout, a lost connection or a body that stalled (it may have been applied: read the
   state, then decide), and for every other `4xx`.
 
-`OutcomeUnknown()` (and `traderspost.IsOutcomeUnknown(err)`) is true only for a **write** that may have been applied, with no definitive answer: a timeout, a lost connection or a stalled body
-after the request was sent, a `408`, a bare `502`, `503` or `504` (a `503` without `Retry-After`, or one that says `outcome_unknown` or
-`Idempotency-Key-Kept: true`); a `500` or any other `5xx` never counts on its own for a write that does not reach a broker. For a write that reaches a broker (the list above) any `5xx` (`500`, `502`, `503` with or without `Retry-After`, `504`)
-and a `408` leave the outcome unknown, whatever `Retry-After` or the body say: the API cannot tell whether the order reached the broker. It is never true for
-a read, for a `429`, for a `4xx` other than `408`, or for a failure before the request was sent, and never together with the advice to retry. **When the
+`OutcomeUnknown()` (and `traderspost.IsOutcomeUnknown(err)`) is true only for a **write** that may have been applied, with no definitive answer. A problem body that says
+`outcome_unknown: true` marks a write unknown on **any** status, a `422` included. It is also true for a write after a timeout, a lost connection or a
+stalled body once the request was sent, a success answer that cannot be read, a `408`, or a bare `502`, `503` or `504` (a `503` without `Retry-After`,
+or one that says `Idempotency-Key-Kept: true`); a `500` or any other `5xx` never counts on its own for a write that does not reach a broker. For a write
+that reaches a broker (the list above) any `5xx` (`500`, `502`, `503` with or without `Retry-After`, `504`) and a `408` leave the outcome unknown,
+whatever `Retry-After` or the body say: the API cannot tell whether the order reached the broker. It is never true for a read or a preview (a dry run
+changes nothing), whatever the answer says, nor for a failure before the request was sent, nor for a `429` or another `4xx` whose body does not say it
+(one exception, below), and never together with the advice to retry. **When the
 outcome is unknown the call may have been applied: read the state, or repeat it with the same idempotency key; never repeat it with a new key.**
-A `409` `idempotency_in_progress` on that repeat means the first call is not settled yet: read the state, or ask again later with the same key.
+
+The exception is a write answered `409` `idempotency_in_progress`: its outcome is unknown too, because the answer does not say whether the first
+call was applied. It comes when a key is used again while the first call is still running (also when the HTTP library underneath sent the same request
+a second time over a connection that had died), or when the key was kept by a call that may have been applied. With `Retry-After` the first call is
+still running: wait that long and send the same request with the same key. Without `Retry-After` the same key is not run again: read the state, and
+only if the change did not happen send it with a new key.
 
 The timeout (`WithTimeout`, 30 seconds by default) covers the answer and its body together. A cancelled context is never retryable. An error you build with `traderspost.NewError` (for a test double) is
 retryable for a `429` only.
@@ -567,7 +787,7 @@ A wait also ends at once when the context ends or `Close` is called. After a gap
 | `4403` | access removed (a revoked token, a lost scope) | stops with an error, no retry |
 | `4400` | protocol error | stops with an error, no retry |
 | `4410` | idle: nothing subscribed, or no ping answered | ends that endpoint for good |
-| `4409` | a newer connection of yours replaced this one | ends that endpoint, unless you ask to reconnect: two programs that share a token would otherwise replace each other for ever |
+| `4409` | a newer connection of yours replaced this one | stops with an error (both endpoints, when one stream carries both), unless you ask to reconnect: two programs that share a token would otherwise replace each other for ever |
 | any other (`1006`, `4401`, `4408`, `4429`, `4500`, `4503`, `4509`...) | the connection ended | reconnects with the back-off, new session |
 
 A session the API refuses with any 4xx but 408 and 429 (a revoked token, a missing scope, streaming not enabled, no streamable account),
@@ -575,6 +795,10 @@ and a WebSocket handshake refused with such a 4xx, end the stream with that erro
 refused connection and a lost one are waited out and tried again. The one exception is a handshake refused with `401` (an expired or used
 ticket): it gets one more try with a fresh session, a second `401` in a row ends the stream, and a connection that reached `hello` gives the
 retry back.
+
+A subscription the server refuses (an `error` in answer to a subscribe) ends the stream with that error when it leaves nothing to watch: no
+accepted and no pending subscription. While another subscription is live, the refusal arrives as a message and the stream goes on. Either way the
+error says which subscription was refused.
 
 `4400` (`ErrStreamProtocol`), `4403` (`ErrStreamAccessRemoved`) and `4410` (`ErrStreamIdle`) end the stream with that error and are not retried; `4409` (`ErrStreamReplaced`) ends it too unless you pass `traderspost.StreamReconnectWhenReplaced()`. A session call that fails with any 4xx but a 429, or a handshake with any 4xx but 408 and 429, ends the stream with that error; only a 429, a 5xx and a lost connection are waited out.
 
@@ -586,6 +810,7 @@ A stream **ends** when a reconnect cannot fix the cause. It gets an `*EndedMessa
 | `StreamReasonProtocolError` | `ErrStreamProtocol` | Close code `4400` |
 | `StreamReasonIdle` | `ErrStreamIdle` | Close code `4410` |
 | `StreamReasonReplaced` | `ErrStreamReplaced` | Close code `4409`: another connection replaced this one. Pass `traderspost.StreamReconnectWhenReplaced()` to reconnect |
+| `StreamReasonSubscriptionRefused` | `*StreamSubscriptionRefusedError` (`ErrStreamSubscriptionRefused`) | The gateway answered a subscribe with an error and no other subscription is accepted or waiting. While another one is, the refusal is only an `*ErrorMessage` |
 | `StreamReasonNoScope` | `ErrStreamEndpointUnavailable` | The session has no endpoint of this kind: the token lacks its stream scope, or (trading) none of its accounts carries orders and positions |
 | `StreamReasonSessionFailed` | the `*Error` of the session call | A 401, 403, 404 or 422 from `POST /v1/streaming/sessions` |
 | `StreamReasonInvalidGateway` | `ErrStreamGatewayURL` | The address given to `WithStreamGatewayURL` is not usable |

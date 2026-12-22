@@ -292,7 +292,7 @@ type genApiListConnectionAccountQuotesRequest struct {
 	mode       *TradingMode
 }
 
-// The symbols to quote: a comma separated list of at most 25, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 25, is a 422 on &#x60;symbols&#x60;.
+// The symbols to quote: a comma separated list of at most 25, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTC-USD or BTC/USD (BTCUSD reads as a stock unless &#x60;asset_class&#x60; is crypto), a futures contract such as MNQU2025). A symbol that cannot be read, or more than 25, is a 422 on &#x60;symbols&#x60;.
 func (r genApiListConnectionAccountQuotesRequest) Symbols(symbols string) genApiListConnectionAccountQuotesRequest {
 	r.symbols = &symbols
 	return r
