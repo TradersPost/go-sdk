@@ -60,6 +60,10 @@ type Order struct {
 	ClientOrderId *string `json:"client_order_id"`
 	// simple (one order), bracket (the entry with a take profit and a stop loss), oto (the entry with one exit) or oco.
 	OrderClass OrderClass `json:"order_class"`
+	// The symbol of the instrument an option is on. Null for any other order.
+	UnderlyingSymbol *string `json:"underlying_symbol"`
+	// The strike price of an option. A decimal string. Null for any other order.
+	StrikePrice *string `json:"strike_price"`
 	// call or put, for an option. Null otherwise.
 	OptionType *OptionType `json:"option_type"`
 	// The expiration day of an option, as YYYY-MM-DD. Null for any other order.

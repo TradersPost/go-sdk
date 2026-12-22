@@ -332,3 +332,31 @@ func TestCodeThatTakesAnInterfaceIsTestedWithoutTheNetwork(t *testing.T) {
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) { return f(request) }
+
+func TestAWriteAnsweredIdempotencyInProgressHasAnUnknownOutcomeAndNamesItsKey(t *testing.T) {
+	mock(t, "/__reset")
+	client := newClient(t)
+	ctx := context.Background()
+	id := func(suffix string) string { return "00000000-0000-0000-0000-" + suffix }
+	keyed := &traderspost.EnableStrategyParams{IdempotencyKey: traderspost.Ptr("key-123")}
+	var apiErr *traderspost.Error
+
+	for _, suffix := range []string{"00000000a409", "00000000b409"} {
+		_, err := client.Strategies.Enable(ctx, id(suffix), keyed)
+		if !errors.As(err, &apiErr) || apiErr.Code != "idempotency_in_progress" {
+			t.Fatalf("%s: want idempotency_in_progress, got %v", suffix, err)
+		}
+		if !apiErr.OutcomeUnknown() || apiErr.Retryable() || apiErr.IdempotencyKey != "key-123" {
+			t.Fatalf("%s: unknown %v, retryable %v, key %q", suffix, apiErr.OutcomeUnknown(), apiErr.Retryable(), apiErr.IdempotencyKey)
+		}
+	}
+
+	_, preview := client.Strategies.PreviewEnable(ctx, id("00000000a409"), nil)
+	_, read := client.Strategies.Get(ctx, id("00000000a409"))
+	_, conflict := client.Strategies.Enable(ctx, id("000000000409"), nil)
+	for name, err := range map[string]error{"preview": preview, "read": read, "another conflict": conflict} {
+		if !errors.As(err, &apiErr) || apiErr.StatusCode != 409 || apiErr.OutcomeUnknown() {
+			t.Fatalf("%s: want a 409 of known outcome, got %v", name, err)
+		}
+	}
+}

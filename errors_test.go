@@ -202,7 +202,9 @@ func TestOutcomeUnknownIsTrueOnlyForAWriteThatMayHaveBeenApplied(t *testing.T) {
 		{"a write after a 409", http.MethodPost, 409, nil, "", false, false},
 		{"a write after a 422", http.MethodPost, 422, nil, "", false, false},
 		{"a write after a 500", http.MethodPost, 500, nil, "", false, false},
-		{"a write after a 500 that says outcome_unknown", http.MethodPost, 500, nil, `{"outcome_unknown":true}`, false, false},
+		{"a write after a 500 that says outcome_unknown", http.MethodPost, 500, nil, `{"outcome_unknown":true}`, false, true},
+		{"a write after a 422 that says outcome_unknown", http.MethodPatch, 422, nil, `{"outcome_unknown":true}`, false, true},
+		{"a read after a 422 that says outcome_unknown", http.MethodGet, 422, nil, `{"outcome_unknown":true}`, false, false},
 	}
 	for _, c := range cases {
 		request, _ := http.NewRequest(c.method, "https://api.example.test/v1/x", nil)

@@ -295,6 +295,8 @@ const (
 	StreamReasonReplaced       StreamReason = "replaced"
 	StreamReasonNoScope        StreamReason = "no_scope"
 	StreamReasonInvalidGateway StreamReason = "invalid_gateway_url"
+	// The gateway refused the only subscription there was (ErrStreamSubscriptionRefused).
+	StreamReasonSubscriptionRefused StreamReason = "subscription_refused"
 	// The caller ended the stream: Close (closed) or the end of the context (cancelled).
 	StreamReasonClosed    StreamReason = "closed"
 	StreamReasonCancelled StreamReason = "cancelled"

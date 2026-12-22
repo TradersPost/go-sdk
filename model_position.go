@@ -27,10 +27,20 @@ type Position struct {
 	Quantity string `json:"quantity"`
 	// The average price the position was entered at. A decimal string.
 	AverageEntryPrice string `json:"average_entry_price"`
+	// The price of one unit at the broker when the position was read. Null when the broker gives none. A decimal string.
+	CurrentPrice *string `json:"current_price"`
 	// The profit or loss on the position at the broker's current price. Negative for a loss. A decimal string.
 	UnrealizedPl string `json:"unrealized_pl"`
 	// What the position is worth at the broker's current price. A decimal string.
 	MarketValue string `json:"market_value"`
+	// The symbol of the instrument an option is on. Null for a position that is not an option.
+	UnderlyingSymbol *string `json:"underlying_symbol"`
+	// The strike price of an option. A decimal string. Null for a position that is not an option.
+	StrikePrice *string `json:"strike_price"`
+	// call or put, for an option. Null otherwise.
+	OptionType *OptionType `json:"option_type"`
+	// The expiration day of an option, as YYYY-MM-DD. Null for a position that is not an option.
+	ExpirationDate *string `json:"expiration_date"`
 }
 
 // MarshalJSON writes the model: a field that is nil and optional is left out, a nullable one told so with its Set...Null method is a null.

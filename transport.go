@@ -1,6 +1,7 @@
 package traderspost
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/tls"
@@ -10,8 +11,11 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"strings"
+	"sync/atomic"
 	"time"
+	"unicode"
 )
 
 func jsonUnmarshalProblem(body []byte, problem *Problem) error {
@@ -25,6 +29,8 @@ func jsonUnmarshalProblem(body []byte, problem *Problem) error {
 type transport struct {
 	base    http.RoundTripper
 	timeout time.Duration
+	// provider is the TokenProvider of the client, nil with a fixed token.
+	provider TokenProvider
 	// deadline limits a context to d; context.WithTimeout unless a test stands in (see settings.deadline).
 	deadline func(ctx context.Context, d time.Duration) (context.Context, context.CancelFunc)
 }
@@ -79,17 +85,88 @@ func (t *transport) RoundTrip(original *http.Request) (*http.Response, error) {
 		}
 		ctx, cancel = limit(ctx, timeout)
 	}
-	sent := request.WithContext(ctx)
+	if t.provider != nil && request.Header.Get("Authorization") == "Bearer "+providerPlaceholder {
+		token, err := t.provider(ctx)
+		if token = strings.TrimSpace(token); err != nil || token == "" || strings.ContainsFunc(token, unicode.IsControl) {
+			cancel()
+			return nil, &Error{kind: ErrConfiguration, Message: "the token provider gave no token, so nothing was sent", cause: err, noToken: true}
+		}
+		request.Header.Set("Authorization", "Bearer "+token)
+	}
+	if request.Body != nil && outcomeOf(request, nil, nil).broker {
+		if err := leaveOutNulls(request); err != nil {
+			cancel()
+			return nil, err
+		}
+	}
+	// Whether a connection was ever got (the TLS handshake included): without one nothing was written.
+	var connected atomic.Bool
+	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{GotConn: func(httptrace.GotConnInfo) { connected.Store(true) }})
 
-	response, err := t.base.RoundTrip(sent)
+	response, err := t.base.RoundTrip(onceOnly(request.WithContext(ctx)))
 	if err != nil {
 		cancel()
-		return nil, &unanswered{error: err, repeatable: outcomeOf(request, nil, err).repeatable(), unknown: outcomeOf(request, nil, err).outcomeUnknown(), key: request.Header.Get("Idempotency-Key")}
+		outcome := outcomeOf(request, nil, err)
+		outcome.connected = connected.Load()
+		return nil, &unanswered{error: err, repeatable: outcome.repeatable(), unknown: outcome.outcomeUnknown(), key: request.Header.Get("Idempotency-Key")}
 	}
 	// The request as it was sent, with its key: the Error reads it.
-	response.Request = sent
+	response.Request = request.WithContext(ctx)
 	response.Body = &cancelOnClose{ReadCloser: response.Body, cancel: cancel}
 	return response, nil
+}
+
+// onceOnly is the request as it goes to the base transport. net/http takes a request with an Idempotency-Key header for one it may send
+// again by itself when a reused connection dies before the answer, and the client never repeats a request. It looks the header up by its
+// canonical name only, so the key goes under the lower case one, which is the same header on the wire.
+func onceOnly(request *http.Request) *http.Request {
+	key := request.Header.Get("Idempotency-Key")
+	if key == "" {
+		return request
+	}
+	sent := request.Clone(request.Context())
+	sent.Header.Del("Idempotency-Key")
+	sent.Header["idempotency-key"] = []string{key}
+	return sent
+}
+
+// leaveOutNulls rewrites the body of an order without its null members: a member set to null and one left unset are the same order, so a
+// repeat with its Idempotency-Key sends the same bytes. (In a strategy setting null does say something, and it is not touched.)
+func leaveOutNulls(request *http.Request) error {
+	decoder := json.NewDecoder(request.Body)
+	decoder.UseNumber()
+	var body any
+	err := decoder.Decode(&body)
+	_ = request.Body.Close()
+	if err != nil {
+		return fmt.Errorf("traderspost: the body of the order cannot be read back: %w", err)
+	}
+	encoded, err := json.Marshal(withoutNulls(body))
+	if err != nil {
+		return fmt.Errorf("traderspost: the body of the order cannot be written: %w", err)
+	}
+	request.ContentLength = int64(len(encoded))
+	request.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(encoded)), nil }
+	request.Body, _ = request.GetBody()
+	return nil
+}
+
+func withoutNulls(value any) any {
+	switch value := value.(type) {
+	case map[string]any:
+		for name, member := range value {
+			if member == nil {
+				delete(value, name)
+			} else {
+				value[name] = withoutNulls(member)
+			}
+		}
+	case []any:
+		for i, member := range value {
+			value[i] = withoutNulls(member)
+		}
+	}
+	return value
 }
 
 // tryOutcome is what one try of a call came to: the one input of repeatable, which decides what Error.Retryable advises. The client
@@ -97,16 +174,20 @@ func (t *transport) RoundTrip(original *http.Request) (*http.Response, error) {
 type tryOutcome struct {
 	// write is true for a method that changes something; broker is true for a write the API never repeats (neverRepeat).
 	write, broker bool
+	// preview is true for a dry run, which changes nothing: its outcome is never unknown.
+	preview bool
 	// status and header are those of the answer; err is the failure when there was none.
 	status int
 	header http.Header
 	err    error
+	// connected says, of a failure without an answer, whether a connection was got before it.
+	connected bool
 	// unknown says whether the body of a 503 has outcome_unknown: true.
 	unknown func() bool
 }
 
 func outcomeOf(request *http.Request, response *http.Response, err error) tryOutcome {
-	a := tryOutcome{write: isWrite(request.Method), err: err}
+	a := tryOutcome{write: isWrite(request.Method), err: err, preview: request.URL.Query().Get("dry_run") == "true"}
 	a.broker, _ = request.Context().Value(neverRepeatKey{}).(bool)
 	a.broker = a.broker && a.write
 	if response != nil {
@@ -123,7 +204,7 @@ func outcomeOf(request *http.Request, response *http.Response, err error) tryOut
 // write is better than a duplicated one: a bare 502, a 503 without Retry-After, a 504, a timeout and a reset end the call.
 func (a tryOutcome) repeatable() bool {
 	if a.err != nil {
-		return !a.write || failedBeforeSending(a.err)
+		return !a.write || failedBeforeSending(a.err, a.connected)
 	}
 	switch a.status {
 	case http.StatusTooManyRequests:
@@ -134,6 +215,14 @@ func (a tryOutcome) repeatable() bool {
 		return !a.write
 	}
 	return false
+}
+
+// isKeyInProgress is true for the 409 of a key in progress or kept: it does not say whether the first call was applied.
+func isKeyInProgress(status int, body []byte) bool {
+	var problem struct {
+		Code string `json:"code"`
+	}
+	return status == http.StatusConflict && json.Unmarshal(body, &problem) == nil && problem.Code == "idempotency_in_progress"
 }
 
 func bodySaysOutcomeUnknown(body []byte) bool {
@@ -155,8 +244,9 @@ type unanswered struct {
 func (e *unanswered) Unwrap() error { return e.error }
 
 // failedBeforeSending is true for an error that happened before the request was written: the dial (connection refused, no route), the
-// DNS lookup and the TLS handshake. A reset or a timeout after the request was written is not one.
-func failedBeforeSending(err error) bool {
+// DNS lookup and the TLS handshake. A reset, a timeout or a TLS failure after the request was written is not one: connected says a
+// connection was got, after which an error that only names TLS may have come while the answer was awaited.
+func failedBeforeSending(err error, connected bool) bool {
 	var opErr *net.OpError
 	if errors.As(err, &opErr) && opErr.Op == "dial" {
 		return true
@@ -169,7 +259,7 @@ func failedBeforeSending(err error) bool {
 	if errors.As(err, &certErr) {
 		return true
 	}
-	return strings.Contains(err.Error(), "tls: ")
+	return !connected && strings.Contains(err.Error(), "tls: ")
 }
 
 // outcomeUnknown says whether a write may have been applied with no definitive answer: it failed after it was sent (a timeout, a reset, a
@@ -177,11 +267,11 @@ func failedBeforeSending(err error) bool {
 // other than 408, for a failure before the request was sent, or for what repeatable advises repeating. For an order or position write
 // (neverRepeat) it is any 5xx and a 408.
 func (a tryOutcome) outcomeUnknown() bool {
-	if !a.write || a.repeatable() {
+	if !a.write || a.preview || a.repeatable() {
 		return false
 	}
 	if a.err != nil {
-		return !failedBeforeSending(a.err)
+		return !failedBeforeSending(a.err, a.connected)
 	}
 	// An order or position write may have reached the broker whatever the 5xx says (Retry-After and the body included).
 	if a.broker && (a.status >= 500 || a.status == http.StatusRequestTimeout) {

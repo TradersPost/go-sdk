@@ -91,6 +91,8 @@ type Error struct {
 	retryable bool
 	// outcomeUnknown is the answer of OutcomeUnknown; set when the error is built.
 	outcomeUnknown bool
+	// noToken marks a call the TokenProvider failed: a stream tries it again when it reconnects.
+	noToken bool
 }
 
 // Error is the status, the code, the detail and the request id. It never holds a header or the body of the request.
@@ -171,10 +173,12 @@ func (e *Error) Retryable() bool {
 }
 
 // OutcomeUnknown is true when the call is a write that may have been applied and the client has no definitive answer or the status says
-// so: a timeout or a lost connection after the request was sent, a stalled body, a bare 502, 503 or 504 (a 503 without Retry-After, or with
-// outcome_unknown or Idempotency-Key-Kept: true), a 408. For an order or position write (create, modify, cancel, close) it is true after
+// so: a timeout or a lost connection after the request was sent, a stalled body, a success answer that cannot be read (an HTML page, cut off
+// JSON), a bare 502, 503 or 504 (a 503 without Retry-After, or with outcome_unknown or Idempotency-Key-Kept: true), a 408. For an order or position write (create, modify, cancel, close) it is true after
 // any 5xx and a 408, whatever Retry-After or the body say. It is never true for a read, for a 4xx other than 408, for a failure before the
-// request was sent, or together with Retryable.
+// request was sent, or together with Retryable. Whatever the status, it is true when the answer to a write says outcome_unknown: true.
+// It is never true for a preview (dry run). A write answered 409 idempotency_in_progress (its key is in progress or kept) is unknown
+// too: that answer does not say whether the first call was applied.
 //
 // When OutcomeUnknown is true the call may have been applied: read the state, or repeat it with the same idempotency key (Error.IdempotencyKey);
 // never repeat it with a new key.
@@ -285,14 +289,13 @@ func parseRetryAfter(value string, now time.Time) time.Duration {
 	if value == "" {
 		return 0
 	}
-	if seconds, err := strconv.ParseFloat(value, 64); err == nil {
-		if seconds < 0 {
-			return 0
-		}
-		return time.Duration(seconds * float64(time.Second))
+	if seconds, err := strconv.ParseFloat(value, 64); err == nil || errors.Is(err, strconv.ErrRange) {
+		wait, _ := clampSeconds(seconds)
+		return wait
 	}
 	if at, err := http.ParseTime(value); err == nil && at.After(now) {
-		return at.Sub(now)
+		wait, _ := clampSeconds(at.Sub(now).Seconds())
+		return wait
 	}
 	return 0
 }
@@ -316,6 +319,10 @@ func newAPIError(response *http.Response, body []byte) *Error {
 	answered.unknown = func() bool { return bodySaysOutcomeUnknown(body) }
 	e.retryable = answered.repeatable()
 	e.outcomeUnknown = answered.outcomeUnknown()
+	// The server knows best: what its body calls unknown is unknown, whatever the status says, and then repeating is not advised.
+	if answered.write && !answered.preview && (bodySaysOutcomeUnknown(body) || isKeyInProgress(response.StatusCode, body)) {
+		e.outcomeUnknown, e.retryable = true, false
+	}
 
 	// What the answer says is read leniently, so that a body that is not exactly the documented problem still gives its code and detail.
 	var lenient struct {
@@ -361,7 +368,7 @@ func convertError(response *http.Response, err error) error {
 		return newAPIError(response, generated.Body())
 	}
 	if response != nil {
-		return &Error{kind: ErrDecode, StatusCode: response.StatusCode, Message: "the answer is not what the API documents", RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response), cause: err}
+		return &Error{kind: ErrDecode, StatusCode: response.StatusCode, Message: "the answer is not what the API documents", RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response), cause: err, outcomeUnknown: keyOf(response) != ""}
 	}
 	var urlErr *url.Error
 	if errors.As(err, &urlErr) {
