@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -176,7 +177,8 @@ func TestAnErrorBuiltByNewErrorHasTheKindOfItsStatus(t *testing.T) {
 }
 
 // TestOutcomeUnknownIsTrueOnlyForAWriteThatMayHaveBeenApplied is the matrix of Retryable and OutcomeUnknown: they are never both true,
-// and OutcomeUnknown is never true for a read, for a 4xx other than 408 or for a failure before the request was sent.
+// and OutcomeUnknown is never true for a read or for a failure before the request was sent, and by the status alone for no 4xx but 408
+// and a 409 that is or may be idempotency_in_progress; a 4xx whose answer to a write says outcome_unknown: true is unknown too.
 func TestOutcomeUnknownIsTrueOnlyForAWriteThatMayHaveBeenApplied(t *testing.T) {
 	cases := []struct {
 		name      string
@@ -199,7 +201,7 @@ func TestOutcomeUnknownIsTrueOnlyForAWriteThatMayHaveBeenApplied(t *testing.T) {
 		{"a write after a 503 that says outcome_unknown", http.MethodPatch, 503, map[string]string{"Retry-After": "2"}, `{"outcome_unknown":true}`, false, true},
 		{"a write after a 429", http.MethodPost, 429, nil, "", true, false},
 		{"a write after a 400", http.MethodPost, 400, nil, "", false, false},
-		{"a write after a 409", http.MethodPost, 409, nil, "", false, false},
+		{"a write after a 409 without a code", http.MethodPost, 409, nil, "", false, true},
 		{"a write after a 422", http.MethodPost, 422, nil, "", false, false},
 		{"a write after a 500", http.MethodPost, 500, nil, "", false, false},
 		{"a write after a 500 that says outcome_unknown", http.MethodPost, 500, nil, `{"outcome_unknown":true}`, false, true},
@@ -233,7 +235,7 @@ func TestOutcomeUnknownIsTrueOnlyForAWriteThatMayHaveBeenApplied(t *testing.T) {
 		{"a broker write after a 504", 504, nil, true},
 		{"a broker write after a 408", 408, nil, true},
 		{"a broker write after a 429", 429, nil, false},
-		{"a broker write after a 409", 409, nil, false},
+		{"a broker write after a 409 without a code", 409, nil, true},
 	} {
 		request, _ := http.NewRequestWithContext(neverRepeat(context.Background()), http.MethodPost, "https://api.example.test/v1/x", nil)
 		header := http.Header{}
@@ -267,5 +269,61 @@ func TestOutcomeUnknownIsTrueOnlyForAWriteThatMayHaveBeenApplied(t *testing.T) {
 
 	if !IsOutcomeUnknown(&Error{outcomeUnknown: true}) || IsOutcomeUnknown(errors.New("other")) || (&Error{}).OutcomeUnknown() {
 		t.Error("IsOutcomeUnknown follows the Error")
+	}
+}
+
+func TestAMemberAddedToAnEntryOfAProblemKeepsTheProblem(t *testing.T) {
+	body := `{"type":"about:blank","title":"t","status":422,"code":"validation_failed","errors":[{"field":"name","message":"too long","hint":"new"},{"code":"invalid_ticker","title":"Ticker","description":"d","hint":"new"}]}`
+	client, _ := newTestClient(t, []func(http.ResponseWriter, *http.Request){answer(422, body, "Content-Type", "application/problem+json")})
+
+	_, err := client.Account.Get(context.Background())
+	var apiErr *Error
+	if !errors.As(err, &apiErr) || apiErr.Problem == nil || len(apiErr.Problem.Errors) != 2 {
+		t.Fatalf("the problem was lost: %+v", err)
+	}
+	if fields := apiErr.FieldErrors(); len(fields) != 1 || fields[0].Field != "name" || fields[0].Message != "too long" {
+		t.Fatalf("unexpected fields %+v", fields)
+	}
+	if signal := apiErr.Problem.Errors[1].SignalError; signal == nil || signal.Code != "invalid_ticker" {
+		t.Fatalf("unexpected signal error %+v", apiErr.Problem.Errors[1])
+	}
+}
+
+// The 409 of a key in progress has a code: one that cannot be read may have been it.
+func TestAWriteAnswered409WithoutAReadableCodeIsOfUnknownOutcome(t *testing.T) {
+	for body, unknown := range map[string]bool{"": true, `{"code":"idempotency_in_prog`: true, "<html>": true, "{}": true, `{"code":"position_close_in_progress"}`: false} {
+		request := httptest.NewRequest(http.MethodPost, "https://api.example/v1/orders", nil)
+		request.Header.Set("Idempotency-Key", "k-1")
+		err := newAPIError(&http.Response{StatusCode: http.StatusConflict, Header: http.Header{}, Request: request}, []byte(body))
+		if err.OutcomeUnknown() != unknown || err.Retryable() || err.IdempotencyKey != "k-1" {
+			t.Errorf("%q: want unknown %v with the key and no retry, got %v, %v, %q", body, unknown, err.OutcomeUnknown(), err.Retryable(), err.IdempotencyKey)
+		}
+	}
+}
+
+// A body under an encoding nothing here undoes may have said that the outcome is unknown, so Retry-After does not make it repeatable.
+func TestA5xxWhoseCompressedBodyCannotBeReadLeavesAWriteOfUnknownOutcome(t *testing.T) {
+	cases := map[string]struct {
+		encoding, body string
+		unknown        bool
+	}{
+		"br":                         {"br", "\x0b\x02\x80abc", true},
+		"deflate":                    {"deflate", "\x78\x9c\x01\x02", true},
+		"identity, br":               {"identity, br", "\x0b\x02\x80abc", true},
+		"an encoding nothing knows":  {"x-odd", "???", true},
+		"a name only, body as it is": {"br", `{"status":503}`, false},
+		"identity":                   {"identity", "unavailable", false},
+	}
+	for name, test := range cases {
+		reply := answer(503, test.body, "Content-Encoding", test.encoding, "Retry-After", "5")
+		client, _ := newTestClient(t, []func(http.ResponseWriter, *http.Request){reply, reply})
+		_, writeErr := client.Strategies.Enable(context.Background(), "strategy-1", nil)
+		if IsOutcomeUnknown(writeErr) != test.unknown || IsRetryable(writeErr) == test.unknown {
+			t.Errorf("%s: unknown %v, retryable %v: %v", name, IsOutcomeUnknown(writeErr), IsRetryable(writeErr), writeErr)
+		}
+		_, readErr := client.Account.Get(context.Background())
+		if IsOutcomeUnknown(readErr) || !IsRetryable(readErr) {
+			t.Errorf("%s: a read is safe to repeat: %v", name, readErr)
+		}
 	}
 }

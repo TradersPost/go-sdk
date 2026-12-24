@@ -100,7 +100,6 @@ func (c *scriptedConn) Read(ctx context.Context) (websocket.MessageType, []byte,
 	return 0, nil, c.end
 }
 func (c *scriptedConn) Write(context.Context, websocket.MessageType, []byte) error { return nil }
-func (c *scriptedConn) Close(websocket.StatusCode, string) error                   { return nil }
 func (c *scriptedConn) CloseNow() error                                            { return nil }
 
 func helloFrame() map[string]any {
@@ -157,10 +156,10 @@ func TestEveryReconnectWaitsAtLeastASecondAndTheWaitGrowsEvenAfterACleanCloseRig
 }
 
 func TestTheBackoffResetsOnlyAfterAConnectionStayedUpForHalfAMinute(t *testing.T) {
-	clock := &instantClock{step: 31 * time.Second} // from connecting to the close, 31 s pass on the clock
+	clock := &instantClock{step: 31 * time.Second} // from hello to the close, more than 30 s pass on the clock
 	stream := NewStream(sessionsWithURL(), MarketStream, noJitter, WithStreamClock(clock), WithStreamTimings(time.Hour, time.Hour, time.Minute),
 		dialing(func() StreamConn {
-			return &scriptedConn{end: websocket.CloseError{Code: websocket.StatusGoingAway}}
+			return &scriptedConn{frames: []map[string]any{helloFrame()}, end: websocket.CloseError{Code: websocket.StatusGoingAway}}
 		}))
 
 	waits, err := waitsOf(t, stream, 4)
@@ -178,7 +177,7 @@ func TestAGoodbyeThatAsksForAMillisecondCannotMakeATightLoop(t *testing.T) {
 	clock := &instantClock{step: time.Millisecond}
 	stream := NewStream(sessionsWithURL(), MarketStream, noJitter, WithStreamClock(clock), WithStreamTimings(time.Hour, time.Hour, time.Minute),
 		dialing(func() StreamConn {
-			goodbye := map[string]any{"type": "goodbye", "reason": "restart", "reconnect_after_ms": 1, "ts": "2026-12-20T12:00:00Z"}
+			goodbye := map[string]any{"type": "goodbye", "reason": "going_away", "reconnect_after_ms": 1, "ts": "2026-12-20T12:00:00Z"}
 			return &scriptedConn{frames: []map[string]any{helloFrame(), goodbye}, end: websocket.CloseError{Code: websocket.StatusGoingAway}}
 		}))
 
@@ -193,7 +192,7 @@ func TestAGoodbyeThatAsksForAMillisecondCannotMakeATightLoop(t *testing.T) {
 	}
 }
 
-func TestTheSessionCallIsRepeatedOnlyForARateLimitAServerErrorOrALostConnectionAndWaitsForRetryAfter(t *testing.T) {
+func TestTheSessionCallIsRepeatedOnlyForAFailureThatMayPassAndWaitsForRetryAfter(t *testing.T) {
 	waited := func(err error) ([]time.Duration, int32, error) {
 		sessions := &fakeSessions{err: err}
 		stream := NewStream(sessions, MarketStream, noJitter, WithStreamClock(&instantClock{}))
@@ -220,8 +219,8 @@ func TestTheSessionCallIsRepeatedOnlyForARateLimitAServerErrorOrALostConnectionA
 			t.Errorf("%d: the stream must stop after one session request, got %d requests, waits %v, error %v", status, opens, waits, err)
 		}
 	}
-	if _, opens, err := waited(&Error{kind: ErrDecode, StatusCode: 200}); opens != 1 || err == nil {
-		t.Errorf("an answer the client cannot read must stop the stream, got %d requests and %v", opens, err)
+	if waits, opens, err := waited(&Error{kind: ErrDecode, StatusCode: 200}); err != nil || len(waits) != 2 || opens < 2 {
+		t.Errorf("an answer the client cannot read is waited out and asked again, got %d requests, waits %v, error %v", opens, waits, err)
 	}
 }
 

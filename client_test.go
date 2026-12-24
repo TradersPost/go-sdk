@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -393,5 +394,38 @@ func TestANullMemberOfAnOrderIsSentLikeOneLeftOutAndASettingKeepsItsNull(t *test
 	}
 	if !strings.Contains(seen[3].Body, `"quantity":null`) {
 		t.Errorf("want the null of a setting kept, got %s", seen[3].Body)
+	}
+}
+
+func TestABaseURLThatIsNotAnHTTPAddressIsAConfigurationError(t *testing.T) {
+	for _, address := range []string{"localhost:8080", "api.dev.example", "https://"} {
+		if _, err := NewClient(WithToken("t"), WithBaseURL(address)); !errors.Is(err, ErrConfiguration) {
+			t.Errorf("%q: want ErrConfiguration, got %v", address, err)
+		}
+	}
+}
+
+func TestATokenOrUserAgentThatIsNotPrintableASCIIIsRefused(t *testing.T) {
+	for _, bad := range []string{"s3cret\u2019", "s3cret\u00e9", "s3cret\r\nx: y", "s3cret\tx"} {
+		for name, options := range map[string][]Option{
+			"token":  {WithToken(bad)},
+			"suffix": {WithToken("t"), WithUserAgentSuffix(bad)},
+		} {
+			_, err := NewClient(options...)
+			if !errors.Is(err, ErrConfiguration) || strings.Contains(fmt.Sprint(err), "s3cret") {
+				t.Errorf("%s %q: want ErrConfiguration that does not repeat it, got %v", name, bad, err)
+			}
+		}
+
+		client, err := NewClient(WithTokenProvider(func(context.Context) (string, error) { return bad, nil }), WithBaseURL("http://127.0.0.1:1"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = client.Strategies.Enable(context.Background(), "strategy-1", nil)
+
+		var apiErr *Error
+		if !errors.Is(err, ErrConfiguration) || !errors.As(err, &apiErr) || apiErr.OutcomeUnknown() || strings.Contains(fmt.Sprint(err), "s3cret") {
+			t.Errorf("provider %q: got %v", bad, err)
+		}
 	}
 }

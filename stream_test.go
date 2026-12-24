@@ -2,6 +2,8 @@ package traderspost
 
 import (
 	"context"
+	"crypto/sha1"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -207,10 +209,12 @@ func TestAStreamReconnectsWithANewSessionAndSubscribesAgain(t *testing.T) {
 }
 
 func TestAStreamPingsAndReconnectsAfterSilence(t *testing.T) {
-	pinged := make(chan struct{}, 4)
+	pinged, drained := make(chan struct{}, 4), make(chan struct{})
 	g := newGateway(t, func(n int, conn *websocket.Conn, ctx context.Context) {
 		hello(ctx, conn, time.Hour)
 		if n == 1 { // reads the pings and never answers
+			// The stream drops the socket without waiting for the server: what it sent is read only when this returns.
+			defer close(drained)
 			for {
 				if _, _, err := conn.Read(ctx); err != nil {
 					return
@@ -237,6 +241,7 @@ func TestAStreamPingsAndReconnectsAfterSilence(t *testing.T) {
 		}
 		return hellos == 2
 	})
+	<-drained
 	if err != nil || len(pinged) == 0 {
 		t.Fatalf("want a ping and a reconnect after the silence: %v, %d pings", err, len(pinged))
 	}
@@ -311,7 +316,7 @@ func TestAGoodbyeWithAReconnectDelayIsWaitedForWithJitter(t *testing.T) {
 	g := newGateway(t, func(n int, conn *websocket.Conn, ctx context.Context) {
 		hello(ctx, conn, time.Hour)
 		if n == 1 {
-			send(ctx, conn, map[string]any{"type": "goodbye", "reason": "restart", "reconnect_after_ms": 4000, "ts": "2026-12-19T15:00:00Z"})
+			send(ctx, conn, map[string]any{"type": "goodbye", "reason": "going_away", "reconnect_after_ms": 4000, "ts": "2026-12-19T15:00:00Z"})
 			conn.Close(websocket.StatusGoingAway, "restart")
 			return
 		}
@@ -332,7 +337,7 @@ func TestAGoodbyeWithAReconnectDelayIsWaitedForWithJitter(t *testing.T) {
 func TestTheWaitBeforeAReconnectEndsWhenTheStreamIsClosed(t *testing.T) {
 	g := newGateway(t, func(n int, conn *websocket.Conn, ctx context.Context) {
 		hello(ctx, conn, time.Hour)
-		send(ctx, conn, map[string]any{"type": "goodbye", "reason": "restart", "reconnect_after_ms": 600000, "ts": "2026-12-19T15:00:00Z"})
+		send(ctx, conn, map[string]any{"type": "goodbye", "reason": "going_away", "reconnect_after_ms": 600000, "ts": "2026-12-19T15:00:00Z"})
 		conn.Close(websocket.StatusGoingAway, "restart")
 	})
 	stream := NewStream(&fakeSessions{url: wsURL(g)}, MarketStream)
@@ -1103,5 +1108,206 @@ func TestASubscriptionIDThatIsUsedAgainCanBeUnsubscribedAgain(t *testing.T) {
 	}
 	if strings.Join(unsubscribed, " ") != "sub_1 sub_2" {
 		t.Fatalf("want both unsubscribed, got %v", unsubscribed)
+	}
+}
+
+func TestAStreamReconnectsWhenTheSessionAnswerIsCutOff(t *testing.T) {
+	for _, status := range []int{201, 429, 503} {
+		client, _ := newTestClient(t, []func(http.ResponseWriter, *http.Request){cutOffAnswer(status)})
+		var reconnecting *ReconnectingMessage
+		for message, err := range NewStream(client.Streaming, TradingStream).Messages(context.Background()) {
+			if err != nil {
+				t.Errorf("%d: the stream ended: %v", status, err)
+				break
+			}
+			if m, ok := message.(*ReconnectingMessage); ok {
+				reconnecting = m
+				break
+			}
+		}
+		if reconnecting == nil || !errors.Is(reconnecting.Err, ErrConnection) {
+			t.Errorf("%d: want a reconnect, got %+v", status, reconnecting)
+		}
+	}
+}
+
+func TestTheHandshakeOfAStreamFollowsNoRedirect(t *testing.T) {
+	followed := false
+	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		followed = true
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	t.Cleanup(elsewhere.Close)
+	gateway := httptest.NewServer(http.RedirectHandler(elsewhere.URL, http.StatusTemporaryRedirect))
+	t.Cleanup(gateway.Close)
+	session := `{"subprotocol":"traderspost.v1","endpoints":{"trading":{"url":"` + gateway.URL + `/stream/trading","ticket":"t","expires_at":"2030-01-01T00:00:00Z"}},"accounts":[],"limits":{},"sources":[]}`
+
+	for name, options := range map[string][]StreamOption{
+		"the default client":     nil,
+		"a client of the caller": {WithStreamHTTPClient(&http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return nil }})},
+	} {
+		followed = false
+		client, _ := newTestClient(t, []func(http.ResponseWriter, *http.Request){answer(201, session)})
+		for message, err := range NewStream(client.Streaming, TradingStream, options...).Messages(context.Background()) {
+			if _, ok := message.(*ReconnectingMessage); ok || err != nil {
+				break
+			}
+		}
+		if followed {
+			t.Errorf("%s: the handshake followed the redirect with its ticket", name)
+		}
+	}
+}
+
+// cutGateway speaks the WebSocket protocol by hand, so that it can drop the connection in the middle of a message: the first connection
+// sends hello, then `tail` (bytes of an unfinished message) and ends, and later connections stay up after their hello.
+func cutGateway(t *testing.T, tail []byte) string {
+	t.Helper()
+	var connections atomic.Int32
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		accept := sha1.Sum([]byte(r.Header.Get("Sec-WebSocket-Key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))
+		connection, buffered, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			return
+		}
+		defer connection.Close()
+		_, _ = fmt.Fprintf(buffered, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\nSec-WebSocket-Protocol: traderspost.v1\r\n\r\n", base64.StdEncoding.EncodeToString(accept[:]))
+		hello, _ := json.Marshal(helloFrame())
+		_, _ = buffered.Write(append([]byte{0x81, 126, byte(len(hello) >> 8), byte(len(hello))}, hello...))
+		if connections.Add(1) == 1 {
+			_, _ = buffered.Write(tail)
+			_ = buffered.Flush()
+			return
+		}
+		_ = buffered.Flush()
+		<-release
+	}))
+	t.Cleanup(server.Close)
+	t.Cleanup(func() { close(release) })
+	return "ws" + strings.TrimPrefix(server.URL, "http")
+}
+
+func TestAMessageCutOffByALostConnectionIsNotDelivered(t *testing.T) {
+	part := `{"type":"order",`
+	for name, tail := range map[string][]byte{
+		"between two fragments":       append([]byte{0x01, byte(len(part))}, part...),
+		"after the header of a frame": {0x81, 40},
+		"inside a frame":              append([]byte{0x81, 40}, part...),
+	} {
+		t.Run(name, func(t *testing.T) {
+			stream := NewStream(&fakeSessions{url: cutGateway(t, tail)}, TradingStream, append(newQuiet(), noJitter)...)
+			hellos := 0
+			seen, err := collect(t, stream, func(m StreamMessage) bool {
+				if m.StreamType() == "hello" {
+					hellos++
+				}
+				return hellos == 2
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, message := range seen {
+				if unknown, ok := message.(*UnknownMessage); ok {
+					t.Fatalf("a cut message was delivered: %q", unknown.Raw())
+				}
+			}
+		})
+	}
+}
+
+func TestAMessageThatIsNotJSONBeforeACloseFrameIsStillDelivered(t *testing.T) {
+	g := newGateway(t, func(n int, conn *websocket.Conn, ctx context.Context) {
+		hello(ctx, conn, time.Hour)
+		if n == 1 {
+			_ = conn.Write(ctx, websocket.MessageText, []byte("not json"))
+			conn.Close(websocket.StatusGoingAway, "restart")
+			return
+		}
+		<-ctx.Done()
+	})
+	stream := NewStream(&fakeSessions{url: wsURL(g)}, TradingStream, append(newQuiet(), noJitter)...)
+	seen, err := collect(t, stream, isType("undecodable"))
+	if err != nil || seen[len(seen)-1].StreamType() != "undecodable" {
+		t.Fatalf("want the message the gateway sent whole: %v %+v", err, seen)
+	}
+}
+
+func TestAStreamAsksAgainWhenTheSessionAnswerCannotBeRead(t *testing.T) {
+	for name, body := range map[string]string{"not JSON": "<html>Sign in</html>", "empty": "", "null": "null"} {
+		served := answer(201, body)
+		client, _ := newTestClient(t, []func(http.ResponseWriter, *http.Request){served})
+		waits, err := waitsOf(t, NewStream(client.Streaming, TradingStream, append(newQuiet(), noJitter)...), 2)
+		if err != nil || len(waits) != 2 {
+			t.Errorf("%s: want the session asked again, got waits %v and %v", name, waits, err)
+		}
+	}
+}
+
+func TestAStreamAsksAgainWhenTheSessionCallTimesOutAtTheServer(t *testing.T) {
+	client, _ := newTestClient(t, []func(http.ResponseWriter, *http.Request){answer(408, `{"title":"Request Timeout","status":408}`)})
+	waits, err := waitsOf(t, NewStream(client.Streaming, TradingStream, append(newQuiet(), noJitter)...), 2)
+	if err != nil || len(waits) != 2 {
+		t.Errorf("want the session asked again, got waits %v and %v", waits, err)
+	}
+}
+
+func TestTheHandshakeOfAStreamHasADeadline(t *testing.T) {
+	bounded := false
+	dialer := func(ctx context.Context, _ string, _ *websocket.DialOptions) (StreamConn, *http.Response, error) {
+		_, bounded = ctx.Deadline()
+		return nil, nil, errors.New("no answer")
+	}
+	stream := NewStream(&fakeSessions{url: "ws://gateway.test"}, TradingStream, append(newQuiet(), WithStreamDialer(dialer))...)
+	for message := range stream.Messages(context.Background()) {
+		if _, ok := message.(*ReconnectingMessage); ok {
+			break
+		}
+	}
+	if !bounded {
+		t.Fatal("the handshake has no deadline: a gateway that never answers holds the stream for ever")
+	}
+}
+
+func TestAConnectionThatNeverSaidHelloDoesNotResetTheAttemptCount(t *testing.T) {
+	server := newGateway(t, func(_ int, conn *websocket.Conn, _ context.Context) {
+		_ = conn.Close(websocket.StatusGoingAway, "bye")
+	})
+	clock := &instantClock{from: time.Now(), step: 40 * time.Second}
+	waits, err := waitsOf(t, NewStream(&fakeSessions{url: wsURL(server)}, TradingStream, append(quiet(clock), noJitter)...), 3)
+
+	if err != nil || len(waits) != 3 || waits[2] <= waits[0] {
+		t.Fatalf("want a growing wait, got %v and %v", waits, err)
+	}
+}
+
+func TestAGoingAwayGoodbyeBeforeACleanCloseIsARestart(t *testing.T) {
+	server := newGateway(t, func(_ int, conn *websocket.Conn, ctx context.Context) {
+		hello(ctx, conn, time.Hour)
+		send(ctx, conn, map[string]any{"type": "goodbye", "reason": "going_away", "reconnect_after_ms": 1000, "ts": "2026-12-19T15:00:00Z"})
+		_ = conn.Close(websocket.StatusGoingAway, "bye")
+	})
+	var reason StreamReason
+	_, err := collect(t, NewStream(&fakeSessions{url: wsURL(server)}, TradingStream, quiet(&instantClock{})...), func(m StreamMessage) bool {
+		r, ok := m.(*ReconnectingMessage)
+		if ok {
+			reason = r.Reason
+		}
+		return ok
+	})
+
+	if err != nil || reason != StreamReasonRestart {
+		t.Fatalf("want %q, got %q and %v", StreamReasonRestart, reason, err)
+	}
+}
+
+// The API takes an account id in upper case on a REST call, the gateway lists and matches them in lower case.
+func TestAnAccountIDIsSubscribedInLowerCase(t *testing.T) {
+	mine := StreamSubscription{Channels: []StreamChannel{StreamChannelOrders}, Accounts: []StreamAccountSelector{{ConnectionAccountID: "ACC-9A4C"}}}
+	stream := NewStream(sessionsWithURL(), TradingStream)
+	stream.Subscribe(mine)
+
+	if got := stream.subs[0].sub.Accounts[0].ConnectionAccountID; got != "acc-9a4c" || mine.Accounts[0].ConnectionAccountID != "ACC-9A4C" {
+		t.Fatalf("want the held id in lower case and the caller's untouched, got %q and %q", got, mine.Accounts[0].ConnectionAccountID)
 	}
 }

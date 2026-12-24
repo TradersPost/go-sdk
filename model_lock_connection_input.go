@@ -39,3 +39,14 @@ func (o LockConnectionInput) MarshalJSON() ([]byte, error) {
 		"until": o.nullUntil,
 	})
 }
+
+// UnmarshalJSON reads the model: a nullable member that is there as null is still sent as null when the model is written again.
+func (o *LockConnectionInput) UnmarshalJSON(data []byte) error {
+	type plain LockConnectionInput
+	if err := json.Unmarshal(data, (*plain)(o)); err != nil {
+		return err
+	}
+	return readNulls(data, map[string]*bool{
+		"until": &o.nullUntil,
+	})
+}

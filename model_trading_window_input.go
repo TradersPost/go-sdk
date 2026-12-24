@@ -56,3 +56,16 @@ func (o TradingWindowInput) MarshalJSON() ([]byte, error) {
 		"to":   o.nullTo,
 	})
 }
+
+// UnmarshalJSON reads the model: a nullable member that is there as null is still sent as null when the model is written again.
+func (o *TradingWindowInput) UnmarshalJSON(data []byte) error {
+	type plain TradingWindowInput
+	if err := json.Unmarshal(data, (*plain)(o)); err != nil {
+		return err
+	}
+	return readNulls(data, map[string]*bool{
+		"days": &o.nullDays,
+		"from": &o.nullFrom,
+		"to":   &o.nullTo,
+	})
+}

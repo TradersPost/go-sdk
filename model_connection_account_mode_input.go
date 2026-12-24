@@ -36,3 +36,14 @@ func (o ConnectionAccountModeInput) MarshalJSON() ([]byte, error) {
 		"mode": o.nullMode,
 	})
 }
+
+// UnmarshalJSON reads the model: a nullable member that is there as null is still sent as null when the model is written again.
+func (o *ConnectionAccountModeInput) UnmarshalJSON(data []byte) error {
+	type plain ConnectionAccountModeInput
+	if err := json.Unmarshal(data, (*plain)(o)); err != nil {
+		return err
+	}
+	return readNulls(data, map[string]*bool{
+		"mode": &o.nullMode,
+	})
+}

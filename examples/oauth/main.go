@@ -97,7 +97,8 @@ func signIn(ctx context.Context) error {
 	// 7. Renew when the access token is (nearly) expired, and store the new refresh token: it changes at each renewal. The margin of
 	// two hours is more than the made-up token's 3600 seconds, so this example takes the renewal path.
 	if tokens.Expired(2 * time.Hour) {
-		tokens, err = oauth.Refresh(ctx, traderspost.RefreshParams{RefreshToken: tokens.RefreshToken})
+		// Not a context that can end: the server may rotate the token and the answer must still be read.
+		tokens, err = oauth.Refresh(context.WithoutCancel(ctx), traderspost.RefreshParams{RefreshToken: tokens.RefreshToken})
 		if err != nil {
 			return err
 		}

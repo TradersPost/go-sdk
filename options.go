@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -18,7 +19,7 @@ const (
 	// DefaultTimeout is how long one request may take, from sending it to reading the whole answer.
 	DefaultTimeout = 30 * time.Second
 	// Version is the version of this SDK, as in the User-Agent.
-	Version = "0.4.0"
+	Version = "0.5.0"
 	// TokenEnvironmentVariable is the variable NewClient reads the token from when WithToken is not used.
 	TokenEnvironmentVariable = "TRADERSPOST_TOKEN"
 	// BaseURLEnvironmentVariable is the variable NewClientFromEnv reads the API address from. NewClient never reads it.
@@ -29,6 +30,12 @@ const (
 
 // ErrMissingToken is what NewClient answers when no token was given and TRADERSPOST_TOKEN is not set (or empty).
 var ErrMissingToken = errors.New("traderspost: no API token: use WithToken or set the " + TokenEnvironmentVariable + " environment variable")
+
+// sendable is true of what goes in a header as it is: printable ASCII. net/http refuses a control character only once the call is
+// under way, and sends other bytes as they are.
+func sendable(value string) bool {
+	return !strings.ContainsFunc(value, func(r rune) bool { return r < ' ' || r > '~' })
+}
 
 // configurationError is an Error of kind ErrConfiguration: the client cannot be made. cause is kept (errors.Is(err, ErrMissingToken)).
 func configurationError(message string, cause error) *Error {
@@ -91,9 +98,9 @@ func WithBaseURL(baseURL string) Option {
 	return optionFunc(func(s *settings) { s.baseURL, s.baseURLSet = baseURL, true })
 }
 
-// WithHTTPClient sends the requests with the given client: its transport, proxy, cookie jar and redirect policy are kept, and the
-// client adds its timeout and the Idempotency-Key of writes on top of the transport (the given client is not changed). The client never
-// retries a call. In a test, pass an http.Client whose Transport is an http.RoundTripper that answers from memory.
+// WithHTTPClient sends the requests with the given client: its transport, proxy and cookie jar are kept (a redirect is never followed, whatever its policy), and the
+// client adds its timeout and the Idempotency-Key of writes on top of the transport (the given client is not changed). A Timeout of
+// the given client still applies, when it is the shorter one. The client never retries a call. In a test, pass an http.Client whose Transport is an http.RoundTripper that answers from memory.
 func WithHTTPClient(httpClient *http.Client) Option {
 	return optionFunc(func(s *settings) { s.httpClient = httpClient })
 }
@@ -151,7 +158,13 @@ func NewClient(options ...Option) (*Client, error) {
 		token = strings.TrimSpace(os.Getenv(TokenEnvironmentVariable))
 	}
 	if token == "" {
-		return nil, configurationError(ErrMissingToken.Error(), ErrMissingToken)
+		return nil, configurationError(strings.TrimPrefix(ErrMissingToken.Error(), "traderspost: "), ErrMissingToken)
+	}
+	if !sendable(token) {
+		return nil, configurationError("the API token holds a character that is not printable ASCII (a line break, a curly quote), so it cannot be sent", nil)
+	}
+	if !sendable(s.userAgent) {
+		return nil, configurationError("WithUserAgentSuffix: the suffix holds a character that is not printable ASCII, so it cannot be sent", nil)
 	}
 	if !s.provided {
 		// A fixed token is a provider of itself: no group of the client holds it, so printing one never shows it.
@@ -164,6 +177,12 @@ func NewClient(options ...Option) (*Client, error) {
 	baseURL := strings.TrimRight(strings.TrimSpace(s.baseURL), "/")
 	if baseURL == "" {
 		return nil, configurationError("WithBaseURL: the base URL is empty", nil)
+	}
+	// An address no request can go to would fail at the first call, as a connection error that leaves a write unknown. The message
+	// does not repeat it: it may hold a password.
+	if parsed, err := url.Parse(baseURL); err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" ||
+		parsed.User != nil || strings.ContainsAny(baseURL, "?#") {
+		return nil, configurationError("WithBaseURL: the base URL is not an http or https address with a host, without a query, a fragment or user information", nil)
 	}
 
 	httpClient := http.Client{}
@@ -183,7 +202,13 @@ func NewClient(options ...Option) (*Client, error) {
 		base = trusting
 		socket = &http.Client{Transport: trusting, Timeout: httpClient.Timeout}
 	}
-	httpClient.Transport = &transport{base: base, timeout: s.timeout, deadline: s.deadline, provider: s.provider}
+	httpClient.Transport = &transport{foreign: callersCode(s.httpClient), base: base, timeout: s.timeout, ceiling: httpClient.Timeout, deadline: s.deadline, provider: s.provider}
+	// The transport keeps the client's own Timeout: net/http would replace the transport's error by its own when it fired, and the
+	// Error could not say that a write may have been applied, nor with which key.
+	httpClient.Timeout = 0
+
+	// The API never redirects, and a followed redirect would send an order, its key and the token again, possibly to another host.
+	httpClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
 	configuration := genNewConfiguration()
 	configuration.UserAgent = "traderspost-go/" + Version

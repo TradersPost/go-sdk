@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -47,8 +48,9 @@ var (
 	// ErrStreamReplaced is a close with 4409: another connection of the same session replaced this one. It is not retried unless
 	// StreamReconnectWhenReplaced is set.
 	ErrStreamReplaced = errors.New("traderspost: the stream was replaced by another connection (4409)")
-	// ErrStreamIdle is a close with 4410: nothing was subscribed or the socket was silent too long. It is not an error of the
-	// connection: connect again (a new Stream) when there is something to watch.
+	// ErrStreamIdle is a close with 4410: nothing was subscribed or the socket was silent too long. A stream that still has a
+	// subscription reconnects (it is the Err of the ReconnectingMessage); one without ends with it, and a new Stream is needed
+	// when there is something to watch.
 	ErrStreamIdle = errors.New("traderspost: the stream was closed as idle (4410)")
 	// ErrStreamEndpointUnavailable means the session has no endpoint of this kind. For the market endpoint the token lacks `stream:market`.
 	// For the trading endpoint the token lacks `stream:trading` or none of its accounts carries orders and positions (TradersPost Paper
@@ -93,11 +95,11 @@ type StreamSessions interface {
 type StreamConn interface {
 	Read(ctx context.Context) (websocket.MessageType, []byte, error)
 	Write(ctx context.Context, typ websocket.MessageType, p []byte) error
-	Close(code websocket.StatusCode, reason string) error
 	CloseNow() error
 }
 
-// StreamDialer opens the WebSocket. The default is websocket.Dial; a test replaces it.
+// StreamDialer opens the WebSocket. The default is websocket.Dial; a test replaces it. Its context limits the handshake only and
+// ends when the dial returns.
 type StreamDialer func(ctx context.Context, url string, options *websocket.DialOptions) (StreamConn, *http.Response, error)
 
 // StreamClock is time for a Stream: the current time and a timer. A test replaces it to run without waiting.
@@ -121,13 +123,14 @@ type StreamAccountSelector struct {
 	Mode                *TradingMode
 }
 
-// StreamSubscription is what to receive. It is sent on every connection, again after every reconnect.
+// StreamSubscription is what to receive. It is sent on every connection, again after every reconnect. A nil list is left out, which the
+// gateway reads as no narrowing; an empty list that is not nil (a filter that matched nothing) is sent, and the gateway refuses it.
 type StreamSubscription struct {
 	// Channels are the channels of the endpoint: quotes on the market endpoint, orders and positions on the trading one.
 	Channels []StreamChannel
 	// Symbols are required for quotes (`AAPL`, `BTC-USD`, `ESZ2026`).
 	Symbols []string
-	// Accounts narrows the subscription to some accounts; empty is every account of the token, accounts added later included.
+	// Accounts narrows the subscription to some accounts; nil is every account of the token, accounts added later included.
 	Accounts []StreamAccountSelector
 	// Sources are TradersPost's own market data feeds (`massive`, `traderspost`; the ones HelloMessage.Sources lists) to take quotes from,
 	// on the market endpoint. They are named feeds, not accounts: naming only Sources leaves Accounts empty. A TradersPost Paper account
@@ -143,9 +146,24 @@ type StreamSubscription struct {
 	MinInterval time.Duration
 }
 
+// clone is a copy that shares no list with s, so that what the caller changes afterwards is not subscribed.
+func (s StreamSubscription) clone() StreamSubscription {
+	s.Channels, s.Symbols, s.Sources = slices.Clone(s.Channels), slices.Clone(s.Symbols), slices.Clone(s.Sources)
+	s.AssetClasses, s.Events, s.Accounts = slices.Clone(s.AssetClasses), slices.Clone(s.Events), slices.Clone(s.Accounts)
+	for i, account := range s.Accounts {
+		// The gateway matches ids in lower case, the REST calls take either.
+		s.Accounts[i].ConnectionAccountID = strings.ToLower(account.ConnectionAccountID)
+		if account.Mode != nil {
+			mode := *account.Mode
+			s.Accounts[i].Mode = &mode
+		}
+	}
+	return s
+}
+
 // QuoteSubscription is a subscription to the quotes of symbols, for the market endpoint.
 func QuoteSubscription(symbols ...string) StreamSubscription {
-	return StreamSubscription{Channels: []StreamChannel{StreamChannelQuotes}, Symbols: symbols}
+	return StreamSubscription{Channels: []StreamChannel{StreamChannelQuotes}, Symbols: slices.Clone(symbols)}
 }
 
 // TradingSubscription is a subscription to the orders and positions of every account, for the trading endpoint.
@@ -153,12 +171,17 @@ func TradingSubscription() StreamSubscription {
 	return StreamSubscription{Channels: []StreamChannel{StreamChannelOrders, StreamChannelPositions}}
 }
 
+// quotesWithoutSymbols says whether the subscription asks for quotes and names no symbol. The gateway refuses one, sources or not.
+func (s StreamSubscription) quotesWithoutSymbols() bool {
+	return slices.Contains(s.Channels, StreamChannelQuotes) && len(s.Symbols) == 0
+}
+
 func (s StreamSubscription) command(id string) map[string]any {
 	command := map[string]any{"op": "subscribe", "id": id, "channels": s.Channels}
-	if len(s.Symbols) > 0 {
+	if s.Symbols != nil {
 		command["symbols"] = s.Symbols
 	}
-	if len(s.Accounts) > 0 {
+	if s.Accounts != nil {
 		accounts := make([]any, 0, len(s.Accounts))
 		for _, account := range s.Accounts {
 			if account.Mode == nil {
@@ -169,13 +192,13 @@ func (s StreamSubscription) command(id string) map[string]any {
 		}
 		command["accounts"] = accounts
 	}
-	if len(s.Sources) > 0 {
+	if s.Sources != nil {
 		command["sources"] = s.Sources
 	}
-	if len(s.AssetClasses) > 0 {
+	if s.AssetClasses != nil {
 		command["asset_classes"] = s.AssetClasses
 	}
-	if len(s.Events) > 0 {
+	if s.Events != nil {
 		command["events"] = s.Events
 	}
 	if s.MinInterval > 0 {
@@ -204,6 +227,7 @@ type StreamOption func(*streamSettings)
 
 // WithStreamSubscription subscribes on every connection (after hello). It can be given several times.
 func WithStreamSubscription(subscription StreamSubscription) StreamOption {
+	subscription = subscription.clone()
 	return func(s *streamSettings) { s.subscriptions = append(s.subscriptions, subscription) }
 }
 
@@ -247,7 +271,7 @@ func WithStreamClock(clock StreamClock) StreamOption {
 }
 
 // WithStreamTimings sets the ping interval (20 s by default), the silence after which a connection is dead (60 s) and how long before
-// the session ends it is renewed (3 minutes).
+// the session ends it is renewed (3 minutes). A ping interval or silence limit of zero or less makes Messages yield ErrInvalidArgument.
 func WithStreamTimings(pingEvery, deadAfter, renewLead time.Duration) StreamOption {
 	return func(s *streamSettings) {
 		s.pingEvery, s.deadAfter, s.renewLead = pingEvery, deadAfter, renewLead
@@ -262,6 +286,7 @@ func WithStreamJitter(jitter func() float64) StreamOption {
 // Stream is one socket on one endpoint, kept connected: it opens a new session for every connection (a ticket works once), waits for
 // hello, subscribes, pings, renews the session before it ends and reconnects with a back-off, resubscribing each time.
 type Stream struct {
+	access   streamAccess
 	sessions StreamSessions
 	endpoint StreamEndpoint
 	cfg      streamSettings
@@ -277,6 +302,8 @@ type Stream struct {
 	everConnected atomic.Bool
 	gateway       *url.URL // the origin to connect to instead of the session's host, nil for the session's own
 	badURL        bool     // the gateway address was refused
+	badTimings    bool     // the ping interval or the silence limit was refused
+	badQuotes     bool     // a subscription of the options names nothing to quote
 }
 
 // streamSub is a subscription of the stream and whether it was withdrawn.
@@ -284,6 +311,8 @@ type streamSub struct {
 	id      string
 	sub     StreamSubscription
 	removed bool
+	// sent says that some connection was sent it.
+	sent bool
 }
 
 // NewStream makes a stream of one endpoint. `sessions` is `client.Streaming`. Nothing connects until Messages is ranged over.
@@ -309,14 +338,26 @@ func NewStream(sessions StreamSessions, endpoint StreamEndpoint, options ...Stre
 			cfg.httpClient = defaults.socketClient()
 		}
 	}
+	// The handshake follows no redirect, whatever client it was given: the next address would be sent the ticket.
+	socket := http.Client{}
+	if cfg.httpClient != nil {
+		socket = *cfg.httpClient
+	}
+	socket.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	cfg.httpClient = &socket
 	stream := &Stream{sessions: sessions, endpoint: endpoint, cfg: cfg, wake: make(chan struct{}, 1)}
 	for _, subscription := range cfg.subscriptions {
+		if subscription.quotesWithoutSymbols() {
+			stream.badQuotes = true
+			continue
+		}
 		stream.add(subscription)
 	}
+	stream.badTimings = cfg.pingEvery <= 0 || cfg.deadAfter <= 0
 	gateway := strings.TrimSpace(cfg.gatewayURL)
 	if gateway != "" {
 		parsed, err := url.Parse(gateway)
-		if err != nil || !parsed.IsAbs() || parsed.Host == "" || parsed.RawQuery != "" || parsed.Fragment != "" || parsed.User != nil ||
+		if err != nil || !parsed.IsAbs() || parsed.Hostname() == "" || parsed.RawQuery != "" || parsed.ForceQuery || parsed.Fragment != "" || parsed.User != nil ||
 			(parsed.Scheme != "ws" && parsed.Scheme != "wss" && parsed.Scheme != "http" && parsed.Scheme != "https") {
 			stream.badURL = true
 		} else {
@@ -337,7 +378,7 @@ func (s *Stream) add(subscription StreamSubscription) string {
 		id = "s" + strconv.FormatInt(s.nextID.Add(1), 10)
 	}
 	subscription.ID = id
-	s.subs = append(s.subs, &streamSub{id: id, sub: subscription})
+	s.subs = append(s.subs, &streamSub{id: id, sub: subscription.clone()})
 	return id
 }
 
@@ -366,8 +407,12 @@ func dialWebSocket(ctx context.Context, url string, options *websocket.DialOptio
 }
 
 // Subscribe adds a subscription: it is sent now when the stream is connected, and after every reconnect. It answers the ID of the
-// subscription (StreamSubscription.ID, or "s1", "s2", ... when that was empty), which Unsubscribe takes.
+// subscription (StreamSubscription.ID, or "s1", "s2", ... when that was empty), which Unsubscribe takes. Quotes without symbols
+// are refused: nothing is added and the answer is "".
 func (s *Stream) Subscribe(subscription StreamSubscription) string {
+	if subscription.quotesWithoutSymbols() {
+		return ""
+	}
 	id := s.add(subscription)
 	s.poke()
 	return id
@@ -412,7 +457,7 @@ func (s *Stream) Close() error {
 }
 
 // Messages starts the stream and yields its messages in order, across reconnects, until the context ends, Close is called, or the stream
-// ends for a reason a reconnect cannot fix (the error is then yielded last: ErrStreamAccessRemoved, ErrStreamProtocol, ErrStreamIdle,
+// ends for a reason a reconnect cannot fix (the error is then yielded last: ErrStreamAccessRemoved, ErrStreamProtocol, ErrStreamIdle with nothing subscribed,
 // ErrStreamReplaced, an *Error of the session call such as ErrAuthentication). A connection that drops is not an error: the stream
 // reconnects and yields a *ReconnectingMessage. Stopping the loop early (break) closes the stream. A Stream is read once.
 func (s *Stream) Messages(ctx context.Context) iter.Seq2[StreamMessage, error] {
@@ -471,12 +516,18 @@ type attempt struct {
 	unauth     bool // the handshake was refused with a 401
 }
 
-// maxServerWait is the longest the stream waits because a server asked for it (Retry-After of a refused session or handshake).
+// maxServerWait is the longest the stream waits because a server asked for it (Retry-After of a refused session or handshake, a goodbye).
 const maxServerWait = time.Hour
 
 func (s *Stream) supervise(ctx context.Context, queue *streamQueue) (StreamReason, error) {
 	if s.badURL {
 		return StreamReasonInvalidGateway, ErrStreamGatewayURL
+	}
+	if s.badTimings {
+		return StreamReasonInvalidTimings, &Error{kind: ErrInvalidArgument, Message: "WithStreamTimings: the ping interval and the silence limit must be longer than zero"}
+	}
+	if s.badQuotes {
+		return StreamReasonInvalidSubscription, &Error{kind: ErrInvalidArgument, Message: "WithStreamSubscription: a quotes subscription needs symbols"}
 	}
 	failures, refused := 0, 0
 	for {
@@ -510,8 +561,9 @@ func (s *Stream) supervise(ctx context.Context, queue *streamQueue) (StreamReaso
 		switch {
 		case result.goodbye != nil && result.goodbye.ReconnectAfterMs > 0:
 			// What the gateway asked for, but never less than the back-off: a goodbye that asks for 1 ms cannot make a tight loop.
-			base := time.Duration(result.goodbye.ReconnectAfterMs) * time.Millisecond
-			wait = max(wait, base+time.Duration(s.cfg.jitter()*1.5*float64(base)))
+			// Cut to maxServerWait before it becomes a Duration, which a huge one would overflow.
+			base := time.Duration(min(int64(result.goodbye.ReconnectAfterMs), maxServerWait.Milliseconds())) * time.Millisecond
+			wait = max(wait, min(base+time.Duration(s.cfg.jitter()*1.5*float64(base)), maxServerWait))
 		case result.retryAfter > 0:
 			// The wait the server asked for, but never more than maxServerWait: a hostile Retry-After of ten years must not stall the stream.
 			wait = max(wait, min(result.retryAfter, maxServerWait))
@@ -557,16 +609,38 @@ func (s *Stream) ticketOf(session *StreamingSession) *StreamingEndpoint {
 	return session.Endpoints.Trading
 }
 
-// fatalSessionError is true for a failure of the session call that a repeat cannot fix: every 4xx answer but a 429, an answer that is not
-// what the API documents, and a call the client refused. Only a rate limit, a 5xx and a lost connection are waited out and tried again.
+// fatalSessionError is true for a failure of the session call that a repeat cannot fix: every 4xx answer but 408 and 429, and a call the
+// client refused. A request timeout, a rate limit, a 5xx, a lost connection and an answer that cannot be read (a proxy's page, an empty body) are waited out and tried
+// again.
 func fatalSessionError(err error) bool {
-	return !errors.Is(err, ErrRateLimit) && !errors.Is(err, ErrServer) && !errors.Is(err, ErrConnection) && !errors.Is(err, ErrTimeout)
+	var apiErr *Error
+	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusRequestTimeout {
+		return false
+	}
+	return !errors.Is(err, ErrRateLimit) && !errors.Is(err, ErrServer) && !errors.Is(err, ErrConnection) && !errors.Is(err, ErrTimeout) && !errors.Is(err, ErrDecode)
 }
 
 // noToken is true for a call that failed because the TokenProvider gave no token.
 func noToken(err error) bool {
 	var apiErr *Error
 	return errors.As(err, &apiErr) && apiErr.noToken
+}
+
+// withdrawn says whether the caller has unsubscribed it.
+func (s *Stream) withdrawn(entry *streamSub) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return entry.removed
+}
+
+// forget drops the subscriptions that are over.
+func (s *Stream) forget(gone map[*streamSub]bool) {
+	if len(gone) == 0 {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.subs = slices.DeleteFunc(s.subs, func(entry *streamSub) bool { return gone[entry] })
 }
 
 // subscribed says whether a subscription is left that the gateway has accepted or may still accept.
@@ -586,7 +660,7 @@ func (s *Stream) connect(ctx context.Context, queue *streamQueue) attempt {
 	var session *StreamingSession
 	var err error
 	if sharer, ok := s.sessions.(sessionSharer); ok {
-		session, err = sharer.openFor(ctx, s.endpoint, s.cfg.clock.Now())
+		session, err = sharer.openFor(ctx, s.endpoint, s.cfg.clock.Now)
 	} else {
 		session, err = s.sessions.Open(ctx, nil)
 	}
@@ -609,7 +683,10 @@ func (s *Stream) connect(ctx context.Context, queue *streamQueue) attempt {
 		HTTPHeader:   http.Header{"Authorization": {"Bearer " + endpoint.Ticket}},
 		Subprotocols: []string{session.Subprotocol},
 	}
-	conn, response, err := s.cfg.dialer(ctx, s.gatewayURL(endpoint.Url), options)
+	// A gateway that never answers the upgrade would hold the stream for ever: the hello deadline starts only after the dial.
+	dialing, dialed := context.WithTimeout(ctx, streamHelloDeadline)
+	conn, response, err := s.cfg.dialer(dialing, s.gatewayURL(endpoint.Url), options)
+	dialed()
 	if err != nil {
 		return handshakeFailure(response, err)
 	}
@@ -631,7 +708,9 @@ func handshakeFailure(response *http.Response, err error) attempt {
 	result.retryAfter = parseRetryAfter(response.Header.Get("Retry-After"), time.Now())
 	if response.StatusCode == http.StatusUnauthorized {
 		result.unauth, result.reason = true, StreamReasonAccessRemoved
-		result.err = fmt.Errorf("%w (HTTP %d)", ErrStreamAccessRemoved, response.StatusCode)
+		// Also an *Error of authentication, for who watches the reconnecting message.
+		refusal := &Error{StatusCode: response.StatusCode, Header: response.Header, Message: "the stream handshake was refused", RetryAfter: result.retryAfter}
+		result.err = fmt.Errorf("%w (HTTP %d): %w", ErrStreamAccessRemoved, response.StatusCode, refusal)
 	} else if response.StatusCode == http.StatusForbidden {
 		result.fatal, result.reason = true, StreamReasonAccessRemoved
 		result.err = fmt.Errorf("%w (HTTP %d)", ErrStreamAccessRemoved, response.StatusCode)
@@ -645,6 +724,41 @@ func handshakeFailure(response *http.Response, err error) attempt {
 type frame struct {
 	data []byte
 	err  error
+}
+
+// readFrames hands the messages of a socket to serve until the first failed read. The websocket library answers a message cut off by a lost
+// connection (between two of its fragments, or right after the header of a frame) as a complete one, and only the next read fails: a message
+// that is not JSON is held until that next read, and dropped when it fails without a close frame.
+func readFrames(ctx context.Context, conn StreamConn, frames chan<- frame) {
+	read := func() frame {
+		_, data, err := conn.Read(ctx)
+		return frame{data, err}
+	}
+	deliver := func(received frame) bool {
+		select {
+		case frames <- received:
+			return received.err == nil
+		case <-ctx.Done():
+			return false
+		}
+	}
+	for {
+		received := read()
+		for received.err == nil && !json.Valid(received.data) {
+			next := read()
+			if next.err != nil && websocket.CloseStatus(next.err) == -1 {
+				received = next
+				break
+			}
+			if !deliver(received) {
+				return
+			}
+			received = next
+		}
+		if !deliver(received) {
+			return
+		}
+	}
 }
 
 func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue) attempt {
@@ -661,23 +775,13 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 	workers.Add(1)
 	go func() {
 		defer workers.Done()
-		for {
-			_, data, err := conn.Read(ctx)
-			select {
-			case frames <- frame{data, err}:
-			case <-ctx.Done():
-				return
-			}
-			if err != nil {
-				return
-			}
-		}
+		readFrames(ctx, conn, frames)
 	}()
 
 	var (
 		goodbye  *GoodbyeMessage
 		hello    bool
-		sent     int
+		greeted  time.Time // when the connection said hello
 		lastRead = started
 		pings    int
 		renewals = make(chan string, 1)
@@ -688,7 +792,12 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 		refusedEntries = map[*streamSub]bool{}
 	)
 	result := func(err error) attempt {
-		return attempt{err: err, goodbye: goodbye, stayed: s.cfg.clock.Now().Sub(started), hello: hello}
+		// Counted from hello: a connection that never said it was never up, however long it took to end.
+		ended := attempt{err: err, goodbye: goodbye, hello: hello}
+		if hello {
+			ended.stayed = s.cfg.clock.Now().Sub(greeted)
+		}
+		return ended
 	}
 	lost := func(err error) attempt {
 		ended := result(&StreamEndError{Reason: StreamReasonConnectionLost, cause: err})
@@ -701,12 +810,14 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 		defer stop()
 		return conn.Write(writeCtx, websocket.MessageText, encoded)
 	}
-	// What this connection did with each subscription: sent, answered (the gateway's ID of it) and unsubscribed.
+	// What this connection did with each subscription: sent and answered (the gateway's ID of it).
 	// An ID can be used again after it was withdrawn, so both are kept per subscription, and the answers to one ID are matched to
 	// the subscribes in the order they were sent.
 	serverID := map[*streamSub]string{}
-	unsubscribed := map[*streamSub]bool{}
+	sent := map[*streamSub]bool{}
 	awaiting := map[string][]*streamSub{}
+	// narrowed are the subscribes that had no answer yet when access.changed took one of their accounts.
+	narrowed := map[*streamSub]bool{}
 	answeredBy := func(id string) *streamSub {
 		waiting := awaiting[id]
 		if len(waiting) == 0 {
@@ -715,7 +826,37 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 		awaiting[id] = waiting[1:]
 		return waiting[0]
 	}
+	// The commands the gateway counts (all but the ping) are paced; what waits for its turn is sent when pace fires, so nothing here
+	// ever waits.
+	var (
+		allowance = commandAllowance{clock: s.cfg.clock, left: commandBurst}
+		pace      <-chan time.Time
+		ticket    string // the ticket of a renewal that has not been sent
+		// leaving are the subscriptions that are given up once their subscribe is written (see HelloMessage below).
+		leaving  map[*streamSub]bool
+		stopPace = func() {}
+	)
+	defer func() { stopPace() }()
+	allowed := func() bool {
+		wait, ok := allowance.take()
+		if ok {
+			return true
+		}
+		if pace == nil {
+			pace, stopPace = s.cfg.clock.After(wait)
+		}
+		return false
+	}
 	flush := func() error {
+		if ticket != "" { // first: the session ends whether or not subscriptions wait
+			if !allowed() {
+				return nil
+			}
+			if err := send(map[string]any{"op": "reauthorize", "id": "r" + strconv.Itoa(pings), "ticket": ticket}); err != nil {
+				return err
+			}
+			ticket = ""
+		}
 		s.mu.Lock()
 		entries := append([]*streamSub(nil), s.subs...)
 		removed := make([]bool, len(entries))
@@ -723,24 +864,40 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 			removed[i] = entry.removed
 		}
 		s.mu.Unlock()
+		// A withdrawn subscription is forgotten once nothing is left to tell the gateway about it: one still waiting for its answer is
+		// kept, to be unsubscribed when the answer gives its ID.
+		gone := map[*streamSub]bool{}
+		defer func() { s.forget(gone) }()
 		for i, entry := range entries {
 			switch {
-			case i < sent:
-				if removed[i] && !unsubscribed[entry] && serverID[entry] != "" {
-					unsubscribed[entry] = true
-					if err := send(map[string]any{"op": "unsubscribe", "id": "u" + entry.id, "subscription_id": serverID[entry]}); err != nil {
-						return err
-					}
-				}
-			default:
-				sent = i + 1
+			case !sent[entry]:
 				if removed[i] {
+					gone[entry] = true
 					continue
 				}
+				if !allowed() {
+					return nil
+				}
+				sent[entry], entry.sent = true, true
 				awaiting[entry.id] = append(awaiting[entry.id], entry)
 				if err := send(entry.sub.command(entry.id)); err != nil {
 					return err
 				}
+				// Only once it is written: a subscription given up is otherwise dropped without its refusal ever being told.
+				gone[entry] = leaving[entry]
+			case removed[i] && serverID[entry] != "":
+				if !allowed() {
+					return nil
+				}
+				if err := send(map[string]any{"op": "unsubscribe", "id": "u" + entry.id, "subscription_id": serverID[entry]}); err != nil {
+					return err
+				}
+				gone[entry] = true
+				delete(sent, entry)
+				delete(serverID, entry)
+			case removed[i] && refusedEntries[entry]:
+				gone[entry] = true
+				delete(sent, entry)
 			}
 		}
 		return nil
@@ -755,7 +912,8 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 
 	scheduleRenewal := func(at time.Time) {
 		stopRenew()
-		if at.IsZero() {
+		// No expiry ahead, no renewal: the gateway closes the connection when the session ends and the stream reconnects.
+		if at.IsZero() || !at.After(s.cfg.clock.Now()) {
 			renewTimer, stopRenew = nil, func() {}
 			return
 		}
@@ -768,12 +926,12 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 	for {
 		select {
 		case <-ctx.Done():
-			conn.Close(websocket.StatusNormalClosure, "")
+			_ = conn.CloseNow() // a close handshake waits up to 5 seconds for a gateway that stopped reading
 			return attempt{}
 		case <-helloTimer:
 			helloTimer = nil
 			if !hello {
-				conn.Close(websocket.StatusPolicyViolation, "no hello")
+				_ = conn.CloseNow() // a close frame would be waited for, up to 5 seconds
 				ended := result(&StreamEndError{Reason: StreamReasonNoHello})
 				ended.reason = StreamReasonNoHello
 				return ended
@@ -796,7 +954,7 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 				}
 				continue
 			}
-			conn.Close(websocket.StatusGoingAway, "silent")
+			_ = conn.CloseNow()
 			ended := result(&StreamEndError{Reason: StreamReasonSilent})
 			ended.reason = StreamReasonSilent
 			return ended
@@ -826,8 +984,13 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 			renewFailures++
 			stopRenew()
 			renewTimer, stopRenew = s.cfg.clock.After(s.backoff(renewFailures))
-		case ticket := <-renewals:
-			if err := send(map[string]any{"op": "reauthorize", "id": "r" + strconv.Itoa(pings), "ticket": ticket}); err != nil {
+		case ticket = <-renewals:
+			if err := flush(); err != nil {
+				return lost(err)
+			}
+		case <-pace:
+			pace = nil
+			if err := flush(); err != nil {
 				return lost(err)
 			}
 		case <-s.wake:
@@ -838,7 +1001,7 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 			}
 		case received := <-frames:
 			if received.err != nil {
-				return s.endOfRead(received.err, result, goodbye)
+				return s.endOfRead(received.err, result, goodbye, s.subscribed(refusedEntries))
 			}
 			lastRead = s.cfg.clock.Now()
 			message := decodeStreamMessage(received.data)
@@ -846,21 +1009,59 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 			switch m := message.(type) {
 			case *HelloMessage:
 				hello = true
-				sent = 0
+				greeted = s.cfg.clock.Now()
+				clear(sent)
 				clear(awaiting)
+				clear(narrowed)
 				scheduleRenewal(m.ExpiresAt)
+				// What was taken away while disconnected shows as an account this hello no longer lists. A subscription with nothing
+				// else is sent as it was, once, so that the refusal tells the caller, and is given up.
+				_, leaving = s.narrow(s.access.greeted(m.Accounts), func(entry *streamSub) bool { return entry.sent })
 				if err := flush(); err != nil {
 					return lost(err)
 				}
+			case *AccessChangedMessage:
+				// The gateway has narrowed what it holds, and does not widen it again: what a reconnect sends is narrowed the same way.
+				// What still waits to be written is narrowed too.
+				changed, over := s.narrow(s.access.changed(m), func(*streamSub) bool { return true })
+				s.forget(over)
+				// One that still waits to be written and was to be given up stays when its accounts are all back.
+				for entry := range leaving {
+					if _, lacking, _ := withoutAccounts(entry.sub, s.access.gone); !lacking {
+						delete(leaving, entry)
+					}
+				}
+				for _, waiting := range awaiting {
+					for _, entry := range waiting {
+						if changed[entry] || over[entry] {
+							narrowed[entry] = true
+						}
+					}
+				}
 			case *SubscribedMessage:
 				if entry := answeredBy(m.ID); entry != nil {
+					delete(narrowed, entry)
 					serverID[entry] = m.SubscriptionID
+					if s.withdrawn(entry) {
+						if err := flush(); err != nil {
+							return lost(err)
+						}
+					}
 				}
 			case *ErrorMessage:
 				// A refused subscribe gets no subscribed answer. Alone, it ends the stream, which would otherwise deliver nothing.
 				if entry := answeredBy(m.ID); entry != nil {
+					// The subscribe reached the gateway after the change it named an account of: it is sent once more, narrowed.
+					if m.Code == "not_found" && narrowed[entry] {
+						delete(narrowed, entry)
+						delete(sent, entry)
+						if err := flush(); err != nil {
+							return lost(err)
+						}
+						continue
+					}
 					refusedEntries[entry] = true
-					if !s.subscribed(refusedEntries) {
+					if !s.withdrawn(entry) && !s.subscribed(refusedEntries) {
 						ending = &StreamSubscriptionRefusedError{SubscriptionID: entry.id, Code: m.Code, Message: m.Message}
 					}
 				}
@@ -871,11 +1072,12 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 				goodbye = m
 			}
 			if !queue.push(ctx, message) {
-				conn.Close(websocket.StatusNormalClosure, "")
+				_ = conn.CloseNow() // as above
 				return attempt{}
 			}
+			lastRead = s.cfg.clock.Now() // the time the consumer took is not silence of the socket
 			if ending != nil {
-				conn.Close(websocket.StatusNormalClosure, "")
+				_ = conn.CloseNow()
 				ended := result(ending)
 				ended.reason, ended.fatal = StreamReasonSubscriptionRefused, true
 				return ended
@@ -884,9 +1086,10 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 			case *HelloMessage:
 				reconnected := s.everConnected.Swap(true)
 				if !queue.push(ctx, &ConnectedMessage{Endpoint: s.endpoint, SessionID: m.SessionID, Reconnected: reconnected}) {
-					conn.Close(websocket.StatusNormalClosure, "")
+					_ = conn.CloseNow() // as above
 					return attempt{}
 				}
+				lastRead = s.cfg.clock.Now() // as above: this push may have waited for the consumer too
 			case *SubscribedMessage:
 				// A subscription withdrawn before the gateway answered is withdrawn now that its ID is known.
 				if err := flush(); err != nil {
@@ -897,8 +1100,39 @@ func (s *Stream) serve(ctx context.Context, conn StreamConn, queue *streamQueue)
 	}
 }
 
+// The gateway takes 20 commands of a connection at once and then 10 a second, refuses the rest and closes the socket (4429) after 50
+// refusals in a row. The stream stays under that: 15 at once, then one every 125 ms.
+const (
+	commandBurst = 15
+	commandEvery = 125 * time.Millisecond
+)
+
+// commandAllowance is how many commands a connection may send now.
+type commandAllowance struct {
+	clock StreamClock
+	left  int
+	since time.Time // when the last of left was earned
+}
+
+// take takes one command from the allowance. With none left it answers how long until the next is earned.
+func (a *commandAllowance) take() (wait time.Duration, ok bool) {
+	now := a.clock.Now()
+	if earned := now.Sub(a.since) / commandEvery; earned > 0 {
+		a.left = int(min(commandBurst, time.Duration(a.left)+min(earned, commandBurst)))
+		a.since = a.since.Add(earned * commandEvery)
+	}
+	if a.left == commandBurst {
+		a.since = now // a full allowance earns nothing
+	}
+	if a.left == 0 {
+		return commandEvery - now.Sub(a.since), false
+	}
+	a.left--
+	return 0, true
+}
+
 // endOfRead turns the end of a read into how the connection ended: the close code decides whether to reconnect and says why.
-func (s *Stream) endOfRead(err error, result func(error) attempt, goodbye *GoodbyeMessage) attempt {
+func (s *Stream) endOfRead(err error, result func(error) attempt, goodbye *GoodbyeMessage, subscribed bool) attempt {
 	ended := result(nil)
 	ended.code = websocket.CloseStatus(err)
 	reason := StreamReasonConnectionLost
@@ -911,7 +1145,8 @@ func (s *Stream) endOfRead(err error, result func(error) attempt, goodbye *Goodb
 		ended.err, ended.fatal = ErrStreamAccessRemoved, true
 	case closeIdle:
 		reason = StreamReasonIdle
-		ended.err, ended.fatal = ErrStreamIdle, true
+		// With a subscription left there is still something to watch: it reconnects and subscribes again.
+		ended.err, ended.fatal = ErrStreamIdle, !subscribed
 	case closeReplaced:
 		reason = StreamReasonReplaced
 		if !s.cfg.reconnectReplaced {
@@ -932,7 +1167,7 @@ func (s *Stream) endOfRead(err error, result func(error) attempt, goodbye *Goodb
 	case websocket.StatusNormalClosure, websocket.StatusGoingAway:
 		reason = StreamReasonServerClosed
 	}
-	if reason == StreamReasonServerClosed && goodbye != nil && goodbye.Reason == "restart" {
+	if reason == StreamReasonServerClosed && goodbye != nil && goodbye.Reason == "going_away" {
 		reason = StreamReasonRestart
 	}
 	ended.reason = reason

@@ -64,9 +64,12 @@ func (r *accountResource) Get(ctx context.Context, opts ...CallOption) (*Account
 	ctx = withCall(ctx, opts)
 	request := r.api.GetAccount(withToken(ctx, r.token))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -142,23 +145,35 @@ func (p *ListBrokersParams) apply(request genApiListBrokersRequest) genApiListBr
 }
 
 func (r *brokersResource) Get(ctx context.Context, id string, opts ...CallOption) (*Broker, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := r.api.GetBroker(withToken(ctx, r.token), id)
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
 
 func (r *brokersResource) GetCapabilities(ctx context.Context, id string, params *GetBrokerCapabilitiesParams, opts ...CallOption) (*BrokerCapabilities, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.GetBrokerCapabilities(withToken(ctx, r.token), id))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -167,9 +182,12 @@ func (r *brokersResource) List(ctx context.Context, params *ListBrokersParams, o
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListBrokers(withToken(ctx, r.token)))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -636,10 +654,13 @@ func (p *VerifyConnectionAccountParams) apply(request genApiVerifyConnectionAcco
 }
 
 func (r *connectionAccountsResource) Delete(ctx context.Context, id string, params *DeleteConnectionAccountParams, opts ...CallOption) (*DeleteResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteConnectionAccount(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsDeleteWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -651,10 +672,13 @@ func (r *connectionAccountsResource) Delete(ctx context.Context, id string, para
 }
 
 func (r *connectionAccountsResource) PreviewDelete(ctx context.Context, id string, params *DeleteConnectionAccountParams, opts ...CallOption) (*ConnectionAccountDeletePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteConnectionAccount(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsDeletePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -669,7 +693,7 @@ func (r *connectionAccountsResource) DeleteMany(ctx context.Context, body Connec
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteConnectionAccounts(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsDeleteManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -684,7 +708,7 @@ func (r *connectionAccountsResource) PreviewDeleteMany(ctx context.Context, body
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteConnectionAccounts(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsDeleteManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -696,10 +720,13 @@ func (r *connectionAccountsResource) PreviewDeleteMany(ctx context.Context, body
 }
 
 func (r *connectionAccountsResource) Disable(ctx context.Context, id string, body *ConnectionAccountModeInput, params *DisableConnectionAccountParams, opts ...CallOption) (*ConnectionAccountToggleResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableConnectionAccount(withToken(ctx, r.token), id).Body(bodyOrEmpty(body)))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsDisableWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -711,10 +738,13 @@ func (r *connectionAccountsResource) Disable(ctx context.Context, id string, bod
 }
 
 func (r *connectionAccountsResource) PreviewDisable(ctx context.Context, id string, body *ConnectionAccountModeInput, params *DisableConnectionAccountParams, opts ...CallOption) (*ConnectionAccountTogglePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableConnectionAccount(withToken(ctx, r.token), id).Body(bodyOrEmpty(body))).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsDisablePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -729,7 +759,7 @@ func (r *connectionAccountsResource) DisableMany(ctx context.Context, body Conne
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableConnectionAccounts(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsDisableManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -744,7 +774,7 @@ func (r *connectionAccountsResource) PreviewDisableMany(ctx context.Context, bod
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableConnectionAccounts(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsDisableManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -756,10 +786,13 @@ func (r *connectionAccountsResource) PreviewDisableMany(ctx context.Context, bod
 }
 
 func (r *connectionAccountsResource) Enable(ctx context.Context, id string, body *ConnectionAccountModeInput, params *EnableConnectionAccountParams, opts ...CallOption) (*ConnectionAccountToggleResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableConnectionAccount(withToken(ctx, r.token), id).Body(bodyOrEmpty(body)))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsEnableWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -771,10 +804,13 @@ func (r *connectionAccountsResource) Enable(ctx context.Context, id string, body
 }
 
 func (r *connectionAccountsResource) PreviewEnable(ctx context.Context, id string, body *ConnectionAccountModeInput, params *EnableConnectionAccountParams, opts ...CallOption) (*ConnectionAccountTogglePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableConnectionAccount(withToken(ctx, r.token), id).Body(bodyOrEmpty(body))).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsEnablePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -789,7 +825,7 @@ func (r *connectionAccountsResource) EnableMany(ctx context.Context, body Connec
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableConnectionAccounts(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsEnableManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -804,7 +840,7 @@ func (r *connectionAccountsResource) PreviewEnableMany(ctx context.Context, body
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableConnectionAccounts(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsEnableManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -816,23 +852,35 @@ func (r *connectionAccountsResource) PreviewEnableMany(ctx context.Context, body
 }
 
 func (r *connectionAccountsResource) Get(ctx context.Context, id string, params *GetConnectionAccountParams, opts ...CallOption) (*ConnectionAccount, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.GetConnectionAccount(withToken(ctx, r.token), id))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
 
 func (r *connectionAccountsResource) GetBrokerAccount(ctx context.Context, id string, params *GetConnectionAccountBrokerAccountParams, opts ...CallOption) (*BrokerAccount, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.GetConnectionAccountBrokerAccount(withToken(ctx, r.token), id))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -841,9 +889,12 @@ func (r *connectionAccountsResource) List(ctx context.Context, params *ListConne
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListConnectionAccounts(withToken(ctx, r.token)))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -877,10 +928,13 @@ func (r *connectionAccountsResource) ListAll(ctx context.Context, params *ListCo
 }
 
 func (r *connectionAccountsResource) Lock(ctx context.Context, id string, body *LockConnectionInput, params *LockConnectionAccountParams, opts ...CallOption) (*LockResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.LockConnectionAccount(withToken(ctx, r.token), id).Body(bodyOrEmpty(body)))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsLockWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -892,10 +946,13 @@ func (r *connectionAccountsResource) Lock(ctx context.Context, id string, body *
 }
 
 func (r *connectionAccountsResource) PreviewLock(ctx context.Context, id string, body *LockConnectionInput, params *LockConnectionAccountParams, opts ...CallOption) (*LockPreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.LockConnectionAccount(withToken(ctx, r.token), id).Body(bodyOrEmpty(body))).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsLockPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -910,7 +967,7 @@ func (r *connectionAccountsResource) LockMany(ctx context.Context, body LockConn
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.LockConnectionAccounts(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsLockManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -925,7 +982,7 @@ func (r *connectionAccountsResource) PreviewLockMany(ctx context.Context, body L
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.LockConnectionAccounts(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsLockManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -937,10 +994,13 @@ func (r *connectionAccountsResource) PreviewLockMany(ctx context.Context, body L
 }
 
 func (r *connectionAccountsResource) Reset(ctx context.Context, id string, body ResetConnectionAccountInput, params *ResetConnectionAccountParams, opts ...CallOption) (*ConnectionReset, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ResetConnectionAccount(withToken(ctx, r.token), id).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsResetWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -952,10 +1012,13 @@ func (r *connectionAccountsResource) Reset(ctx context.Context, id string, body 
 }
 
 func (r *connectionAccountsResource) PreviewReset(ctx context.Context, id string, body ResetConnectionAccountInput, params *ResetConnectionAccountParams, opts ...CallOption) (*ConnectionResetPreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ResetConnectionAccount(withToken(ctx, r.token), id).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsResetPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -967,12 +1030,18 @@ func (r *connectionAccountsResource) PreviewReset(ctx context.Context, id string
 }
 
 func (r *connectionAccountsResource) Verify(ctx context.Context, id string, params *VerifyConnectionAccountParams, opts ...CallOption) (*ConnectionVerification, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.VerifyConnectionAccount(withToken(ctx, r.token), id))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -1337,7 +1406,7 @@ func (r *connectionsResource) Create(ctx context.Context, body CreateConnectionI
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CreateConnection(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsCreateWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1352,7 +1421,7 @@ func (r *connectionsResource) PreviewCreate(ctx context.Context, body CreateConn
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CreateConnection(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsCreatePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1364,10 +1433,13 @@ func (r *connectionsResource) PreviewCreate(ctx context.Context, body CreateConn
 }
 
 func (r *connectionsResource) Delete(ctx context.Context, id string, params *DeleteConnectionParams, opts ...CallOption) (*DeleteResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteConnection(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsDeleteWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1379,10 +1451,13 @@ func (r *connectionsResource) Delete(ctx context.Context, id string, params *Del
 }
 
 func (r *connectionsResource) PreviewDelete(ctx context.Context, id string, params *DeleteConnectionParams, opts ...CallOption) (*ConnectionDeletePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteConnection(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsDeletePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1397,7 +1472,7 @@ func (r *connectionsResource) DeleteMany(ctx context.Context, body IdsInput, par
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteConnections(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsDeleteManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1412,7 +1487,7 @@ func (r *connectionsResource) PreviewDeleteMany(ctx context.Context, body IdsInp
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteConnections(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsDeleteManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1424,10 +1499,13 @@ func (r *connectionsResource) PreviewDeleteMany(ctx context.Context, body IdsInp
 }
 
 func (r *connectionsResource) Disable(ctx context.Context, id string, params *DisableConnectionParams, opts ...CallOption) (*ToggleResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableConnection(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsDisableWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1439,10 +1517,13 @@ func (r *connectionsResource) Disable(ctx context.Context, id string, params *Di
 }
 
 func (r *connectionsResource) PreviewDisable(ctx context.Context, id string, params *DisableConnectionParams, opts ...CallOption) (*ConnectionTogglePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableConnection(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsDisablePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1457,7 +1538,7 @@ func (r *connectionsResource) DisableMany(ctx context.Context, body IdsInput, pa
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableConnections(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsDisableManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1472,7 +1553,7 @@ func (r *connectionsResource) PreviewDisableMany(ctx context.Context, body IdsIn
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableConnections(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsDisableManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1484,10 +1565,13 @@ func (r *connectionsResource) PreviewDisableMany(ctx context.Context, body IdsIn
 }
 
 func (r *connectionsResource) Enable(ctx context.Context, id string, params *EnableConnectionParams, opts ...CallOption) (*ToggleResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableConnection(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsEnableWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1499,10 +1583,13 @@ func (r *connectionsResource) Enable(ctx context.Context, id string, params *Ena
 }
 
 func (r *connectionsResource) PreviewEnable(ctx context.Context, id string, params *EnableConnectionParams, opts ...CallOption) (*ConnectionTogglePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableConnection(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsEnablePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1517,7 +1604,7 @@ func (r *connectionsResource) EnableMany(ctx context.Context, body IdsInput, par
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableConnections(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsEnableManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1532,7 +1619,7 @@ func (r *connectionsResource) PreviewEnableMany(ctx context.Context, body IdsInp
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableConnections(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsEnableManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1544,12 +1631,18 @@ func (r *connectionsResource) PreviewEnableMany(ctx context.Context, body IdsInp
 }
 
 func (r *connectionsResource) Get(ctx context.Context, id string, opts ...CallOption) (*Connection, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := r.api.GetConnection(withToken(ctx, r.token), id)
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -1558,9 +1651,12 @@ func (r *connectionsResource) List(ctx context.Context, params *ListConnectionsP
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListConnections(withToken(ctx, r.token)))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -1594,10 +1690,13 @@ func (r *connectionsResource) ListAll(ctx context.Context, params *ListConnectio
 }
 
 func (r *connectionsResource) Lock(ctx context.Context, id string, body *LockConnectionInput, params *LockConnectionParams, opts ...CallOption) (*LockResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.LockConnection(withToken(ctx, r.token), id).Body(bodyOrEmpty(body)))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsLockWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1609,10 +1708,13 @@ func (r *connectionsResource) Lock(ctx context.Context, id string, body *LockCon
 }
 
 func (r *connectionsResource) PreviewLock(ctx context.Context, id string, body *LockConnectionInput, params *LockConnectionParams, opts ...CallOption) (*LockPreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.LockConnection(withToken(ctx, r.token), id).Body(bodyOrEmpty(body))).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsLockPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1627,7 +1729,7 @@ func (r *connectionsResource) LockMany(ctx context.Context, body LockConnections
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.LockConnections(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsLockManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1642,7 +1744,7 @@ func (r *connectionsResource) PreviewLockMany(ctx context.Context, body LockConn
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.LockConnections(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionsLockManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1728,23 +1830,35 @@ func (p *ListConnectionAccountOptionStrikesParams) apply(request genApiListConne
 }
 
 func (r *optionsResource) ListExpirations(ctx context.Context, id string, symbol string, params *ListConnectionAccountOptionExpirationsParams, opts ...CallOption) (*OptionExpirations, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListConnectionAccountOptionExpirations(withToken(ctx, r.token), id).Symbol(symbol))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
 
 func (r *optionsResource) ListStrikes(ctx context.Context, id string, symbol string, expirationDate string, params *ListConnectionAccountOptionStrikesParams, opts ...CallOption) (*OptionStrikes, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListConnectionAccountOptionStrikes(withToken(ctx, r.token), id).Symbol(symbol).ExpirationDate(expirationDate))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -1973,10 +2087,13 @@ func (p *ModifyConnectionAccountOrderParams) apply(request genApiModifyConnectio
 }
 
 func (r *ordersResource) Cancel(ctx context.Context, id string, orderId string, params *CancelConnectionAccountOrderParams, opts ...CallOption) (*OrderCancel, error) {
+	if err := checkIDs(id, orderId); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CancelConnectionAccountOrder(withToken(neverRepeat(ctx), r.token), id, orderId))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsOrdersCancelWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -1988,10 +2105,13 @@ func (r *ordersResource) Cancel(ctx context.Context, id string, orderId string, 
 }
 
 func (r *ordersResource) PreviewCancel(ctx context.Context, id string, orderId string, params *CancelConnectionAccountOrderParams, opts ...CallOption) (*OrderCancelPreview, error) {
+	if err := checkIDs(id, orderId); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CancelConnectionAccountOrder(withToken(neverRepeat(ctx), r.token), id, orderId)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsOrdersCancelPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -2003,10 +2123,13 @@ func (r *ordersResource) PreviewCancel(ctx context.Context, id string, orderId s
 }
 
 func (r *ordersResource) CancelAll(ctx context.Context, id string, params *CancelAllConnectionAccountOrdersParams, opts ...CallOption) (*OrdersCancel, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CancelAllConnectionAccountOrders(withToken(neverRepeat(ctx), r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsOrdersCancelAllWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -2018,10 +2141,13 @@ func (r *ordersResource) CancelAll(ctx context.Context, id string, params *Cance
 }
 
 func (r *ordersResource) PreviewCancelAll(ctx context.Context, id string, params *CancelAllConnectionAccountOrdersParams, opts ...CallOption) (*OrdersCancelPreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CancelAllConnectionAccountOrders(withToken(neverRepeat(ctx), r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsOrdersCancelAllPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -2033,10 +2159,13 @@ func (r *ordersResource) PreviewCancelAll(ctx context.Context, id string, params
 }
 
 func (r *ordersResource) Create(ctx context.Context, id string, body CreateOrderInput, params *CreateConnectionAccountOrderParams, opts ...CallOption) (*OrderCreated, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CreateConnectionAccountOrder(withToken(neverRepeat(ctx), r.token), id).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsOrdersCreateWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -2048,10 +2177,13 @@ func (r *ordersResource) Create(ctx context.Context, id string, body CreateOrder
 }
 
 func (r *ordersResource) PreviewCreate(ctx context.Context, id string, body CreateOrderInput, params *CreateConnectionAccountOrderParams, opts ...CallOption) (*OrderPlan, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CreateConnectionAccountOrder(withToken(neverRepeat(ctx), r.token), id).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsOrdersCreatePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -2063,23 +2195,35 @@ func (r *ordersResource) PreviewCreate(ctx context.Context, id string, body Crea
 }
 
 func (r *ordersResource) Get(ctx context.Context, id string, orderId string, params *GetConnectionAccountOrderParams, opts ...CallOption) (*Order, error) {
+	if err := checkIDs(id, orderId); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.GetConnectionAccountOrder(withToken(ctx, r.token), id, orderId))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
 
 func (r *ordersResource) List(ctx context.Context, id string, params *ListConnectionAccountOrdersParams, opts ...CallOption) (*OrderList, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListConnectionAccountOrders(withToken(ctx, r.token), id))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -2113,10 +2257,13 @@ func (r *ordersResource) ListAll(ctx context.Context, id string, params *ListCon
 }
 
 func (r *ordersResource) Modify(ctx context.Context, id string, orderId string, body *ModifyOrderInput, params *ModifyConnectionAccountOrderParams, opts ...CallOption) (*OrderModified, error) {
+	if err := checkIDs(id, orderId); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ModifyConnectionAccountOrder(withToken(neverRepeat(ctx), r.token), id, orderId).Body(bodyOrEmpty(body)))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsOrdersModifyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -2128,10 +2275,13 @@ func (r *ordersResource) Modify(ctx context.Context, id string, orderId string, 
 }
 
 func (r *ordersResource) PreviewModify(ctx context.Context, id string, orderId string, body *ModifyOrderInput, params *ModifyConnectionAccountOrderParams, opts ...CallOption) (*OrderModifyPreview, error) {
+	if err := checkIDs(id, orderId); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ModifyConnectionAccountOrder(withToken(neverRepeat(ctx), r.token), id, orderId).Body(bodyOrEmpty(body))).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsOrdersModifyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -2316,10 +2466,13 @@ func (p *ListConnectionAccountPositionsParams) apply(request genApiListConnectio
 }
 
 func (r *positionsResource) Close(ctx context.Context, id string, symbol string, params *CloseConnectionAccountPositionParams, opts ...CallOption) (*PositionClose, error) {
+	if err := checkIDs(id, symbol); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CloseConnectionAccountPosition(withToken(neverRepeat(ctx), r.token), id, symbol))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsPositionsCloseWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -2331,10 +2484,13 @@ func (r *positionsResource) Close(ctx context.Context, id string, symbol string,
 }
 
 func (r *positionsResource) PreviewClose(ctx context.Context, id string, symbol string, params *CloseConnectionAccountPositionParams, opts ...CallOption) (*PositionClosePreview, error) {
+	if err := checkIDs(id, symbol); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CloseConnectionAccountPosition(withToken(neverRepeat(ctx), r.token), id, symbol)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsPositionsClosePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -2346,10 +2502,13 @@ func (r *positionsResource) PreviewClose(ctx context.Context, id string, symbol 
 }
 
 func (r *positionsResource) CloseAll(ctx context.Context, id string, params *CloseAllConnectionAccountPositionsParams, opts ...CallOption) (*PositionsClose, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CloseAllConnectionAccountPositions(withToken(neverRepeat(ctx), r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsPositionsCloseAllWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -2361,10 +2520,13 @@ func (r *positionsResource) CloseAll(ctx context.Context, id string, params *Clo
 }
 
 func (r *positionsResource) PreviewCloseAll(ctx context.Context, id string, params *CloseAllConnectionAccountPositionsParams, opts ...CallOption) (*PositionsClosePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CloseAllConnectionAccountPositions(withToken(neverRepeat(ctx), r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genConnectionAccountsPositionsCloseAllPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -2376,23 +2538,35 @@ func (r *positionsResource) PreviewCloseAll(ctx context.Context, id string, para
 }
 
 func (r *positionsResource) Get(ctx context.Context, id string, symbol string, params *GetConnectionAccountPositionParams, opts ...CallOption) (*Position, error) {
+	if err := checkIDs(id, symbol); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.GetConnectionAccountPosition(withToken(ctx, r.token), id, symbol))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
 
 func (r *positionsResource) List(ctx context.Context, id string, params *ListConnectionAccountPositionsParams, opts ...CallOption) (*PositionList, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListConnectionAccountPositions(withToken(ctx, r.token), id))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -2490,23 +2664,35 @@ func (p *ListConnectionAccountQuotesParams) apply(request genApiListConnectionAc
 }
 
 func (r *quotesResource) Get(ctx context.Context, id string, symbol string, params *GetConnectionAccountQuoteParams, opts ...CallOption) (*Quote, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.GetConnectionAccountQuote(withToken(ctx, r.token), id).Symbol(symbol))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
 
 func (r *quotesResource) List(ctx context.Context, id string, symbols string, params *ListConnectionAccountQuotesParams, opts ...CallOption) (*QuoteList, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListConnectionAccountQuotes(withToken(ctx, r.token), id).Symbols(symbols))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -2639,20 +2825,29 @@ func (r *signalsResource) Build(ctx context.Context, body BuildSignalInput, opts
 	ctx = withCall(ctx, opts)
 	request := r.api.BuildSignal(withToken(ctx, r.token)).Body(body)
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
 
 func (r *signalsResource) Get(ctx context.Context, id string, opts ...CallOption) (*Signal, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := r.api.GetSignal(withToken(ctx, r.token), id)
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -2661,9 +2856,12 @@ func (r *signalsResource) List(ctx context.Context, params *ListSignalsParams, o
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListSignals(withToken(ctx, r.token)))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -2700,7 +2898,7 @@ func (r *signalsResource) Submit(ctx context.Context, body SubmitSignalInput, pa
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.SubmitSignal(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSignalsSubmitWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -2715,7 +2913,7 @@ func (r *signalsResource) PreviewSubmit(ctx context.Context, body SubmitSignalIn
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.SubmitSignal(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSignalsSubmitPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3234,7 +3432,7 @@ func (r *strategiesResource) Create(ctx context.Context, body CreateStrategyInpu
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CreateStrategy(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesCreateWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3249,7 +3447,7 @@ func (r *strategiesResource) PreviewCreate(ctx context.Context, body CreateStrat
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CreateStrategy(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesCreatePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3261,10 +3459,13 @@ func (r *strategiesResource) PreviewCreate(ctx context.Context, body CreateStrat
 }
 
 func (r *strategiesResource) Delete(ctx context.Context, id string, params *DeleteStrategyParams, opts ...CallOption) (*DeleteResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteStrategy(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesDeleteWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3276,10 +3477,13 @@ func (r *strategiesResource) Delete(ctx context.Context, id string, params *Dele
 }
 
 func (r *strategiesResource) PreviewDelete(ctx context.Context, id string, params *DeleteStrategyParams, opts ...CallOption) (*StrategyDeletePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteStrategy(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesDeletePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3291,10 +3495,13 @@ func (r *strategiesResource) PreviewDelete(ctx context.Context, id string, param
 }
 
 func (r *strategiesResource) DeleteAccessMany(ctx context.Context, id string, body IdsInput, params *DeleteStrategyAccessesParams, opts ...CallOption) (*StrategyAccessRevoked, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteStrategyAccesses(withToken(ctx, r.token), id).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesAccessDeleteManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3306,10 +3513,13 @@ func (r *strategiesResource) DeleteAccessMany(ctx context.Context, id string, bo
 }
 
 func (r *strategiesResource) PreviewDeleteAccessMany(ctx context.Context, id string, body IdsInput, params *DeleteStrategyAccessesParams, opts ...CallOption) (*StrategyAccessRevokePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteStrategyAccesses(withToken(ctx, r.token), id).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesAccessDeleteManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3324,7 +3534,7 @@ func (r *strategiesResource) DeleteMany(ctx context.Context, body IdsInput, para
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteStrategies(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesDeleteManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3339,7 +3549,7 @@ func (r *strategiesResource) PreviewDeleteMany(ctx context.Context, body IdsInpu
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteStrategies(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesDeleteManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3351,10 +3561,13 @@ func (r *strategiesResource) PreviewDeleteMany(ctx context.Context, body IdsInpu
 }
 
 func (r *strategiesResource) Disable(ctx context.Context, id string, params *DisableStrategyParams, opts ...CallOption) (*ToggleResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableStrategy(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesDisableWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3366,10 +3579,13 @@ func (r *strategiesResource) Disable(ctx context.Context, id string, params *Dis
 }
 
 func (r *strategiesResource) PreviewDisable(ctx context.Context, id string, params *DisableStrategyParams, opts ...CallOption) (*StrategyTogglePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableStrategy(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesDisablePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3384,7 +3600,7 @@ func (r *strategiesResource) DisableMany(ctx context.Context, body IdsInput, par
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableStrategies(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesDisableManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3399,7 +3615,7 @@ func (r *strategiesResource) PreviewDisableMany(ctx context.Context, body IdsInp
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableStrategies(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesDisableManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3411,10 +3627,13 @@ func (r *strategiesResource) PreviewDisableMany(ctx context.Context, body IdsInp
 }
 
 func (r *strategiesResource) Enable(ctx context.Context, id string, params *EnableStrategyParams, opts ...CallOption) (*ToggleResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableStrategy(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesEnableWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3426,10 +3645,13 @@ func (r *strategiesResource) Enable(ctx context.Context, id string, params *Enab
 }
 
 func (r *strategiesResource) PreviewEnable(ctx context.Context, id string, params *EnableStrategyParams, opts ...CallOption) (*StrategyTogglePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableStrategy(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesEnablePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3444,7 +3666,7 @@ func (r *strategiesResource) EnableMany(ctx context.Context, body IdsInput, para
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableStrategies(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesEnableManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3459,7 +3681,7 @@ func (r *strategiesResource) PreviewEnableMany(ctx context.Context, body IdsInpu
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableStrategies(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesEnableManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3471,32 +3693,47 @@ func (r *strategiesResource) PreviewEnableMany(ctx context.Context, body IdsInpu
 }
 
 func (r *strategiesResource) Get(ctx context.Context, id string, opts ...CallOption) (*Strategy, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := r.api.GetStrategy(withToken(ctx, r.token), id)
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
 
 func (r *strategiesResource) GetWebhook(ctx context.Context, id string, opts ...CallOption) (*WebhookUrl, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := r.api.GetStrategyWebhook(withToken(ctx, r.token), id)
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
 
 func (r *strategiesResource) GrantAccess(ctx context.Context, id string, body GrantStrategyAccessInput, params *GrantStrategyAccessParams, opts ...CallOption) (*StrategyAccessGranted, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.GrantStrategyAccess(withToken(ctx, r.token), id).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesAccessGrantWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3508,10 +3745,13 @@ func (r *strategiesResource) GrantAccess(ctx context.Context, id string, body Gr
 }
 
 func (r *strategiesResource) PreviewGrantAccess(ctx context.Context, id string, body GrantStrategyAccessInput, params *GrantStrategyAccessParams, opts ...CallOption) (*StrategyAccessGrantPreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.GrantStrategyAccess(withToken(ctx, r.token), id).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesAccessGrantPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3526,9 +3766,12 @@ func (r *strategiesResource) List(ctx context.Context, params *ListStrategiesPar
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListStrategies(withToken(ctx, r.token)))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -3562,12 +3805,18 @@ func (r *strategiesResource) ListAll(ctx context.Context, params *ListStrategies
 }
 
 func (r *strategiesResource) ListAccess(ctx context.Context, id string, params *ListStrategyAccessParams, opts ...CallOption) (*StrategyAccessList, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListStrategyAccess(withToken(ctx, r.token), id))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -3601,10 +3850,13 @@ func (r *strategiesResource) ListAccessAll(ctx context.Context, id string, param
 }
 
 func (r *strategiesResource) RotateWebhook(ctx context.Context, id string, params *RotateStrategyWebhookParams, opts ...CallOption) (*WebhookUrl, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.RotateStrategyWebhook(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesWebhookRotateWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3616,10 +3868,13 @@ func (r *strategiesResource) RotateWebhook(ctx context.Context, id string, param
 }
 
 func (r *strategiesResource) PreviewRotateWebhook(ctx context.Context, id string, params *RotateStrategyWebhookParams, opts ...CallOption) (*WebhookRotationPreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.RotateStrategyWebhook(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesWebhookRotatePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3631,10 +3886,13 @@ func (r *strategiesResource) PreviewRotateWebhook(ctx context.Context, id string
 }
 
 func (r *strategiesResource) Update(ctx context.Context, id string, body *UpdateStrategyInput, params *UpdateStrategyParams, opts ...CallOption) (*StrategyUpdate, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.UpdateStrategy(withToken(ctx, r.token), id).Body(bodyOrEmpty(body)))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesUpdateWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3646,10 +3904,13 @@ func (r *strategiesResource) Update(ctx context.Context, id string, body *Update
 }
 
 func (r *strategiesResource) PreviewUpdate(ctx context.Context, id string, body *UpdateStrategyInput, params *UpdateStrategyParams, opts ...CallOption) (*StrategyUpdatePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.UpdateStrategy(withToken(ctx, r.token), id).Body(bodyOrEmpty(body))).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genStrategiesUpdatePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -3679,9 +3940,12 @@ func (r *streamingResource) Open(ctx context.Context, body *CreateStreamingSessi
 	ctx = withCall(ctx, opts)
 	request := r.api.CreateStreamingSession(withToken(ctx, r.token)).Body(bodyOrEmpty(body))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -4091,12 +4355,18 @@ func (p *UpdateSubscriptionParams) apply(request genApiUpdateSubscriptionRequest
 }
 
 func (r *subscriptionsResource) CheckLiveReadiness(ctx context.Context, id string, body *CheckLiveReadinessInput, opts ...CallOption) (*LiveReadiness, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := r.api.CheckSubscriptionLiveReadiness(withToken(ctx, r.token), id).Body(bodyOrEmpty(body))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -4105,9 +4375,12 @@ func (r *subscriptionsResource) CheckTickerRollover(ctx context.Context, params 
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CheckSubscriptionTickerRollover(withToken(ctx, r.token)))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -4116,7 +4389,7 @@ func (r *subscriptionsResource) Create(ctx context.Context, body CreateSubscript
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CreateSubscription(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsCreateWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4131,7 +4404,7 @@ func (r *subscriptionsResource) PreviewCreate(ctx context.Context, body CreateSu
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.CreateSubscription(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsCreatePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4143,10 +4416,13 @@ func (r *subscriptionsResource) PreviewCreate(ctx context.Context, body CreateSu
 }
 
 func (r *subscriptionsResource) Delete(ctx context.Context, id string, params *DeleteSubscriptionParams, opts ...CallOption) (*DeleteResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteSubscription(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsDeleteWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4158,10 +4434,13 @@ func (r *subscriptionsResource) Delete(ctx context.Context, id string, params *D
 }
 
 func (r *subscriptionsResource) PreviewDelete(ctx context.Context, id string, params *DeleteSubscriptionParams, opts ...CallOption) (*SubscriptionDeletePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteSubscription(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsDeletePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4176,7 +4455,7 @@ func (r *subscriptionsResource) DeleteMany(ctx context.Context, body IdsInput, p
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteSubscriptions(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsDeleteManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4191,7 +4470,7 @@ func (r *subscriptionsResource) PreviewDeleteMany(ctx context.Context, body IdsI
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DeleteSubscriptions(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsDeleteManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4203,10 +4482,13 @@ func (r *subscriptionsResource) PreviewDeleteMany(ctx context.Context, body IdsI
 }
 
 func (r *subscriptionsResource) Disable(ctx context.Context, id string, params *DisableSubscriptionParams, opts ...CallOption) (*ToggleResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableSubscription(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsDisableWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4218,10 +4500,13 @@ func (r *subscriptionsResource) Disable(ctx context.Context, id string, params *
 }
 
 func (r *subscriptionsResource) PreviewDisable(ctx context.Context, id string, params *DisableSubscriptionParams, opts ...CallOption) (*SubscriptionTogglePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableSubscription(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsDisablePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4236,7 +4521,7 @@ func (r *subscriptionsResource) DisableMany(ctx context.Context, body IdsInput, 
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableSubscriptions(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsDisableManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4251,7 +4536,7 @@ func (r *subscriptionsResource) PreviewDisableMany(ctx context.Context, body Ids
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.DisableSubscriptions(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsDisableManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4263,10 +4548,13 @@ func (r *subscriptionsResource) PreviewDisableMany(ctx context.Context, body Ids
 }
 
 func (r *subscriptionsResource) Enable(ctx context.Context, id string, params *EnableSubscriptionParams, opts ...CallOption) (*ToggleResult, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableSubscription(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsEnableWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4278,10 +4566,13 @@ func (r *subscriptionsResource) Enable(ctx context.Context, id string, params *E
 }
 
 func (r *subscriptionsResource) PreviewEnable(ctx context.Context, id string, params *EnableSubscriptionParams, opts ...CallOption) (*SubscriptionTogglePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableSubscription(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsEnablePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4296,7 +4587,7 @@ func (r *subscriptionsResource) EnableMany(ctx context.Context, body IdsInput, p
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableSubscriptions(withToken(ctx, r.token)).Body(body))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsEnableManyWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4311,7 +4602,7 @@ func (r *subscriptionsResource) PreviewEnableMany(ctx context.Context, body IdsI
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.EnableSubscriptions(withToken(ctx, r.token)).Body(body)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsEnableManyPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4323,12 +4614,18 @@ func (r *subscriptionsResource) PreviewEnableMany(ctx context.Context, body IdsI
 }
 
 func (r *subscriptionsResource) Get(ctx context.Context, id string, opts ...CallOption) (*Subscription, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := r.api.GetSubscription(withToken(ctx, r.token), id)
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -4337,9 +4634,12 @@ func (r *subscriptionsResource) List(ctx context.Context, params *ListSubscripti
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListSubscriptions(withToken(ctx, r.token)))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -4373,10 +4673,13 @@ func (r *subscriptionsResource) ListAll(ctx context.Context, params *ListSubscri
 }
 
 func (r *subscriptionsResource) Update(ctx context.Context, id string, body *UpdateSubscriptionInput, params *UpdateSubscriptionParams, opts ...CallOption) (*Subscription, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.UpdateSubscription(withToken(ctx, r.token), id).Body(bodyOrEmpty(body)))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsUpdateWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4388,10 +4691,13 @@ func (r *subscriptionsResource) Update(ctx context.Context, id string, body *Upd
 }
 
 func (r *subscriptionsResource) PreviewUpdate(ctx context.Context, id string, body *UpdateSubscriptionInput, params *UpdateSubscriptionParams, opts ...CallOption) (*SubscriptionUpdatePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.UpdateSubscription(withToken(ctx, r.token), id).Body(bodyOrEmpty(body))).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genSubscriptionsUpdatePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4480,12 +4786,18 @@ func (p *ListTickersParams) apply(request genApiListTickersRequest) genApiListTi
 }
 
 func (r *tickersResource) Get(ctx context.Context, id string, opts ...CallOption) (*Ticker, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := r.api.GetTicker(withToken(ctx, r.token), id)
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -4494,9 +4806,12 @@ func (r *tickersResource) List(ctx context.Context, params *ListTickersParams, o
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListTickers(withToken(ctx, r.token)))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -4822,10 +5137,13 @@ func (p *UpdateTradeParams) apply(request genApiUpdateTradeRequest) genApiUpdate
 }
 
 func (r *tradesResource) Approve(ctx context.Context, id string, params *ApproveTradeParams, opts ...CallOption) (*Trade, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ApproveTrade(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genTradesApproveWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4837,10 +5155,13 @@ func (r *tradesResource) Approve(ctx context.Context, id string, params *Approve
 }
 
 func (r *tradesResource) PreviewApprove(ctx context.Context, id string, params *ApproveTradeParams, opts ...CallOption) (*TradeActionPreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ApproveTrade(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genTradesApprovePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4852,12 +5173,18 @@ func (r *tradesResource) PreviewApprove(ctx context.Context, id string, params *
 }
 
 func (r *tradesResource) Get(ctx context.Context, id string, opts ...CallOption) (*Trade, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := r.api.GetTrade(withToken(ctx, r.token), id)
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -4866,9 +5193,12 @@ func (r *tradesResource) List(ctx context.Context, params *ListTradesParams, opt
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.ListTrades(withToken(ctx, r.token)))
 	result, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	if err != nil {
 		return nil, convertError(response, err)
+	}
+	if result == nil {
+		return nil, unexpectedAnswer(response, "the answer is empty")
 	}
 	return result, nil
 }
@@ -4902,10 +5232,13 @@ func (r *tradesResource) ListAll(ctx context.Context, params *ListTradesParams, 
 }
 
 func (r *tradesResource) MarkRead(ctx context.Context, id string, params *MarkTradeReadParams, opts ...CallOption) (*Trade, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.MarkTradeRead(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genTradesMarkReadWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4917,10 +5250,13 @@ func (r *tradesResource) MarkRead(ctx context.Context, id string, params *MarkTr
 }
 
 func (r *tradesResource) PreviewMarkRead(ctx context.Context, id string, params *MarkTradeReadParams, opts ...CallOption) (*TradeActionPreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.MarkTradeRead(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genTradesMarkReadPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4932,10 +5268,13 @@ func (r *tradesResource) PreviewMarkRead(ctx context.Context, id string, params 
 }
 
 func (r *tradesResource) Reject(ctx context.Context, id string, params *RejectTradeParams, opts ...CallOption) (*Trade, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.RejectTrade(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genTradesRejectWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4947,10 +5286,13 @@ func (r *tradesResource) Reject(ctx context.Context, id string, params *RejectTr
 }
 
 func (r *tradesResource) PreviewReject(ctx context.Context, id string, params *RejectTradeParams, opts ...CallOption) (*TradeActionPreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.RejectTrade(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genTradesRejectPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4962,10 +5304,13 @@ func (r *tradesResource) PreviewReject(ctx context.Context, id string, params *R
 }
 
 func (r *tradesResource) Retry(ctx context.Context, id string, params *RetryTradeParams, opts ...CallOption) (*Trade, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.RetryTrade(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genTradesRetryWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4977,10 +5322,13 @@ func (r *tradesResource) Retry(ctx context.Context, id string, params *RetryTrad
 }
 
 func (r *tradesResource) PreviewRetry(ctx context.Context, id string, params *RetryTradeParams, opts ...CallOption) (*TradeActionPreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.RetryTrade(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genTradesRetryPreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -4992,10 +5340,13 @@ func (r *tradesResource) PreviewRetry(ctx context.Context, id string, params *Re
 }
 
 func (r *tradesResource) Unqueue(ctx context.Context, id string, params *UnqueueTradeParams, opts ...CallOption) (*Trade, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.UnqueueTrade(withToken(ctx, r.token), id))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genTradesUnqueueWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -5007,10 +5358,13 @@ func (r *tradesResource) Unqueue(ctx context.Context, id string, params *Unqueue
 }
 
 func (r *tradesResource) PreviewUnqueue(ctx context.Context, id string, params *UnqueueTradeParams, opts ...CallOption) (*TradeActionPreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.UnqueueTrade(withToken(ctx, r.token), id)).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genTradesUnqueuePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -5022,10 +5376,13 @@ func (r *tradesResource) PreviewUnqueue(ctx context.Context, id string, params *
 }
 
 func (r *tradesResource) Update(ctx context.Context, id string, body *UpdateTradeInput, params *UpdateTradeParams, opts ...CallOption) (*Trade, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.UpdateTrade(withToken(ctx, r.token), id).Body(bodyOrEmpty(body)))
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genTradesUpdateWritten
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
@@ -5037,10 +5394,13 @@ func (r *tradesResource) Update(ctx context.Context, id string, body *UpdateTrad
 }
 
 func (r *tradesResource) PreviewUpdate(ctx context.Context, id string, body *UpdateTradeInput, params *UpdateTradeParams, opts ...CallOption) (*TradeUpdatePreview, error) {
+	if err := checkIDs(id); err != nil {
+		return nil, err
+	}
 	ctx = withCall(ctx, opts)
 	request := params.apply(r.api.UpdateTrade(withToken(ctx, r.token), id).Body(bodyOrEmpty(body))).DryRun(true)
 	_, response, err := request.Execute()
-	recordResponse(ctx, response)
+	recordResponse(ctx, response, err)
 	var answer genTradesUpdatePreviewed
 	if err := decodeAnswer(response, err, &answer); err != nil {
 		return nil, err
