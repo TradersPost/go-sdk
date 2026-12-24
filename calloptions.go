@@ -39,8 +39,8 @@ func WithIdempotencyKey(key string) CallOption {
 	return callOptionFunc(func(s *callSettings) { s.idempotencyKey = key })
 }
 
-// WithHeaders adds request headers to the call (a trace id, for example). A call that sets Authorization, Content-Type, Accept, User-Agent or
-// Idempotency-Key is refused with ErrInvalidArgument before anything is sent: use WithIdempotencyKey for the key.
+// WithHeaders adds request headers to the call (a trace id, for example). A call that sets Authorization, Content-Type, Accept, User-Agent,
+// Idempotency-Key or X-Idempotency-Key is refused with ErrInvalidArgument before anything is sent: use WithIdempotencyKey for the key.
 func WithHeaders(headers http.Header) CallOption {
 	return callOptionFunc(func(s *callSettings) {
 		if s.headers == nil {
@@ -77,10 +77,19 @@ func withCall(ctx context.Context, options []CallOption) context.Context {
 	return context.WithValue(ctx, callSettingsKey{}, &s)
 }
 
+// outsideTheCall is ctx for the caller's own code that runs during a call (the TokenProvider): it ends when ctx ends, and a call made
+// with it takes none of the options of this one, writes no answer into its CaptureResponse and is not counted as an order of it.
+func outsideTheCall(ctx context.Context) context.Context {
+	for _, key := range []any{callSettingsKey{}, responseInfoKey{}, neverRepeatKey{}} {
+		ctx = context.WithValue(ctx, key, nil)
+	}
+	return ctx
+}
+
 func callOf(ctx context.Context) *callSettings {
 	s, _ := ctx.Value(callSettingsKey{}).(*callSettings)
 	return s
 }
 
 // protectedHeaders are the headers the client owns: WithHeaders refuses them.
-var protectedHeaders = map[string]bool{"Authorization": true, "Content-Type": true, "Accept": true, "User-Agent": true, "Idempotency-Key": true}
+var protectedHeaders = map[string]bool{"Authorization": true, "Content-Type": true, "Accept": true, "User-Agent": true, "Idempotency-Key": true, "X-Idempotency-Key": true}

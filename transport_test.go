@@ -3,10 +3,14 @@ package traderspost
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -412,7 +416,7 @@ func TestAStalledBodyIsCutByTheTimeoutAndAWriteIsNotRetryable(t *testing.T) {
 	if !errors.As(err, &apiErr) {
 		t.Fatalf("want the error of the timeout, got %v", err)
 	}
-	if calls.Load() != 1 || IsRetryable(err) || apiErr.IdempotencyKey == "" {
+	if calls.Load() != 1 || !IsTimeout(err) || !IsOutcomeUnknown(err) || IsRetryable(err) || apiErr.IdempotencyKey == "" {
 		t.Fatalf("a write whose body stalled was sent %d times (retryable %v): %v", calls.Load(), IsRetryable(err), err)
 	}
 }
@@ -502,5 +506,216 @@ func TestACancelledWriteThatWasSentIsAnUnknownOutcomeWithItsKey(t *testing.T) {
 	var apiErr *Error
 	if !errors.As(err, &apiErr) || !errors.Is(err, context.Canceled) || !apiErr.OutcomeUnknown() || apiErr.Retryable() || apiErr.IdempotencyKey == "" {
 		t.Fatalf("unexpected error %v", err)
+	}
+}
+
+// cutOff answers the status line, the headers and the start of the body, then drops the connection.
+func cutOffAnswer(status int) func(http.ResponseWriter, *http.Request) {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		connection, buffered, _ := w.(http.Hijacker).Hijack()
+		_, _ = fmt.Fprintf(buffered, "HTTP/1.1 %d X\r\nContent-Type: application/json\r\nContent-Length: 500\r\nRetry-After: 7\r\n\r\n{\"id\":", status)
+		_ = buffered.Flush()
+		_ = connection.Close()
+	}
+}
+
+func TestAnAnswerCutOffIsNoAnswerWhateverItsStatus(t *testing.T) {
+	for _, status := range []int{200, 429, 503} {
+		served := cutOffAnswer(status)
+		client, _ := newTestClient(t, []func(http.ResponseWriter, *http.Request){served, served, served})
+		ctx := context.Background()
+
+		_, read := client.Account.Get(ctx)
+		var noAnswer *Error
+		if !errors.Is(read, ErrConnection) || !errors.As(read, &noAnswer) || noAnswer.StatusCode != 0 || !IsRetryable(read) || IsOutcomeUnknown(read) {
+			t.Errorf("%d read: %v", status, read)
+		}
+		_, write := client.Strategies.Delete(ctx, "strategy-1", nil)
+		if !errors.Is(write, ErrConnection) || IsRetryable(write) || !IsOutcomeUnknown(write) {
+			t.Errorf("%d write: %v", status, write)
+		}
+		_, either := client.Strategies.Enable(ctx, "strategy-1", nil)
+		var apiErr *Error
+		if !errors.Is(either, ErrConnection) || !errors.As(either, &apiErr) || !apiErr.OutcomeUnknown() || apiErr.IdempotencyKey == "" || apiErr.RetryAfter.Seconds() != 7 {
+			t.Errorf("%d write that may be previewed: %v", status, either)
+		}
+	}
+}
+
+// A session answer is small: one that is not is cut off instead of being read into memory whole.
+func TestASessionAnswerOverTheCapIsRefusedAndOtherAnswersAreNotCapped(t *testing.T) {
+	padding := strings.Repeat("x", 2<<20)
+	session := answer(201, `{"subprotocol":"traderspost.v1","endpoints":{},"accounts":[],"limits":{"max_connections":2,"max_subscriptions":25,"max_symbols":100,"max_message_bytes":16384},"padding":"`+padding+`"}`)
+	list := answer(200, `{"data":[],"pagination":{"limit":1,"has_more":false,"next_cursor":null},"padding":"`+padding+`"}`)
+	client, _ := newTestClient(t, []func(http.ResponseWriter, *http.Request){session, list})
+
+	_, err := client.Streaming.Open(context.Background(), nil)
+	var apiErr *Error
+	if !errors.Is(err, ErrConnection) || !errors.As(err, &apiErr) || apiErr.Retryable() || !apiErr.OutcomeUnknown() || !strings.Contains(err.Error(), "larger than 1048576 bytes") {
+		t.Fatalf("want the answer refused as too large, got %v", err)
+	}
+	if _, err := client.Strategies.List(context.Background(), nil); err != nil {
+		t.Fatalf("want another answer of that size read, got %v", err)
+	}
+}
+
+func TestASessionAnswerOfExactlyTheCapIsReadAndOneByteMoreIsNot(t *testing.T) {
+	session := `{"subprotocol":"traderspost.v1","endpoints":{},"accounts":[],"limits":{"max_connections":2,"max_subscriptions":25,"max_symbols":100,"max_message_bytes":16384},"padding":""}`
+	sized := func(size int) string {
+		return strings.Replace(session, `"padding":""`, `"padding":"`+strings.Repeat("x", size-len(session))+`"`, 1)
+	}
+	client, _ := newTestClient(t, []func(http.ResponseWriter, *http.Request){answer(201, sized(1<<20)), answer(201, sized(1<<20+1))})
+
+	if _, err := client.Streaming.Open(context.Background(), nil); err != nil {
+		t.Fatalf("want an answer of exactly the cap read, got %v", err)
+	}
+	if _, err := client.Streaming.Open(context.Background(), nil); !errors.Is(err, ErrConnection) || !strings.Contains(err.Error(), "larger than 1048576 bytes") {
+		t.Fatalf("want one byte more refused, got %v", err)
+	}
+}
+
+func TestATimeoutOfTheInjectedClientIsAnUnknownOutcomeWithItsKey(t *testing.T) {
+	// the shorter of the client's own Timeout and WithTimeout is the one a call gets
+	for _, test := range []struct{ client, option, want time.Duration }{
+		{client: time.Second, option: time.Minute, want: time.Second},
+		{client: time.Minute, option: time.Second, want: time.Second},
+	} {
+		deadlines := newFakeDeadlines()
+		stop := make(chan struct{})
+		server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+			deadlines.fire <- struct{}{}
+			<-stop
+		}))
+		client, err := NewClient(WithToken("t"), WithBaseURL(server.URL), WithHTTPClient(&http.Client{Timeout: test.client}), WithTimeout(test.option), deadlines.option())
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		order := CreateOrderInput{Symbol: "AAPL", Side: OrderSideBuy, OrderType: OrderTypeMarket}
+		_, err = client.Orders.Create(context.Background(), "a", order, nil, WithIdempotencyKey("mine"))
+		close(stop)
+		server.Close()
+
+		var apiErr *Error
+		if !errors.As(err, &apiErr) || !apiErr.OutcomeUnknown() || apiErr.IdempotencyKey != "mine" {
+			t.Fatalf("want an unknown outcome with its key, got %v", err)
+		}
+		if asked := deadlines.durations(); !slices.Equal(asked, []time.Duration{test.want}) {
+			t.Errorf("client %v, option %v: want a deadline of %v, got %v", test.client, test.option, test.want, asked)
+		}
+	}
+}
+
+func TestANegativeTimeoutOfACallIsRefusedBeforeAnythingIsSent(t *testing.T) {
+	var sent atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		sent.Add(1)
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer server.Close()
+	client, err := NewClient(WithToken("t"), WithBaseURL(server.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	order := CreateOrderInput{Symbol: "AAPL", Side: OrderSideBuy, OrderType: OrderTypeMarket}
+	_, err = client.Orders.Create(context.Background(), "a", order, nil, WithTimeout(-time.Second))
+
+	if !errors.Is(err, ErrInvalidArgument) || sent.Load() != 0 {
+		t.Fatalf("want ErrInvalidArgument and nothing sent, got %v after %d requests", err, sent.Load())
+	}
+}
+
+func TestAnAnswerCutOffIsNotReportedToOnResponse(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		conn, out, _ := w.(http.Hijacker).Hijack()
+		_, _ = out.WriteString("HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: 500\r\n\r\n{\"dry_run\":")
+		_ = out.Flush()
+		_ = conn.Close()
+	}))
+	defer server.Close()
+	client, err := NewClient(WithToken("t"), WithBaseURL(server.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	reported := 0
+	order := CreateOrderInput{Symbol: "AAPL", Side: OrderSideBuy, OrderType: OrderTypeMarket}
+	_, err = client.Orders.Create(context.Background(), "a", order, nil, WithOnResponse(func(info ResponseInfo) { reported = info.StatusCode }))
+
+	if !errors.Is(err, ErrConnection) || reported != 0 {
+		t.Fatalf("want no answer reported for %v, got status %d", err, reported)
+	}
+}
+
+func TestAKeyThatCannotBeAHeaderIsRefusedBeforeAnythingIsSent(t *testing.T) {
+	var sent atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		sent.Add(1)
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer server.Close()
+	client, err := NewClient(WithToken("t"), WithBaseURL(server.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, key := range []string{"a\r\nb: c", "line\n", "cl\u00e9", "\u2603", "tab\there"} {
+		_, err = client.Strategies.Enable(context.Background(), "strategy-1", nil, WithIdempotencyKey(key))
+
+		var apiErr *Error
+		if !errors.Is(err, ErrInvalidArgument) || !errors.As(err, &apiErr) || apiErr.OutcomeUnknown() {
+			t.Errorf("%q: want ErrInvalidArgument, got %v", key, err)
+		}
+	}
+	if sent.Load() != 0 {
+		t.Fatalf("want nothing sent, got %d requests", sent.Load())
+	}
+}
+
+func TestAWriteWhoseConnectionNeverOpensInTimeIsNotAnUnknownOutcome(t *testing.T) {
+	// It takes the TCP connection into its backlog and never answers the TLS handshake.
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	client, err := NewClient(WithToken("t"), WithBaseURL("https://"+listener.Addr().String()), WithTimeout(200*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = client.Strategies.Enable(context.Background(), "strategy-1", nil)
+
+	var apiErr *Error
+	if !errors.As(err, &apiErr) || !errors.Is(err, ErrTimeout) || apiErr.OutcomeUnknown() {
+		t.Fatalf("want a timeout with a known outcome, got %v", err)
+	}
+}
+
+func TestARoundTripperThatAnswersWithoutABodyOrWithoutAResponseIsAnErrorAndNoPanic(t *testing.T) {
+	answers := map[string]func(*http.Request) (*http.Response, error){
+		"no body, 200": func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: 200, Header: http.Header{}}, nil
+		},
+		"no body, 404": func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: 404, Header: http.Header{}}, nil
+		},
+		"no response": func(*http.Request) (*http.Response, error) { return nil, nil },
+	}
+	for name, answer := range answers {
+		client, err := NewClient(WithToken("t"), WithHTTPClient(&http.Client{Transport: roundTripFunc(answer)}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, readErr := client.Account.Get(context.Background())
+		_, writeErr := client.Strategies.Enable(context.Background(), "strategy-1", nil)
+		if readErr == nil || writeErr == nil {
+			t.Errorf("%s: want errors, got %v and %v", name, readErr, writeErr)
+		}
+		if IsOutcomeUnknown(readErr) || (name != "no body, 404" && !IsOutcomeUnknown(writeErr)) {
+			t.Errorf("%s: want the write of unknown outcome and the read not, got %v and %v", name, writeErr, readErr)
+		}
 	}
 }

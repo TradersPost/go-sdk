@@ -164,17 +164,17 @@ func TestAFailedSessionRequestIsNotKeptAndAnEndpointTakesItsTicketOnlyOnce(t *te
 	ctx := context.Background()
 
 	api.fail.Store(true)
-	if _, err := sessions.openFor(ctx, MarketStream, clockStart); err == nil {
+	if _, err := sessions.openFor(ctx, MarketStream, at(clockStart)); err == nil {
 		t.Fatal("want the failure")
 	}
 	api.fail.Store(false)
-	if _, err := sessions.openFor(ctx, TradingStream, clockStart); err != nil || api.calls.Load() != 2 {
+	if _, err := sessions.openFor(ctx, TradingStream, at(clockStart)); err != nil || api.calls.Load() != 2 {
 		t.Fatalf("a failed request must not be kept: %v after %d calls", err, api.calls.Load())
 	}
-	if _, err := sessions.openFor(ctx, MarketStream, clockStart.Add(time.Second)); err != nil || api.calls.Load() != 2 {
+	if _, err := sessions.openFor(ctx, MarketStream, at(clockStart.Add(time.Second))); err != nil || api.calls.Load() != 2 {
 		t.Fatalf("the market ticket of the same session is taken once: %v after %d calls", err, api.calls.Load())
 	}
-	if _, err := sessions.openFor(ctx, MarketStream, clockStart.Add(2*time.Second)); err != nil || api.calls.Load() != 3 {
+	if _, err := sessions.openFor(ctx, MarketStream, at(clockStart.Add(2*time.Second))); err != nil || api.calls.Load() != 3 {
 		t.Fatalf("a second take of the same ticket must open a new session: %v after %d calls", err, api.calls.Load())
 	}
 }
@@ -187,7 +187,7 @@ func TestStreamsStartingTogetherMakeOneSessionRequest(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if _, err := sessions.openFor(context.Background(), endpoint, clockStart); err != nil {
+			if _, err := sessions.openFor(context.Background(), endpoint, at(clockStart)); err != nil {
 				t.Error(err)
 			}
 		}()
@@ -256,5 +256,35 @@ func TestAHandshakeRefusalOfA401GetsOneRetryAndEveryOther4xxButTwoEndsTheStream(
 		if dials, _ := refusals(t, status, status); dials < 3 {
 			t.Errorf("%d: is waited out and tried again, got %d handshakes", status, dials)
 		}
+	}
+}
+
+// at is a clock stopped at t.
+func at(t time.Time) func() time.Time { return func() time.Time { return t } }
+
+func TestTheReconnectingMessageAfterA401HandshakeSaysItWasAuthentication(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var dials atomic.Int32
+	stream := NewStream(sessionsWithURL(), MarketStream, noJitter, WithStreamClock(&instantClock{}), WithStreamTimings(time.Hour, time.Hour, time.Minute),
+		WithStreamDialer(func(context.Context, string, *websocket.DialOptions) (StreamConn, *http.Response, error) {
+			if dials.Add(1) > 1 {
+				cancel()
+				return nil, nil, context.Canceled
+			}
+			return nil, &http.Response{StatusCode: http.StatusUnauthorized, Header: http.Header{"Retry-After": {"9"}}}, errors.New("refused")
+		}))
+	var reconnecting *ReconnectingMessage
+	for message := range stream.Messages(ctx) {
+		if m, ok := message.(*ReconnectingMessage); ok && reconnecting == nil {
+			reconnecting = m
+		}
+	}
+	var failure *Error
+	if reconnecting == nil || !errors.Is(reconnecting.Err, ErrAuthentication) || !errors.As(reconnecting.Err, &failure) || failure.StatusCode != 401 || failure.RetryAfter != 9*time.Second {
+		t.Fatalf("want an authentication error, got %+v", reconnecting)
+	}
+	if !errors.Is(reconnecting.Err, ErrStreamAccessRemoved) || reconnecting.Wait < 9*time.Second {
+		t.Errorf("got %v after %v", reconnecting.Err, reconnecting.Wait)
 	}
 }

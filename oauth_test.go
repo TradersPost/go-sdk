@@ -1,13 +1,19 @@
 package traderspost
 
 import (
+	"bufio"
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log"
+	"log/slog"
 	"math"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -963,6 +969,95 @@ func TestAClientMetadataDocumentIsHeldToTheRulesOfTheServer(t *testing.T) {
 		document.RedirectURIs = []string{redirect}
 		if _, err := document.JSON(); err != nil {
 			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestTheParamsOfATokenRequestShowNoSecretAndTheRequestSendsIt(t *testing.T) {
+	verifier := "hunter2-" + loadVectors(t).PKCE.Verifier
+	exchange := ExchangeParams{Code: "hunter2-code", RedirectURI: "https://app.example/cb", CodeVerifier: verifier}
+	refresh := RefreshParams{RefreshToken: "hunter2-refresh", Scopes: []Scope{ScopeReadAccount}}
+	var logged strings.Builder
+	for _, logger := range []*slog.Logger{slog.New(slog.NewTextHandler(&logged, nil)), slog.New(slog.NewJSONHandler(&logged, nil))} {
+		logger.Info("params", "exchange", exchange, "exchange pointer", &exchange, "refresh", refresh, "refresh pointer", &refresh)
+	}
+	log.New(&logged, "", 0).Println(exchange, &exchange, refresh, &refresh)
+	for _, value := range []any{exchange, &exchange, refresh, &refresh, []any{exchange, refresh}, map[string]any{"e": exchange, "r": refresh}} {
+		for _, format := range []string{"%v", "%+v", "%#v", "%s"} {
+			fmt.Fprintf(&logged, format, value)
+		}
+		raw, err := json.Marshal(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		logged.Write(raw)
+	}
+	if strings.Contains(logged.String(), "hunter2") {
+		t.Errorf("a secret is shown: %s", logged.String())
+	}
+
+	server := newOAuthServer(t, 200, goodToken)
+	o := newOAuth(t, server, OAuthConfig{ClientID: "a"})
+	if _, err := o.Exchange(context.Background(), exchange); err != nil {
+		t.Fatal(err)
+	}
+	if server.form.Get("code") != exchange.Code || server.form.Get("code_verifier") != verifier {
+		t.Errorf("the exchange sends the values: %v", server.form)
+	}
+	if _, err := o.Refresh(context.Background(), refresh); err != nil {
+		t.Fatal(err)
+	}
+	if server.form.Get("refresh_token") != refresh.RefreshToken {
+		t.Errorf("the refresh sends the value: %v", server.form)
+	}
+}
+
+// The answer of a refresh may hold the only copy of the new refresh token: a whole one is kept when the connection breaks after it.
+func TestAWholeTokenAnswerSurvivesAConnectionThatBreaksAfterIt(t *testing.T) {
+	const token = `{"access_token":"at-1","token_type":"bearer","expires_in":3600,"refresh_token":"rt-2"}`
+	compressed := &bytes.Buffer{}
+	writer := gzip.NewWriter(compressed)
+	_, _ = writer.Write([]byte(token))
+	_ = writer.Close()
+	chunked := func(status, headers, body string) string {
+		return "HTTP/1.1 " + status + "\r\nContent-Type: application/json\r\n" + headers + "Transfer-Encoding: chunked\r\n\r\n" + fmt.Sprintf("%x\r\n%s\r\n", len(body), body)
+	}
+	cases := map[string]struct {
+		wire string
+		kept bool
+	}{
+		"no last chunk":             {chunked("200 OK", "", token), true},
+		"gzip, no last chunk":       {chunked("200 OK", "Content-Encoding: gzip\r\n", compressed.String()), true},
+		"a length that is too long": {fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n%s", len(token)+1, token), true},
+		"cut inside the JSON":       {chunked("200 OK", "", token[:len(token)-1]), false},
+		"a refusal that is cut":     {chunked("400 Bad Request", "", `{"error":"invalid_grant"}`), false},
+	}
+	for name, test := range cases {
+		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = listener.Close() })
+		go func() {
+			connection, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			defer connection.Close()
+			request, err := http.ReadRequest(bufio.NewReader(connection))
+			if err != nil {
+				return
+			}
+			_, _ = io.Copy(io.Discard, request.Body)
+			_, _ = io.WriteString(connection, test.wire)
+		}()
+		oauth, err := NewOAuth(OAuthConfig{ClientID: "c", BaseURL: "http://" + listener.Addr().String()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		set, err := oauth.Refresh(context.Background(), RefreshParams{RefreshToken: "rt-1"})
+		if kept := err == nil && set.RefreshToken == "rt-2"; kept != test.kept {
+			t.Errorf("%s: kept %v, want %v: %v", name, kept, test.kept, err)
 		}
 	}
 }

@@ -1,0 +1,281 @@
+package snippet
+
+// The behaviour of the README's clientFor, run by TestTheDocumentedTokenProviderKeepsARotatedRefreshToken against the code of the block.
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/TradersPost/traderspost-go-sdk"
+)
+
+// memStore is a tokenStore of memory; several clients on one stand for several processes.
+type memStore struct {
+	lock, mu sync.Mutex
+	tokens   traderspost.TokenSet
+	// lost makes the lock hold nobody back; full makes the store refuse new tokens.
+	lost, full atomic.Bool
+}
+
+func (s *memStore) Lock() (func(), error) {
+	if s.lost.Load() {
+		return func() {}, nil
+	}
+	s.lock.Lock()
+	return s.lock.Unlock, nil
+}
+
+func (s *memStore) Load() (*traderspost.TokenSet, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tokens := s.tokens
+	return &tokens, nil
+}
+
+func (s *memStore) Save(tokens *traderspost.TokenSet) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.full.Load() && tokens.AccessToken == "new-access" {
+		return errors.New("disk full")
+	}
+	s.tokens = *tokens
+	return nil
+}
+
+type fixture struct {
+	client *traderspost.Client
+	wait   func() error
+	// process is another client on the same store, as another process has.
+	process func() *traderspost.Client
+	store   *memStore
+	// refreshes counts the token requests and calls the API's; arrived gets one value for each token request, which is answered
+	// when release is closed.
+	refreshes, calls atomic.Int32
+	arrived, release chan struct{}
+	// attempts counts the token requests the OAuth client tried to send; while down is set the connection is refused.
+	attempts atomic.Int32
+	down     atomic.Bool
+	// revoked is set when a refresh token reaches the server a second time: as ours does, it then revokes the whole grant.
+	sent, revoked atomic.Bool
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func newFixture(t *testing.T, status int) *fixture {
+	t.Helper()
+	f := &fixture{arrived: make(chan struct{}, 8), release: make(chan struct{}),
+		store: &memStore{tokens: traderspost.TokenSet{AccessToken: "old-access", RefreshToken: "old-refresh", ExpiresAt: time.Now()}}}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/oauth/token" {
+			f.refreshes.Add(1)
+			f.arrived <- struct{}{}
+			<-f.release
+			if f.sent.Swap(true) {
+				f.revoked.Store(true)
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = io.WriteString(w, `{"error":"invalid_grant"}`)
+				return
+			}
+			w.WriteHeader(status)
+			_, _ = io.WriteString(w, `{"access_token":"new-access","token_type":"Bearer","expires_in":3600,"refresh_token":"new-refresh","error":"server_error"}`)
+			return
+		}
+		f.calls.Add(1)
+		if f.revoked.Load() {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		if r.Header.Get("Authorization") != "Bearer new-access" {
+			t.Errorf("the call was not sent the new access token")
+		}
+		_, _ = io.WriteString(w, `{"id":"9a4c2e17-3d58-4b60-a1f9-7c0e5d8b3a26","name":"A","status":"active","timezone":"America/New_York","is_active":true}`)
+	}))
+	t.Cleanup(server.Close)
+	oauth, err := traderspost.NewOAuth(traderspost.OAuthConfig{BaseURL: server.URL, ClientID: "app", HTTPClient: &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		f.attempts.Add(1)
+		if f.down.Load() {
+			return nil, &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
+		}
+		return http.DefaultTransport.RoundTrip(r)
+	})}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.process = func() *traderspost.Client {
+		client, wait, err := clientFor(oauth, f.store, traderspost.WithBaseURL(server.URL))
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.client, f.wait = client, wait
+		return client
+	}
+	f.process()
+	return f
+}
+
+func (f *fixture) call(ctx context.Context) <-chan error {
+	done := make(chan error, 1)
+	go func() {
+		_, err := f.client.Account.Get(ctx)
+		done <- err
+	}()
+	return done
+}
+
+func TestACallThatGivesUpIsNotSentAndDoesNotLoseTheRefresh(t *testing.T) {
+	f := newFixture(t, http.StatusOK)
+	ctx, cancel := context.WithCancel(context.Background())
+	first := f.call(ctx)
+	<-f.arrived
+	cancel()
+	if err := <-first; err == nil || traderspost.IsOutcomeUnknown(err) || f.calls.Load() != 0 {
+		t.Fatalf("want the cancelled call not sent, got %v", err)
+	}
+	close(f.release)
+	// What the program does before it ends.
+	if err := f.wait(); err != nil {
+		t.Fatal(err)
+	}
+	if stored, _ := f.store.Load(); stored.RefreshToken != "new-refresh" {
+		t.Fatalf("want the rotated token stored when wait returns")
+	}
+	if err := <-f.call(context.Background()); err != nil || f.refreshes.Load() != 1 {
+		t.Fatalf("want one refresh, got %d and %v", f.refreshes.Load(), err)
+	}
+}
+
+func TestCallsShareOneRefresh(t *testing.T) {
+	f := newFixture(t, http.StatusOK)
+	first := f.call(context.Background())
+	<-f.arrived
+	second := f.call(context.Background())
+	close(f.release)
+	for _, done := range []<-chan error{first, second} {
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if f.refreshes.Load() != 1 {
+		t.Fatalf("want one refresh, got %d", f.refreshes.Load())
+	}
+}
+
+func TestAnotherProcessDoesNotSendTheSpentToken(t *testing.T) {
+	f := newFixture(t, http.StatusOK)
+	first := f.call(context.Background())
+	<-f.arrived
+	f.process()
+	second := f.call(context.Background())
+	close(f.release)
+	for _, done := range []<-chan error{first, second} {
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if f.refreshes.Load() != 1 {
+		t.Fatalf("want the other process to use the stored tokens, got %d refreshes", f.refreshes.Load())
+	}
+}
+
+func rootCause(err error) string {
+	var cause string
+	for e := err; e != nil; e = errors.Unwrap(e) {
+		cause = e.Error()
+	}
+	return cause
+}
+
+func get(client *traderspost.Client) error {
+	_, err := client.Account.Get(context.Background())
+	return err
+}
+
+func TestAProcessWhoseSaveFailedKeepsWorkingAndAnotherIsAskedToSignIn(t *testing.T) {
+	f := newFixture(t, http.StatusOK)
+	close(f.release)
+	a := f.client
+	f.store.full.Store(true)
+	if err := get(a); err != nil {
+		t.Fatal(err)
+	}
+	f.store.full.Store(false)
+	if err := get(f.process()); err == nil || !strings.Contains(rootCause(err), "sign in again") {
+		t.Fatalf("want the other process asked to sign in, got %v", err)
+	}
+	if err := get(a); err != nil || f.revoked.Load() || f.refreshes.Load() != 1 {
+		t.Fatalf("want the first process still working, got %v after %d refreshes", err, f.refreshes.Load())
+	}
+}
+
+func TestALockLostDuringARenewalDoesNotSendTheTokenTwice(t *testing.T) {
+	f := newFixture(t, http.StatusOK)
+	f.store.lost.Store(true)
+	first := f.call(context.Background())
+	<-f.arrived
+	f.process()
+	select {
+	case err := <-f.call(context.Background()):
+		if err == nil || !strings.Contains(rootCause(err), "sign in again") {
+			t.Fatalf("want the other process asked to sign in, got %v", err)
+		}
+	case <-f.arrived:
+		close(f.release)
+		t.Fatal("the token was sent a second time")
+	}
+	close(f.release)
+	if err := <-first; err != nil || f.revoked.Load() {
+		t.Fatal(err)
+	}
+}
+
+func TestOfflineAtARenewalPutsTheTokenBackForAnotherProcessAndNotForThisOne(t *testing.T) {
+	f := newFixture(t, http.StatusOK)
+	close(f.release)
+	a := f.client
+	f.down.Store(true)
+	if err := get(a); err == nil {
+		t.Fatal("want the failed renewal reported")
+	}
+	if stored, _ := f.store.Load(); stored.RefreshToken != "old-refresh" {
+		t.Fatalf("want the token put back, got %q", stored.RefreshToken)
+	}
+	f.down.Store(false)
+	if err := get(a); err == nil || !strings.Contains(rootCause(err), "sign in again") || f.attempts.Load() != 1 {
+		t.Fatalf("want this process told to sign in again and nothing sent, got %v after %d attempts", err, f.attempts.Load())
+	}
+	if err := get(f.process()); err != nil || f.attempts.Load() != 2 {
+		t.Fatalf("want another process to try the token once, got %v after %d attempts", err, f.attempts.Load())
+	}
+}
+
+func TestAFailedRefreshIsNotAnsweredToLaterCallsAndARestartTriesTheStoredTokenOnce(t *testing.T) {
+	f := newFixture(t, http.StatusInternalServerError)
+	ctx, cancel := context.WithCancel(context.Background())
+	first := f.call(ctx)
+	<-f.arrived
+	cancel()
+	<-first
+	close(f.release)
+	if err := f.wait(); err == nil {
+		t.Fatal("want wait to answer why the refresh failed")
+	}
+	if err := <-f.call(context.Background()); !strings.Contains(rootCause(err), "sign in again") || f.refreshes.Load() != 1 {
+		t.Fatalf("want a later call told to sign in again and nothing sent, got %v", err)
+	}
+	f.process()
+	if err := <-f.call(context.Background()); err == nil || f.refreshes.Load() != 2 {
+		t.Fatalf("want a restart to try the stored token once, got %v after %d refreshes", err, f.refreshes.Load())
+	}
+}

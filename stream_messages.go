@@ -295,6 +295,9 @@ const (
 	StreamReasonReplaced       StreamReason = "replaced"
 	StreamReasonNoScope        StreamReason = "no_scope"
 	StreamReasonInvalidGateway StreamReason = "invalid_gateway_url"
+	StreamReasonInvalidTimings StreamReason = "invalid_timings"
+	// A subscription of WithStreamSubscription asks for quotes and names no symbol.
+	StreamReasonInvalidSubscription StreamReason = "invalid_subscription"
 	// The gateway refused the only subscription there was (ErrStreamSubscriptionRefused).
 	StreamReasonSubscriptionRefused StreamReason = "subscription_refused"
 	// The caller ended the stream: Close (closed) or the end of the context (cancelled).
@@ -357,7 +360,7 @@ func (*ConnectedMessage) StreamType() string { return "connected" }
 func (*ConnectedMessage) Raw() json.RawMessage { return nil }
 
 // ReconnectingMessage says a connection ended and the client connects again after Wait, as attempt Attempt (1 for the first). Reason says
-// why and Code is the close code of the gateway (0 for none). Err is a *StreamEndError (or the *Error of a failed session call).
+// why and Code is the close code of the gateway (0 for none). Err is a *StreamEndError (or the *Error of a failed session call; after a 401 handshake it matches ErrAuthentication).
 // Resubscription is automatic.
 type ReconnectingMessage struct {
 	Attempt int
@@ -459,11 +462,30 @@ func decodeAs(typ string, frame []byte) StreamMessage {
 	default:
 		return nil
 	}
-	if err := json.Unmarshal(frame, message); err != nil {
+	read := frame
+	if typ == "hello" || typ == "reauthorized" {
+		read = withoutUnreadableExpiry(frame)
+	}
+	if err := json.Unmarshal(read, message); err != nil {
 		return nil
 	}
 	message.(rawSetter).setRaw(frame)
 	return message
+}
+
+// withoutUnreadableExpiry leaves out an expires_at that is not a time, so the rest of the message is still read.
+func withoutUnreadableExpiry(frame []byte) []byte {
+	var fields map[string]json.RawMessage
+	var at time.Time
+	if json.Unmarshal(frame, &fields) != nil || fields["expires_at"] == nil || json.Unmarshal(fields["expires_at"], &at) == nil {
+		return frame
+	}
+	delete(fields, "expires_at")
+	read, err := json.Marshal(fields)
+	if err != nil {
+		return frame
+	}
+	return read
 }
 
 // decodeSnapshot reads a snapshot in one pass over its items: the envelope with its data kept as one span, then the span as the orders or

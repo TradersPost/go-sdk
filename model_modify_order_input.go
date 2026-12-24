@@ -88,3 +88,19 @@ func (o ModifyOrderInput) MarshalJSON() ([]byte, error) {
 		"mode":          o.nullMode,
 	})
 }
+
+// UnmarshalJSON reads the model: a nullable member that is there as null is still sent as null when the model is written again.
+func (o *ModifyOrderInput) UnmarshalJSON(data []byte) error {
+	type plain ModifyOrderInput
+	if err := json.Unmarshal(data, (*plain)(o)); err != nil {
+		return err
+	}
+	return readNulls(data, map[string]*bool{
+		"quantity":      &o.nullQuantity,
+		"limit_price":   &o.nullLimitPrice,
+		"stop_price":    &o.nullStopPrice,
+		"trail_amount":  &o.nullTrailAmount,
+		"trail_percent": &o.nullTrailPercent,
+		"mode":          &o.nullMode,
+	})
+}

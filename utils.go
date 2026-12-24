@@ -43,6 +43,21 @@ func genPtrString(v string) *string { return &v }
 // genPtrTime is helper routine that returns a pointer to given Time value.
 func genPtrTime(v time.Time) *time.Time { return &v }
 
+// readNulls marks the members a model was read with as an explicit null, the other direction of withNulls.
+func readNulls(data []byte, nulls map[string]*bool) error {
+	if len(nulls) == 0 {
+		return nil
+	}
+	var object map[string]json.RawMessage
+	if err := json.Unmarshal(data, &object); err != nil {
+		return err
+	}
+	for name, isNull := range nulls {
+		*isNull = string(object[name]) == "null"
+	}
+	return nil
+}
+
 // withNulls writes the fields a model was told to send as an explicit null (`SetXNull()`) into its JSON, when it holds no value of its own for them.
 func withNulls(encoded []byte, err error, nulls map[string]bool) ([]byte, error) {
 	if err != nil {

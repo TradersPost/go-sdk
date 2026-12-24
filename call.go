@@ -1,8 +1,10 @@
 package traderspost
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strconv"
@@ -12,6 +14,17 @@ import (
 // Ptr is a pointer to a copy of v: the way to set an optional parameter, as in &ListStrategiesParams{Owned: Ptr(true)}.
 func Ptr[T any](v T) *T {
 	return &v
+}
+
+// checkIDs refuses an identifier of a path that would call another route: `.../orders/` is not one order, and "." and ".." are
+// resolved away. Nothing is sent.
+func checkIDs(ids ...string) error {
+	for _, id := range ids {
+		if id == "" || id == "." || id == ".." {
+			return &Error{kind: ErrInvalidArgument, Message: `an id in the path of this call is empty, "." or ".."`}
+		}
+	}
+	return nil
 }
 
 // bodyOrEmpty is the body of an operation whose body is optional: the one given, else an empty one, which is sent as {}.
@@ -50,8 +63,9 @@ func CaptureResponse(ctx context.Context, info *ResponseInfo) context.Context {
 	return context.WithValue(ctx, responseInfoKey{}, info)
 }
 
-func recordResponse(ctx context.Context, response *http.Response) {
-	if response == nil {
+func recordResponse(ctx context.Context, response *http.Response, err error) {
+	// An answer that was cut off is no answer, whatever status it began with.
+	if response == nil || cutOff(response, err) {
 		return
 	}
 	info, capture := ctx.Value(responseInfoKey{}).(*ResponseInfo)
@@ -90,28 +104,103 @@ func withToken(ctx context.Context, token string) context.Context {
 // write that may be a dry run (the generated method answers the type of the first success, whatever the status), so it reads the
 // body itself, from the response the generated method keeps.
 func decodeAnswer(response *http.Response, err error, into any) error {
-	if response == nil || response.StatusCode >= 300 {
+	if response == nil || response.StatusCode >= 300 || cutOff(response, err) {
 		return convertError(response, err)
 	}
-	body, readErr := io.ReadAll(response.Body)
+	// The generated code has read the body into memory already, so this cannot fail.
+	body, _ := io.ReadAll(response.Body)
 	_ = response.Body.Close()
-	if readErr != nil {
-		// The status said it worked, and the body did not arrive: for a write the client cannot tell what it did with it.
-		kind, message := ErrDecode, "the answer could not be read"
-		if timedOut(readErr) {
-			kind, message = ErrTimeout, "the answer timed out while it was read"
+	response.Body = io.NopCloser(bytes.NewReader(body)) // an error may keep it
+	if _, rotation := into.(*genStrategiesWebhookRotateWritten); rotation {
+		if lost, replayed := rotationLost(body); lost {
+			message := rotationWithoutURL
+			if replayed || strings.EqualFold(response.Header.Get("Idempotent-Replayed"), "true") {
+				message = secretNotReplayed
+			}
+			return &Error{StatusCode: response.StatusCode, Code: "secret_not_replayed", Message: message + bodyLeftOut, RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response)}
 		}
-		return &Error{kind: kind, StatusCode: response.StatusCode, Message: message, RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response), cause: readErr, outcomeUnknown: keyOf(response) != ""}
 	}
-	if decodeErr := json.Unmarshal(body, into); decodeErr != nil {
-		return &Error{kind: ErrDecode, StatusCode: response.StatusCode, Message: "the answer is not what the API documents", RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response), cause: decodeErr, outcomeUnknown: keyOf(response) != ""}
+	decodeErr := json.Unmarshal(body, into)
+	// `null`, and a write without what it came to, decode into an empty model and answer nothing.
+	if decodeErr == nil && !hasOutcome(body) {
+		decodeErr = errors.New("the answer has no result")
+	}
+	if decodeErr != nil {
+		return decodeError(response, "the answer is not what the API documents", decodeErr)
 	}
 	return nil
 }
 
+// hasOutcome says whether a write's answer holds what it names: a result, or the preview of a dry run.
+func hasOutcome(body []byte) bool {
+	var answer struct {
+		DryRun  bool            `json:"dry_run"`
+		Result  json.RawMessage `json:"result"`
+		Preview json.RawMessage `json:"preview"`
+	}
+	if json.Unmarshal(body, &answer) != nil {
+		return false
+	}
+	outcome := answer.Result
+	if answer.DryRun {
+		outcome = answer.Preview
+	}
+	return len(outcome) != 0 && string(outcome) != "null"
+}
+
+const bodyLeftOut = "; the body is left out, as it holds a secret"
+
+// holdsSecret is true for the operations whose success answer holds a secret (a webhook address, a stream ticket): no error keeps it.
+func holdsSecret(response *http.Response) bool {
+	if response.Request == nil {
+		return true
+	}
+	path := response.Request.URL.Path
+	return strings.HasSuffix(path, "/webhook") || strings.HasSuffix(path, "/rotate-webhook") || strings.HasSuffix(path, "/streaming/sessions")
+}
+
+// decodeError is every error about a success answer that cannot be taken. It keeps the body and the cause (a parser's error may quote
+// the document), except of an answer that holds a secret.
+func decodeError(response *http.Response, message string, cause error) *Error {
+	failure := &Error{kind: ErrDecode, StatusCode: response.StatusCode, Message: message, RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response), outcomeUnknown: keyOf(response) != ""}
+	if holdsSecret(response) {
+		failure.Message += bodyLeftOut
+		return failure
+	}
+	failure.cause = cause
+	if response.Body != nil {
+		failure.Body, _ = io.ReadAll(response.Body)
+		response.Body = io.NopCloser(bytes.NewReader(failure.Body))
+	}
+	return failure
+}
+
+const (
+	secretNotReplayed  = "the webhook was already rotated: the answer to a repeated Idempotency-Key leaves out the new URL. " + readTheWebhook
+	rotationWithoutURL = "the answer to the rotation had no URL. " + readTheWebhook
+	readTheWebhook     = "Read it with Strategies.GetWebhook; do not rotate again with a new key, which replaces the URL again"
+)
+
+// rotationLost says whether body, the answer to a rotation that is not a dry run, is without a usable address, and whether it says
+// that the rotation had been applied before (a repeated key: the address is a secret and is not kept for retries).
+func rotationLost(body []byte) (lost, replayed bool) {
+	var answer struct {
+		DryRun bool `json:"dry_run"`
+		Result struct {
+			Replayed bool `json:"replayed"`
+			URL      any  `json:"url"`
+		} `json:"result"`
+	}
+	if json.Unmarshal(body, &answer) != nil || answer.DryRun {
+		return false, false
+	}
+	address, _ := answer.Result.URL.(string)
+	return address == "", answer.Result.Replayed
+}
+
 // unexpectedAnswer is the error of an answer that is the other one of the two of a write that may be a dry run.
 func unexpectedAnswer(response *http.Response, message string) error {
-	return &Error{kind: ErrDecode, StatusCode: response.StatusCode, Message: message, RequestID: response.Header.Get("X-Request-Id"), Header: response.Header, IdempotencyKey: keyOf(response), outcomeUnknown: keyOf(response) != ""}
+	return decodeError(response, message, nil)
 }
 
 type neverRepeatKey struct{}

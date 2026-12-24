@@ -46,3 +46,15 @@ func (o CheckLiveReadinessInput) MarshalJSON() ([]byte, error) {
 		"connection_account_id": o.nullConnectionAccountId,
 	})
 }
+
+// UnmarshalJSON reads the model: a nullable member that is there as null is still sent as null when the model is written again.
+func (o *CheckLiveReadinessInput) UnmarshalJSON(data []byte) error {
+	type plain CheckLiveReadinessInput
+	if err := json.Unmarshal(data, (*plain)(o)); err != nil {
+		return err
+	}
+	return readNulls(data, map[string]*bool{
+		"connection_id":         &o.nullConnectionId,
+		"connection_account_id": &o.nullConnectionAccountId,
+	})
+}

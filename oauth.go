@@ -245,6 +245,10 @@ func NewOAuth(config OAuthConfig) (*OAuth, error) {
 			return nil, configurationError("the "+address.name+" of the OAuth helpers must be an https address with no user information (http only for localhost, 127.0.0.1 and [::1]): it "+err.Error(), nil)
 		}
 	}
+	// Paths are added to the base URL, and it is the issuer: a query or a fragment would swallow them.
+	if strings.ContainsAny(config.BaseURL, "?#") {
+		return nil, configurationError("the base URL of the OAuth helpers must not have a query or a fragment", nil)
+	}
 	if config.ClientAuth == "" {
 		config.ClientAuth = ClientAuthNone
 		if config.ClientSecret != "" {
@@ -723,7 +727,8 @@ func ParseCallback(callbackURL, state, issuer string) (string, error) {
 	}
 	parsed, err := url.Parse(callbackURL)
 	if err != nil {
-		return "", &Error{kind: ErrInvalidArgument, Message: "the redirect is not an address: " + err.Error(), cause: err}
+		// The error of url.Parse quotes the whole address, which holds the code and the state.
+		return "", &Error{kind: ErrInvalidArgument, Message: "the redirect is not an address"}
 	}
 	if !parsed.IsAbs() {
 		return "", &Error{kind: ErrInvalidArgument, Message: "the redirect is not an absolute address"}
@@ -782,16 +787,28 @@ func (t TokenSet) GoString() string { return t.String() }
 
 // ExchangeParams is the redirect's code and what goes with it.
 type ExchangeParams struct {
-	Code string
+	// Code is a secret, as CodeVerifier is: printing, logging and JSON of the params leave both out.
+	Code string `json:"-"`
 	// RedirectURI is the one of the authorization request, exactly.
 	RedirectURI string
 	// CodeVerifier is the one of the AuthorizationRequest.
-	CodeVerifier string
+	CodeVerifier string `json:"-"`
 	// Resource is optional (RFC 8707), as in the request.
 	Resource string
 }
 
+// String shows where the code goes back to, never the code or the verifier.
+func (p ExchangeParams) String() string {
+	return fmt.Sprintf("ExchangeParams{RedirectURI: %s, Resource: %s}", p.RedirectURI, p.Resource)
+}
+
+// GoString is String for %#v.
+func (p ExchangeParams) GoString() string { return p.String() }
+
 // Exchange trades the code for tokens. A code works once: using it again is an `invalid_grant` that also revokes what it issued.
+//
+// After any error that leaves no answer (ctx, a timeout, a lost connection) or an unusable one, count the code as spent: never send it
+// again; sign in again.
 func (o *OAuth) Exchange(ctx context.Context, params ExchangeParams) (*TokenSet, error) {
 	if params.Code == "" || params.RedirectURI == "" {
 		return nil, &Error{kind: ErrInvalidArgument, Message: "an exchange needs the code and the redirect URI"}
@@ -813,14 +830,27 @@ func (o *OAuth) Exchange(ctx context.Context, params ExchangeParams) (*TokenSet,
 
 // RefreshParams is what renews an access token.
 type RefreshParams struct {
-	RefreshToken string
+	// RefreshToken is a secret: printing, logging and JSON of the params leave it out.
+	RefreshToken string `json:"-"`
 	// Scopes asks for fewer scopes than the grant has; the new access token carries only those. A scope the grant never had is an `invalid_scope`.
 	Scopes   []Scope
 	Resource string
 }
 
+// String shows what is asked for, never the refresh token.
+func (p RefreshParams) String() string {
+	return fmt.Sprintf("RefreshParams{Scopes: %v, Resource: %s}", p.Scopes, p.Resource)
+}
+
+// GoString is String for %#v.
+func (p RefreshParams) GoString() string { return p.String() }
+
 // Refresh renews the access token. The refresh token rotates: store the one in the result. A server that answers none keeps the old one
 // valid, so the result carries it.
+//
+// After any error that leaves no answer (ctx, a timeout, a lost connection) or an unusable one, count the refresh token as spent: never
+// send it again, which revokes the grant; sign in again. So give it a ctx that does not end with one caller's request
+// (context.WithoutCancel); the HTTP client's timeout still ends it.
 func (o *OAuth) Refresh(ctx context.Context, params RefreshParams) (*TokenSet, error) {
 	if params.RefreshToken == "" {
 		return nil, &Error{kind: ErrInvalidArgument, Message: "a refresh needs the refresh token"}
@@ -1038,12 +1068,14 @@ func (o *OAuth) send(request *http.Request, out any) error {
 
 	response, err := o.client.Do(request)
 	if err != nil {
-		return &Error{kind: kindOfTransportError(err), Message: "the OAuth request to " + request.URL.Host + " failed: " + err.Error(), cause: err}
+		return &Error{kind: kindOfTransportError(err), Message: "the OAuth request to " + request.URL.Host + " failed", cause: err, unprinted: callersCode(o.config.HTTPClient)}
 	}
+	decodeGzip(response)
 	defer response.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(response.Body, oauthBodyLimit+1))
-	if err != nil {
-		return &Error{kind: kindOfTransportError(err), Message: "the OAuth answer of " + request.URL.Host + " could not be read: " + err.Error(), cause: err}
+	// A whole success answer is kept when the connection breaks after it: it may hold the only copy of the new refresh token.
+	if err != nil && (response.StatusCode >= 300 || !json.Valid(body)) {
+		return &Error{kind: kindOfTransportError(err), Message: "the OAuth answer of " + request.URL.Host + " could not be read", cause: err, unprinted: callersCode(o.config.HTTPClient)}
 	}
 	if len(body) > oauthBodyLimit {
 		return &OAuthError{Code: OAuthBadResponse, Description: request.URL.Host + " answered with more than 1 MiB, which is not an OAuth answer", Status: response.StatusCode}

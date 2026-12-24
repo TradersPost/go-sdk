@@ -100,3 +100,18 @@ func (o Problem) MarshalJSON() ([]byte, error) {
 		"log_id":             o.nullLogId,
 	})
 }
+
+// UnmarshalJSON reads the model: a nullable member that is there as null is still sent as null when the model is written again.
+func (o *Problem) UnmarshalJSON(data []byte) error {
+	type plain Problem
+	if err := json.Unmarshal(data, (*plain)(o)); err != nil {
+		return err
+	}
+	return readNulls(data, map[string]*bool{
+		"broker_status":      &o.nullBrokerStatus,
+		"broker_status_text": &o.nullBrokerStatusText,
+		"support_email":      &o.nullSupportEmail,
+		"connection_id":      &o.nullConnectionId,
+		"log_id":             &o.nullLogId,
+	})
+}

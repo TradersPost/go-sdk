@@ -86,3 +86,19 @@ func (o StopLossLegInput) MarshalJSON() ([]byte, error) {
 		"trail_percent": o.nullTrailPercent,
 	})
 }
+
+// UnmarshalJSON reads the model: a nullable member that is there as null is still sent as null when the model is written again.
+func (o *StopLossLegInput) UnmarshalJSON(data []byte) error {
+	type plain StopLossLegInput
+	if err := json.Unmarshal(data, (*plain)(o)); err != nil {
+		return err
+	}
+	return readNulls(data, map[string]*bool{
+		"type":          &o.nullType,
+		"stop_price":    &o.nullStopPrice,
+		"limit_price":   &o.nullLimitPrice,
+		"trail_type":    &o.nullTrailType,
+		"trail_amount":  &o.nullTrailAmount,
+		"trail_percent": &o.nullTrailPercent,
+	})
+}

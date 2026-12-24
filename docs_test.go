@@ -95,6 +95,47 @@ func TestDocumentationSnippetsCompile(t *testing.T) {
 	t.Logf("%d Go snippets of %s compile", count, strings.Join(files, ", "))
 }
 
+// The README's token provider is run, not only compiled: a cancelled call must not lose a refresh token the server has rotated. The tests
+// are testdata/readme/clientfor_test.go.txt, run in a temporary package with the README's block.
+func TestTheDocumentedTokenProviderKeepsARotatedRefreshToken(t *testing.T) {
+	goTool, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("no go tool on the PATH")
+	}
+	source, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests, err := os.ReadFile(filepath.Join("testdata", "readme", "clientfor_test.go.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var block string
+	for _, candidate := range goBlocks(string(source)) {
+		if strings.Contains(candidate, "\nfunc clientFor(") {
+			block = candidate
+		}
+	}
+	if block == "" {
+		t.Fatal("the README has no clientFor block")
+	}
+	work, err := os.MkdirTemp(".", "readmecheck-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(work)
+	snippet := "package snippet\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"log\"\n\t\"sync\"\n\t\"time\"\n\n\t\"github.com/TradersPost/traderspost-go-sdk\"\n)\n\n" + block
+	for name, content := range map[string][]byte{"snippet.go": []byte(snippet), "snippet_test.go": tests} {
+		if err := os.WriteFile(filepath.Join(work, name), content, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	output, err := exec.Command(goTool, "test", "-timeout=1m", "./"+filepath.ToSlash(work)).CombinedOutput()
+	if err != nil {
+		t.Fatalf("the documented token provider does not behave:\n%s", output)
+	}
+}
+
 var goFence = regexp.MustCompile("(?s)```go\n(.*?)```")
 
 func goBlocks(markdown string) []string {
